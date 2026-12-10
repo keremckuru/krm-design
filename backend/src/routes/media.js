@@ -87,12 +87,21 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
     if (!/^[a-f0-9-]+\.(?:webp|original)$/.test(name)) fail(404, 'Image not found.');
     const original = name.endsWith('.original');
     const key = original ? name.replace(/\.original$/, '.webp') : name.replace(/-600\.webp$/, '.webp');
+    let optimizedOriginal;
     await db.transaction(async () => {
     if (!(await db.prepare('SELECT 1 FROM media WHERE key=?').get(key))) fail(404, 'Image not found.');
     // Authorize before reading bytes or generating a delivery representation.
     // Revision history retains files but never grants anonymous visibility.
     if (!transferAuthorized && !(await auth.getUser(req)) && (original || !(await db.prepare('SELECT 1 FROM project_media m JOIN projects p ON p.slug=m.slug WHERE m.key=? AND p.published=1 AND p.deleted=0 LIMIT 1').get(key)))) {
       fail(404, 'Image not found.');
+    }
+    if (original) {
+      const row = await db.prepare('SELECT value FROM meta WHERE key=?').get('originalWebp:' + key);
+      if (row) {
+        optimizedOriginal = JSON.parse(row.value);
+        if (optimizedOriginal.version !== 1 || !/^[a-f0-9-]{36}\.webp$/.test(optimizedOriginal.key) || optimizedOriginal.key === key ||
+            optimizedOriginal.mime !== 'image/webp' || !/^[a-f0-9]{64}$/.test(optimizedOriginal.sha256)) throw new Error('Invalid original mapping.');
+      }
     }
     });
     const params = new URL(req.url).searchParams;
@@ -105,12 +114,13 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
     }
     let data;
     try {
-      ({ bytes: data } = await storage.read(name));
+      ({ bytes: data } = await storage.read(optimizedOriginal?.key || name));
     } catch (error) {
       if (error.code === 'ENOENT') fail(404, 'Image not found.');
       throw error;
     }
-    let type = original ? 'application/octet-stream' : 'image/webp';
+    if (optimizedOriginal && (data.length !== optimizedOriginal.size || digest(data) !== optimizedOriginal.sha256)) throw new Error('Original integrity check failed.');
+    let type = original && !optimizedOriginal ? 'application/octet-stream' : 'image/webp';
     if (resized) {
       const format = deliveryFormat(req.headers.get('accept') || '');
       // Only the existing bounded WebP is decoded, never the owner's original.
@@ -126,7 +136,7 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
         ...cacheHeaders,
         'Content-Type': type,
         'Content-Length': String(data.length),
-        ...(original ? { 'Content-Disposition': `attachment; filename="${name}"` } : {}),
+        ...(original ? { 'Content-Disposition': `attachment; filename="${optimizedOriginal ? key.replace(/\.webp$/, '-original.webp') : name}"` } : {}),
       },
     });
   }

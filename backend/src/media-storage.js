@@ -21,6 +21,7 @@ export function createLocalMediaStorage(mediaDir) {
     return join(mediaDir, name);
   }
   return {
+    mode: 'local',
     async put(name, bytes) {
       const target = path(name);
       await mkdir(mediaDir, { recursive: true });

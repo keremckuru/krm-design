@@ -188,6 +188,7 @@ export function createApp({
     } });
     const response = await handle(req);
     response.headers.set('Access-Control-Allow-Origin', origin);
+    response.headers.set('Access-Control-Expose-Headers', 'Content-Disposition');
     response.headers.append('Vary', 'Origin');
     return response;
   };

@@ -46,6 +46,7 @@ export async function downloadOriginal(src) {
   if (!response.ok) throw new Error('Download failed. Request a new download.');
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
-  link.href = url; link.download = object; link.click();
+  const filename = response.headers.get('content-disposition')?.match(/filename="([a-f0-9-]+(?:-original)?\.webp)"/)?.[1];
+  link.href = url; link.download = filename || object; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

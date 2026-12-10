@@ -106,7 +106,7 @@ export function createR2Storage(config, injectedClient) {
       finally { clearTimeout(timer); }
       if (bytes.length !== result.ContentLength || (result.Metadata?.sha256 && digest(bytes) !== result.Metadata.sha256)) throw new StorageError('CHECKSUM');
       usage.bytesRead += bytes.length;
-      return { key, bytes, size: bytes.length };
+      return { key, bytes, size: bytes.length, contentType: result.ContentType };
     },
     async exists(key) {
       try { await safe(HeadObjectCommand, args(key), 'head'); return true; }

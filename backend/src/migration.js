@@ -72,7 +72,15 @@ export async function inventory(databasePath, mediaDir) {
   for (const key of keys) for (const variant of ['full', 'thumbnail', 'original']) {
     const name = mediaObject(key, variant);
     try { objects.push({ key: name, variant, ...await fileDigest(join(mediaDir, name)) }); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; missing.push(name); }
+    catch (error) { if (error.code !== 'ENOENT') throw error;
+      if (!(variant === 'original' && data.rows.meta.some(r => r.key === 'originalWebp:' + key))) missing.push(name);
+    }
+  }
+  for (const row of data.rows.meta.filter(r => r.key.startsWith('originalWebp:'))) {
+    const mapped = JSON.parse(row.value);
+    if (!/^[a-f0-9-]{36}\.webp$/.test(mapped.key) || objects.some(o => o.key === mapped.key)) throw new Error('Invalid optimized-original inventory mapping.');
+    try { objects.push({ key: mapped.key, variant: 'original-optimized', ...await fileDigest(join(mediaDir, mapped.key)) }); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; missing.push(mapped.key); }
   }
   let names;
   try { names = await readdir(mediaDir, { withFileTypes: true }); }
@@ -87,7 +95,7 @@ export async function inventory(databasePath, mediaDir) {
     duplicates: references.filter(r => r.duplicate).length,
     missingMetadata: references.filter(r => r.missingMetadata).length,
     bytes: [...objects, ...orphans].reduce((n, o) => n + o.size, 0),
-    breakdown: Object.fromEntries(['full', 'thumbnail', 'original'].map(v => [v, objects.filter(o => o.variant === v).reduce((n, o) => n + o.size, 0)])),
+    breakdown: Object.fromEntries(['full', 'thumbnail', 'original', ...objects.some(o => o.variant === 'original-optimized') ? ['original-optimized'] : []].map(v => [v, objects.filter(o => o.variant === v).reduce((n, o) => n + o.size, 0)])),
     warning: 'Private manifest. Counts and byte hashes are measured; provider billing is not measured.' };
 }
 
