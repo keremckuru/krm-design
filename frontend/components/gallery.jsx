@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { usePreferences } from './preferences';
-import Image from 'next/image';
+import Image from '@/components/media-image';
 export function Gallery({ images, title, compact = false, href = null }) {
     const { t } = usePreferences();
     const [slide, setSlide] = useState(0);

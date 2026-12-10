@@ -1,13 +1,11 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { connection } from 'next/server';
 import { initialProjects } from './catalog.js';
+import { backendBase, cloudEnvironment } from './backend.js';
 
 function getBackendBase() {
-    const raw = process.env.BACKEND_URL;
-    if (raw && (raw.startsWith('http://') || raw.startsWith('https://'))) {
-        return raw.replace(/\/+$/, '');
-    }
-    return 'http://127.0.0.1:4000';
+    return backendBase();
 }
 
 async function get(path, authenticated = false) {
@@ -23,22 +21,27 @@ async function get(path, authenticated = false) {
 }
 
 export async function catalog() {
+    await connection();
     try {
         return await get('catalog');
     } catch {
+        if (cloudEnvironment()) throw new Error('Portfolio service unavailable');
         return initialProjects;
     }
 }
 
 export async function siteSettings() {
+    await connection();
     try {
         return await get('public-settings');
     } catch {
+        if (cloudEnvironment()) throw new Error('Portfolio service unavailable');
         return { email: 'kerim.kuru59@gmail.com', terms: '' };
     }
 }
 
 export async function isAdmin() {
+    await connection();
     try {
         await get('auth/me', true);
         return true;

@@ -1,5 +1,7 @@
 'use client';
+import { uploadArtwork, downloadOriginal } from '../lib/transfers.js';
 import Image from 'next/image';
+import { mediaThumbnailUrl } from '@/lib/media';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useEffect, useRef, useState } from 'react';
@@ -130,33 +132,6 @@ export function AdminPanel() {
             setBusy(false);
         }
     }
-    async function compressImage(file) {
-        if (file.size < 1024 * 1024 && file.type === 'image/webp') return file;
-        return new Promise((resolve, reject) => {
-            const img = new window.Image();
-            const url = URL.createObjectURL(file);
-            img.onload = () => {
-                URL.revokeObjectURL(url);
-                let { width, height } = img;
-                const max = 2000;
-                if (width > max || height > max) {
-                    if (width > height) { height = Math.round(height * max / width); width = max; }
-                    else { width = Math.round(width * max / height); height = max; }
-                }
-                const canvas = document.createElement('canvas');
-                canvas.width = width; canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-                canvas.toBlob(blob => {
-                    if (!blob) return resolve(file);
-                    resolve(new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".webp", { type: 'image/webp' }));
-                }, 'image/webp', 0.85);
-            };
-            img.onerror = () => resolve(file);
-            img.src = url;
-        });
-    }
-
     async function upload(files) {
         if (!files) return;
         setBusy(true);
@@ -166,16 +141,9 @@ export function AdminPanel() {
             for (let file of Array.from(files)) {
                 if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose JPG, PNG or WebP images.');
 
-                if (file.size > 2 * 1024 * 1024) {
-                    setMsg('Compressing large image before upload…');
-                    file = await compressImage(file);
-                }
-
                 if (file.size > 12 * 1024 * 1024) throw new Error('Choose JPG, PNG or WebP images under 12 MB.');
 
-                const form = new FormData();
-                form.set('file', file);
-                const result = await readResponse(await fetch('/api/upload', { method: 'POST', body: form }));
+                const result = await uploadArtwork(file);
                 setP(value => ({ ...value, images: [...value.images, result.url] }));
             }
             setMsg('Images ready. Save the project to keep this order.');
@@ -316,7 +284,7 @@ export function AdminPanel() {
             <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => upload(e.target.files)} /><small><T>{"Automatically optimized to WebP. The first image is your cover."}</T></small></label></fieldset><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragOver={e => e.preventDefault()} onDrop={e => {
                 e.preventDefault(); if (imageDrag.current !== null)
                     moveImage(imageDrag.current, i); imageDrag.current = null;
-            }}><img draggable={false} src={url} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button></div>)}</div><button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{p.published && <a className="preview-link" href={'/projects/' + p.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</section></div>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{d.service} · {d.budget} · {d.deadline || 'Flexible deadline'}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1><label><T>{"Public contact email"}</T><input disabled={!settingsReady || busy} type="email" value={settings.email} onChange={e => setSettings({ ...settings, email: e.target.value })} /></label><label><T>{"Working together"}</T><textarea disabled={!settingsReady || busy} rows={15} placeholder={t("Section title, then body. Separate sections with a blank line.")} value={settings.terms} onChange={e => setSettings({ ...settings, terms: e.target.value })} /></label><p><T>{"Inquiries are saved in your inbox. Automatic email notifications require a sending service to be connected."}</T></p><button className="solid-button" disabled={!settingsReady || busy} onClick={async () => {
+            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div><button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{p.published && <a className="preview-link" href={'/projects/' + p.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</section></div>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{d.service} · {d.budget} · {d.deadline || 'Flexible deadline'}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1><label><T>{"Public contact email"}</T><input disabled={!settingsReady || busy} type="email" value={settings.email} onChange={e => setSettings({ ...settings, email: e.target.value })} /></label><label><T>{"Working together"}</T><textarea disabled={!settingsReady || busy} rows={15} placeholder={t("Section title, then body. Separate sections with a blank line.")} value={settings.terms} onChange={e => setSettings({ ...settings, terms: e.target.value })} /></label><p><T>{"Inquiries are saved in your inbox. Automatic email notifications require a sending service to be connected."}</T></p><button className="solid-button" disabled={!settingsReady || busy} onClick={async () => {
                 setBusy(true); try {
                     const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) });
                     const data = await readResponse(r); setSettings(data); setSavedSettings(JSON.stringify(data)); setMsg('Settings saved.');

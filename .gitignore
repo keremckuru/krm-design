@@ -41,3 +41,16 @@ verification/
 # AI agent config (auto-generated)
 AGENTS.md
 CLAUDE.md
+
+# Private owner-operated migration material and independent backups
+.private/
+backups/
+migration-private/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.backup
+*.manifest.json

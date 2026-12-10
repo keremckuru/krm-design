@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
-import Image from 'next/image';
+import Image from '@/components/media-image';
 import { usePreferences } from './preferences';
 
 function StackCard({ card, index, total, title, isFront, isVisible, handleDragEnd, t }) {

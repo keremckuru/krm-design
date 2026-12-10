@@ -19,6 +19,7 @@
     "start": "node scripts/run.js start",
     "test": "npm run test --workspace backend",
     "test:smoke": "node scripts/smoke-test.js",
-    "admin:setup": "npm run admin:setup --workspace backend"
+    "admin:setup": "npm run admin:setup --workspace backend",
+    "data:migrate": "node scripts/data-migration.js"
   }
 }

@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
+import { mediaImageUrl } from '@/lib/media';
 import { usePreferences } from './preferences';
 
 export function DesktopGallery({ images, title }) {
@@ -82,7 +82,7 @@ export function DesktopGallery({ images, title }) {
                             }}
                         >
                             <img
-                                src={`/_next/image?url=${encodeURIComponent(src)}&w=1080&q=75`}
+                                src={mediaImageUrl(src)}
                                 alt={`${title} - slide ${i + 1}`}
                                 fetchPriority={isCenter ? "high" : "auto"}
                                 style={{

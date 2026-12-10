@@ -1,153 +1,157 @@
 import { z } from 'zod';
-import { transaction, projectFromRow } from '../database.js';
+import { projectFromRow } from '../database.js';
+import { stringField, integerField } from '../validation.js';
 
 const imagePath = z.string().regex(/^\/(images\/[a-zA-Z0-9_-]+\.(webp|png|jpg)|api\/media\/[a-f0-9-]+\.webp)$/);
 
 export const projectSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,100}$/),
-  title: z.string().trim().min(1).max(150),
-  team: z.string().trim().min(1).max(100),
-  country: z.string().trim().min(1).max(100),
+  title: stringField({ trim: true, min: 1, max: 150 }),
+  team: stringField({ trim: true, min: 1, max: 100 }),
+  country: stringField({ trim: true, min: 1, max: 100 }),
   kind: z.enum(['Club', 'National']),
-  brand: z.string().max(150),
+  brand: stringField({ max: 150 }),
   year: z.string().regex(/^\d{4}$/),
-  description: z.string().max(10000),
+  description: stringField({ max: 10000 }),
   images: z.array(imagePath).min(1).max(30),
   status: z.enum(['Concept', 'Commissioned', 'Produced']),
   published: z.boolean(),
   featured: z.boolean(),
   homepage: z.boolean().default(true),
-  revision: z.number().int().positive().optional(),
+  revision: integerField().positive().optional(),
   originalSlug: z.string().optional(),
 });
 
-export function createProjectsModule({ db, auth, fail, json, parseBody }) {
-  const orderRevision = () =>
-    Number(db.prepare("SELECT value FROM meta WHERE key='orderRevision'").get().value);
+export function createProjectsModule({ db, fail, json, parseBody }) {
+  const orderRevision = async () =>
+    Number((await db.prepare("SELECT value FROM meta WHERE key='orderRevision'").get()).value);
 
-  const bumpOrder = () =>
-    db.prepare("UPDATE meta SET value=CAST(value AS INTEGER)+1 WHERE key='orderRevision'").run();
+  const bumpOrder = async () =>
+    (await db.prepare("UPDATE meta SET value=CAST(value AS INTEGER)+1 WHERE key='orderRevision'").run());
 
-  const record = (slug) => db.prepare('SELECT * FROM projects WHERE slug=?').get(slug);
+  const record = async (slug) => (await db.prepare('SELECT * FROM projects WHERE slug=?').get(slug));
 
   const checkRevision = (row, revision) => {
     if (!row) fail(404, 'Project not found.');
     if (row.revision !== revision) fail(409, 'This project changed in another session. Reload it before saving.');
   };
 
-  const snapshot = (row) =>
-    db.prepare('INSERT INTO revisions(slug,data,created) VALUES(?,?,?)').run(
+  const snapshot = async (row) =>
+    (await db.prepare('INSERT INTO revisions(slug,data,created) VALUES(?,?,?)').run(
       row.slug,
       JSON.stringify(projectFromRow(row)),
       new Date().toISOString()
-    );
+    ));
 
-  function mediaRefs(p) {
-    db.prepare('DELETE FROM project_media WHERE slug=?').run(p.slug);
+  async function mediaRefs(p) {
+    (await db.prepare('DELETE FROM project_media WHERE slug=?').run(p.slug));
     for (const url of new Set(p.images)) {
       if (url.startsWith('/api/media/')) {
         const key = url.split('/').pop();
-        if (!db.prepare('SELECT 1 FROM media WHERE key=?').get(key)) {
+        if (!(await db.prepare('SELECT 1 FROM media WHERE key=?').get(key))) {
           fail(400, 'An uploaded image is missing. Upload it again.');
         }
-        db.prepare('INSERT INTO project_media(slug,key) VALUES(?,?)').run(p.slug, key);
+        (await db.prepare('INSERT INTO project_media(slug,key) VALUES(?,?)').run(p.slug, key));
       }
     }
   }
 
-  function catalog() {
-    return json(db.prepare('SELECT * FROM projects WHERE deleted=0 AND published=1 ORDER BY position,slug').all().map(projectFromRow));
+  async function catalog() {
+    return json((await db.prepare('SELECT * FROM projects WHERE deleted=0 AND published=1 ORDER BY position,slug').all()).map(projectFromRow));
   }
 
-  function list(req, url) {
-    auth.requireAdmin(req);
+  async function list(url) {
+    return db.transaction(async () => {
     const trash = url.searchParams.get('trash') === '1';
     return json(
-      db.prepare('SELECT * FROM projects WHERE deleted=? ORDER BY position,slug').all(+trash).map(projectFromRow),
+      (await db.prepare('SELECT * FROM projects WHERE deleted=? ORDER BY position,slug').all(+trash)).map(projectFromRow),
       200,
-      { 'X-Order-Revision': String(orderRevision()) }
+      { 'X-Order-Revision': String(await orderRevision()) }
     );
+    });
   }
 
   async function save(req) {
     const p = projectSchema.parse(await parseBody(req));
     if (p.originalSlug && p.originalSlug !== p.slug) fail(400, 'An existing project URL cannot be changed.');
-    const result = transaction(db, () => {
-      const existing = record(p.slug);
+    const result = await db.transaction(async () => {
+      const existing = await record(p.slug);
       if (existing) {
         checkRevision(existing, p.revision);
         if (existing.deleted) fail(409, 'Restore this project from the trash first.');
-        snapshot(existing);
+        await snapshot(existing);
       } else if (p.revision || p.originalSlug) {
         fail(409, 'This project no longer exists.');
       }
       const { revision, originalSlug, ...data } = p;
       if (existing) {
-        db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(
+        (await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(
           JSON.stringify(data),
           +p.published,
           new Date().toISOString(),
           p.slug
-        );
+        ));
       } else {
-        db.prepare('INSERT INTO projects(slug,data,published,position,updated) VALUES(?,?,?,?,?)').run(
+        (await db.prepare('INSERT INTO projects(slug,data,published,position,updated) VALUES(?,?,?,?,?)').run(
           p.slug,
           JSON.stringify(data),
           +p.published,
-          db.prepare('SELECT COALESCE(MAX(position),-1)+1 AS n FROM projects').get().n,
+          (await db.prepare('SELECT COALESCE(MAX(position),-1)+1 AS n FROM projects').get()).n,
           new Date().toISOString()
-        );
-        bumpOrder();
+        ));
+        await bumpOrder();
       }
-      mediaRefs(p);
-      return projectFromRow(record(p.slug));
+      await mediaRefs(p);
+      return projectFromRow(await record(p.slug));
     });
     return json(result);
   }
 
   async function reorder(req) {
-    const input = z.object({ slugs: z.array(z.string()).max(10000), orderRevision: z.number().int() }).parse(await parseBody(req));
-    transaction(db, () => {
-      if (input.orderRevision !== orderRevision()) fail(409, 'Project order changed. Reload the project list.');
-      const current = db.prepare('SELECT slug FROM projects WHERE deleted=0').all().map(r => r.slug);
+    const input = z.object({ slugs: z.array(z.string()).max(10000), orderRevision: integerField() }).parse(await parseBody(req));
+    const updatedOrder = await db.transaction(async () => {
+      if (input.orderRevision !== await orderRevision()) fail(409, 'Project order changed. Reload the project list.');
+      const current = (await db.prepare('SELECT slug FROM projects WHERE deleted=0').all()).map(r => r.slug);
       if (input.slugs.length !== current.length || new Set(input.slugs).size !== current.length || input.slugs.some(s => !current.includes(s))) {
         fail(409, 'Project list changed. Reload before reordering.');
       }
-      input.slugs.forEach((slug, index) => db.prepare('UPDATE projects SET position=? WHERE slug=?').run(index, slug));
-      bumpOrder();
+      for (const [index, slug] of input.slugs.entries()) await db.prepare('UPDATE projects SET position=? WHERE slug=?').run(index, slug);
+      await bumpOrder();
+      return orderRevision();
     });
-    return json({ orderRevision: orderRevision() });
+    return json({ orderRevision: updatedOrder });
   }
 
   async function remove(req) {
-    const p = z.object({ slug: z.string(), revision: z.number().int() }).parse(await parseBody(req));
-    transaction(db, () => {
-      const row = record(p.slug);
+    const p = z.object({ slug: z.string(), revision: integerField() }).parse(await parseBody(req));
+    await db.transaction(async () => {
+      const row = await record(p.slug);
       checkRevision(row, p.revision);
-      snapshot(row);
-      db.prepare('UPDATE projects SET deleted=1,published=0,revision=revision+1,updated=? WHERE slug=?').run(
+      await snapshot(row);
+      (await db.prepare('UPDATE projects SET deleted=1,published=0,revision=revision+1,updated=? WHERE slug=?').run(
         new Date().toISOString(),
         p.slug
-      );
-      bumpOrder();
+      ));
+      await bumpOrder();
     });
     return json({ ok: true });
   }
 
   async function restore(req) {
-    const p = z.object({ slug: z.string(), revision: z.number().int() }).parse(await parseBody(req));
-    transaction(db, () => {
-      const row = record(p.slug);
+    const p = z.object({ slug: z.string(), revision: integerField() }).parse(await parseBody(req));
+    const restored = await db.transaction(async () => {
+      const row = await record(p.slug);
       checkRevision(row, p.revision);
       if (!row.deleted) fail(409, 'Project is already active.');
-      snapshot(row);
-      db.prepare('UPDATE projects SET deleted=0,published=0,revision=revision+1,updated=? WHERE slug=?').run(
+      await snapshot(row);
+      (await db.prepare('UPDATE projects SET deleted=0,published=0,revision=revision+1,updated=? WHERE slug=?').run(
         new Date().toISOString(),
         p.slug
-      );
-      bumpOrder();
+      ));
+      await bumpOrder();
+      return projectFromRow(await record(p.slug));
     });
-    return json(projectFromRow(record(p.slug)));
+    return json(restored);
   }
 
   return { catalog, list, save, reorder, remove, restore };

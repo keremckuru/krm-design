@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { initialProjects } from './seed.js';
+import { cloudSchema } from './cloud-schema.js';
 export function passwordHash(password) { const salt=randomBytes(16).toString('hex'); return salt+':'+scryptSync(password,salt,64).toString('hex'); }
 export function verifyPassword(password, hash) { const [salt,value]=hash.split(':'); const expected=Buffer.from(value,'hex'); const actual=scryptSync(password,salt,64); return actual.length===expected.length && timingSafeEqual(actual,expected); }
 export function openDatabase(path) {
@@ -27,6 +28,7 @@ export function openDatabase(path) {
   for(const [index,p] of initialProjects.entries()) db.prepare('INSERT OR IGNORE INTO projects(slug,data,published,position,updated) VALUES(?,?,?,?,?)').run(p.slug,JSON.stringify({...p,homepage:true}),+p.published,index,new Date().toISOString());
   db.prepare("INSERT INTO meta(key,value) VALUES('seeded','1')").run();
  });
+ for (const sql of cloudSchema) db.exec(sql);
  return db;
 }
 export function transaction(db,fn) { db.exec('BEGIN IMMEDIATE'); try { const result=fn(); db.exec('COMMIT'); return result; } catch(error) { db.exec('ROLLBACK'); throw error; } }

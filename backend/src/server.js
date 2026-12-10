@@ -1,22 +1,39 @@
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { config } from './config.js';
-import { openDatabase } from './database.js';
+import { configuredDatabase } from './database-adapter.js';
+import { createR2Storage } from './r2-storage.js';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { createApp } from './app.js';
 
-const db = openDatabase(join(config.dataDir, 'portfolio.sqlite'));
+let db;
+try { db = await configuredDatabase(config); }
+catch { console.error('Startup refused: persistent database unavailable or schema not prepared.'); process.exit(1); }
+const storage = config.storageMode === 'r2' ? createR2Storage(config.r2) : undefined;
 const app = createApp({
   db,
   mediaDir: join(config.dataDir, 'media'),
   origin: config.origin,
   allowedOrigins: config.allowedOrigins,
+  storage,
+  config,
 });
 
 const server = createServer(async (req, res) => {
   try {
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(req.headers)) {
+      if (value) headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+    }
+    const isTransferUpload = new URL(req.url, 'http://backend').pathname === '/api/transfers/upload' && req.method === 'POST';
+    if (isTransferUpload) {
+      if (headers.get('origin') && headers.get('origin') !== config.origin) throw Object.assign(new Error(), { status: 403 });
+      await app.checkTransfer(new Request('http://backend' + req.url, { method: 'POST', headers }));
+    }
     const chunks = [];
     let size = 0;
-    const maximum = req.url?.startsWith('/api/upload') ? 13 * 1024 * 1024 : 128 * 1024;
+    const maximum = req.url?.startsWith('/api/upload') || isTransferUpload ? 13 * 1024 * 1024 : 128 * 1024;
     for await (const chunk of req) {
       size += chunk.length;
       if (size > maximum) {
@@ -26,10 +43,6 @@ const server = createServer(async (req, res) => {
       }
       chunks.push(chunk);
     }
-    const headers = new Headers();
-    for (const [key, value] of Object.entries(req.headers)) {
-      if (value) headers.set(key, Array.isArray(value) ? value.join(', ') : value);
-    }
     const request = new Request('http://backend' + req.url, {
       method: req.method,
       headers,
@@ -37,17 +50,18 @@ const server = createServer(async (req, res) => {
     });
     const response = await app(request);
     res.writeHead(response.status, Object.fromEntries(response.headers));
-    res.end(Buffer.from(await response.arrayBuffer()));
+    if (response.body) await pipeline(Readable.fromWeb(response.body), res);
+    else res.end();
   } catch (error) {
-    console.error('Request failed:', error.message);
+    console.error('Request failed: operation unconfirmed');
     if (!res.headersSent) {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.writeHead(error.status || 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     }
     res.end('{"error":"Request failed."}');
   }
 });
 
-server.requestTimeout = 30000;
+server.requestTimeout = 60000;
 server.headersTimeout = 15000;
 server.listen(config.port, config.host, () =>
   console.log(`KRM backend running at http://${config.host}:${config.port}`)
@@ -57,6 +71,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () =>
     server.close(() => {
       db.close();
+      storage?.close();
       process.exit(0);
     })
   );

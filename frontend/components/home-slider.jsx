@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
+import { mediaImageUrl } from '@/lib/media';
 import Link from 'next/link';
 import { usePreferences, T } from './preferences';
 
@@ -70,7 +70,7 @@ export function HomeSlider({ projects }) {
                         >
                             <Link href={'/projects/' + p.slug} style={{ display: 'block', height: '100%', width: 'auto' }}>
                                 <img 
-                                    src={`/_next/image?url=${encodeURIComponent(p.images[0])}&w=1080&q=75`} 
+                                    src={mediaImageUrl(p.images[0])}
                                     alt={p.title} 
                                     fetchPriority={isCenter ? "high" : "auto"}
                                     style={{ 

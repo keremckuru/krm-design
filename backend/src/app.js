@@ -4,6 +4,8 @@ import { createProjectsModule } from './routes/projects.js';
 import { createMediaModule } from './routes/media.js';
 import { createInquiriesModule } from './routes/inquiries.js';
 import { createSettingsModule } from './routes/settings.js';
+import { localDatabase } from './database-adapter.js';
+import { createTransfers } from './routes/transfers.js';
 
 /* ── Error & Response Helpers ───────────────────────────────── */
 
@@ -23,6 +25,8 @@ export const json = (data, status = 200, headers = {}) =>
     status,
     headers: {
       'Cache-Control': 'no-store',
+      'CDN-Cache-Control': 'no-store',
+      'Surrogate-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       ...headers,
     },
@@ -66,19 +70,24 @@ export function isOriginAllowed(requestOrigin, configuredOrigin, extraAllowed = 
 export function createApp({
   db,
   mediaDir,
+  storage,
   origin = 'http://localhost:3000',
   allowedOrigins = [],
+  config = {},
 }) {
+  db = localDatabase(db);
+  config = { ...config, origin };
   const secure = new URL(origin).protocol === 'https:';
 
   // Instantiate submodules
   const auth = createAuthModule({ db, origin, secure, fail, json, parseBody });
-  const projects = createProjectsModule({ db, auth, fail, json, parseBody });
-  const media = createMediaModule({ db, mediaDir, auth, fail, json });
+  const projects = createProjectsModule({ db, fail, json, parseBody });
+  const media = createMediaModule({ db, mediaDir, storage, auth, fail, json, config });
   const inquiries = createInquiriesModule({ db, auth, json, parseBody });
   const settings = createSettingsModule({ db, auth, fail, json, parseBody });
+  const transfers = createTransfers({ db, auth, media, config, fail, json, parseBody });
 
-  return async function handle(req) {
+  async function handle(req) {
     try {
       const url = new URL(req.url);
       const path = url.pathname;
@@ -86,28 +95,34 @@ export function createApp({
 
       // Origin validation
       const requestOrigin = req.headers.get('origin');
-      if (!['GET', 'HEAD'].includes(method) && !isOriginAllowed(requestOrigin, origin, allowedOrigins)) {
+      if (!['GET', 'HEAD'].includes(method) && !(config.cloud ? !requestOrigin || requestOrigin === origin : isOriginAllowed(requestOrigin, origin, allowedOrigins))) {
         fail(403, 'Request origin is not allowed.');
+      }
+
+      // Project administration is private for every method and future subroute.
+      // Check the session before handlers can parse input or access project data.
+      if (path === '/api/projects' || path.startsWith('/api/projects/')) {
+        await auth.requireAdmin(req);
       }
 
       // Health
       if (path === '/api/health' && method === 'GET') {
-        db.prepare('SELECT 1').get();
+        await db.prepare('SELECT 1').get();
         return json({ ok: true });
       }
 
       // Auth
       if (path === '/api/auth/login' && method === 'POST') return await auth.login(req);
-      if (path === '/api/auth/me' && method === 'GET') return auth.me(req);
-      if (path === '/api/auth/logout' && method === 'POST') return auth.logout(req);
+      if (path === '/api/auth/me' && method === 'GET') return await auth.me(req);
+      if (path === '/api/auth/logout' && method === 'POST') return await auth.logout(req);
 
       // Public Catalog & Settings
-      if (path === '/api/catalog' && method === 'GET') return projects.catalog();
-      if (path === '/api/public-settings' && method === 'GET') return settings.publicSettings();
+      if (path === '/api/catalog' && method === 'GET') return await projects.catalog();
+      if (path === '/api/public-settings' && method === 'GET') return await settings.publicSettings();
 
       // Projects (Admin)
       if (path === '/api/projects') {
-        if (method === 'GET') return projects.list(req, url);
+        if (method === 'GET') return await projects.list(url);
         if (method === 'POST') return await projects.save(req);
         if (method === 'PATCH') return await projects.reorder(req);
         if (method === 'DELETE') return await projects.remove(req);
@@ -118,17 +133,24 @@ export function createApp({
 
       // Settings (Admin)
       if (path === '/api/settings') {
-        if (method === 'GET') return settings.get(req);
+        if (method === 'GET') return await settings.get(req);
         if (method === 'POST') return await settings.save(req);
       }
 
       // Media
+      if (path === '/api/transfers' && method === 'POST') return await transfers.issue(req);
+      if (path === '/api/transfers/upload' && method === 'POST') return await transfers.upload(req);
+      if (path === '/api/transfers/download' && method === 'GET') return await transfers.download(req);
+      if (path === '/api/usage' && method === 'GET') {
+        await auth.requireAdmin(req);
+        return json(await media.usage.report());
+      }
       if (path === '/api/upload' && method === 'POST') return await media.upload(req);
-      if (path.startsWith('/api/media/') && method === 'GET') return await media.serve(req, path);
+      if (path.startsWith('/api/media/') && ['GET', 'HEAD'].includes(method)) return await media.serve(req, path);
 
       // Inquiries
       if (path === '/api/inquiries') {
-        if (method === 'GET') return inquiries.list(req);
+        if (method === 'GET') return await inquiries.list(req);
         if (method === 'POST') return await inquiries.submit(req);
       }
 
@@ -146,11 +168,30 @@ export function createApp({
       if (error instanceof HttpError) {
         return json({ error: error.message }, error.status);
       }
-      console.error('API failure:', error.message);
+      console.error('API failure: operation unconfirmed');
       return json(
         { error: 'Service temporarily unavailable. Your changes have not been confirmed.' },
         503
       );
     }
+  }
+  const direct = new Set(['/api/transfers/upload', '/api/transfers/download']);
+  const app = async req => {
+    const transfer = direct.has(new URL(req.url).pathname);
+    if (!transfer) return handle(req);
+    const requestOrigin = req.headers.get('origin');
+    if (requestOrigin && requestOrigin !== origin) return json({ error: 'Request origin is not allowed.' }, 403);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
+      'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, GET',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '0',
+      'Cache-Control': 'no-store', 'Vary': 'Origin',
+    } });
+    const response = await handle(req);
+    response.headers.set('Access-Control-Allow-Origin', origin);
+    response.headers.append('Vary', 'Origin');
+    return response;
   };
+  // HTTP adapter can reject an unauthorized body before buffering its bytes.
+  app.checkTransfer = transfers.check;
+  return app;
 }

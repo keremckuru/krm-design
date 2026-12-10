@@ -3,13 +3,13 @@ import { notFound } from 'next/navigation';
 import Link from '@/components/site-link';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
-import Image from 'next/image';
+import { mediaImageUrl } from '@/lib/media';
 import { StackGallery } from '@/components/stack-gallery';
 import { DesktopGallery } from '@/components/desktop-gallery';
 import { VandalismCanvas } from '@/components/vandalism-canvas';
 import { catalog } from '@/lib/store';
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 export default async function Project({ params }) {
     const { slug } = await params;
@@ -57,7 +57,7 @@ export default async function Project({ params }) {
             <section className="next-project-teaser">
                 <Link href={`/projects/${nextProject.slug}`} className="next-project-card">
                     <div className="next-project-image">
-                        <img src={`/_next/image?url=${encodeURIComponent(nextProject.images[0])}&w=1080&q=75`} alt={nextProject.title} loading="lazy" />
+                        <img src={mediaImageUrl(nextProject.images[0])} alt={nextProject.title} loading="lazy" />
                         <div className="next-project-overlay"></div>
                     </div>
                     <div className="next-project-info">
@@ -77,12 +77,6 @@ export default async function Project({ params }) {
     );
 }
 
-export async function generateStaticParams() {
-    const items = await catalog();
-    return items.map((p) => ({
-        slug: p.slug,
-    }));
-}
 
 export async function generateMetadata({ params }) {
     const { slug } = await params;
