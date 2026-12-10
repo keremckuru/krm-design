@@ -9,6 +9,29 @@ import { publicMediaOrigin,mediaImageUrl,publicMediaThumbnailUrl,mediaThumbnailU
 import { benchmarkMedia } from '../../scripts/benchmark-media.js';
 import { createServer } from 'node:http';
 import { createApp } from '../src/app.js';
+import { readFile } from 'node:fs/promises';
+
+test('pinned Worker config explicitly enables fail-closed redirect support',async()=>{
+  const text=await readFile(new URL('../../workers/media/wrangler.example.jsonc',import.meta.url),'utf8');
+  const config=JSON.parse(text.replace(/^\s*\/\/.*$/gm,''));
+  if(config.compatibility_date<'2026-12-22')assert.ok(config.compatibility_flags?.includes('fetch_redirect_error'));
+});
+
+test('authorization fetch preserves SDK POST and rejects redirects without forwarding credentials',async()=>{
+  let forwarded=0,posted=false,config;
+  const server=createServer(async(req,res)=>{
+    if(req.url==='/redirect-target'){forwarded++;res.end('unexpected');return;}
+    let body='';for await(const chunk of req)body+=chunk;
+    posted=req.method==='POST'&&body==='synthetic-batch'&&req.headers.authorization==='Bearer synthetic';
+    res.writeHead(302,{Location:'/redirect-target'});res.end();
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    primaryAuthorizer({TURSO_DATABASE_URL:'https://fixture.turso.io',TURSO_AUTH_TOKEN:'synthetic'},c=>{config=c;return {};});
+    await assert.rejects(config.fetch(new Request('http://127.0.0.1:'+server.address().port,{method:'POST',body:'synthetic-batch',headers:{Authorization:'Bearer synthetic'}})));
+    assert.equal(posted,true);assert.equal(forwarded,0);
+  }finally{await new Promise(resolve=>server.close(resolve));}
+});
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const bytes = Buffer.from('synthetic immutable WebP payload');

@@ -3,6 +3,7 @@
   "name": "krm-media-staging",
   "main": "worker.js",
   "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["fetch_redirect_error"],
   "workers_dev": true,
   "vars": {
     "ENVIRONMENT_ID": "staging",
