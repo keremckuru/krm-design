@@ -960,3 +960,99 @@ input[type="checkbox"].modern-toggle:checked::after {
 .admin-login-footer .preference-controls {
     gap: 8px;
 }
+
+/* Keep the existing desktop layout; let narrow admin content shrink and wrap. */
+@media (max-width: 850px) {
+    .admin header {
+        height: auto;
+        padding: 12px 16px;
+        flex-wrap: wrap;
+    }
+
+    .admin-tabs {
+        height: auto;
+        padding: 8px;
+        flex-wrap: wrap;
+    }
+
+    .admin-layout {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        overflow: visible;
+    }
+
+    .admin-layout::before {
+        display: none;
+    }
+
+    .admin-layout aside,
+    .admin-layout section {
+        min-width: 0;
+        padding: 20px 16px;
+    }
+
+    .admin .inquiry-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin .inquiry-form > *,
+    .admin .toggle-text,
+    .admin input,
+    .admin textarea,
+    .admin [data-slot="select-trigger"] {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .admin .filter-bar {
+        align-items: stretch;
+        flex-wrap: nowrap;
+    }
+
+    .admin .filter-bar input {
+        flex-basis: auto;
+    }
+
+    .admin .filter-bar > div {
+        flex-wrap: wrap;
+    }
+
+    .admin .visibility-card {
+        padding: 16px;
+    }
+
+    .admin .modern-toggle {
+        flex-shrink: 0;
+    }
+
+    .admin > section,
+    .admin button,
+    .admin .preview-link,
+    .admin .preference-controls {
+        max-width: 100%;
+    }
+
+    .admin .delete-project,
+    .admin .preview-link {
+        margin: 12px 0 0;
+    }
+
+    .admin button {
+        white-space: normal;
+    }
+
+    .admin,
+    .delete-dialog {
+        overflow-wrap: anywhere;
+    }
+
+    .admin .admin-images button {
+        margin: 8px 0;
+        min-height: 44px;
+    }
+
+    .delete-dialog {
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+    }
+}
