@@ -10,13 +10,31 @@ async function grant(input) {
     cache: 'no-store', signal: AbortSignal.timeout(90000) }));
 }
 
-export async function uploadArtwork(file) {
+export async function uploadArtwork(file, onProgress = () => {}) {
   const ticket = await grant({ purpose: 'upload', size: file.size });
   const form = new FormData();
-  form.set('file', file); // Retain the owner's exact original bytes.
-  return responseJSON(await fetch(ticket.url, { method: 'POST', body: form,
-    headers: { Authorization: `Bearer ${ticket.token}` }, credentials: 'omit',
-    cache: 'no-store', signal: AbortSignal.timeout(90000) }));
+  form.set('file', file); // This optimized WebP becomes the new retained original.
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', ticket.url);
+    xhr.withCredentials = false;
+    xhr.timeout = 90000;
+    xhr.setRequestHeader('Authorization', `Bearer ${ticket.token}`);
+    xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress(Math.min(100, Math.round(event.loaded / event.total * 100))); };
+    xhr.upload.onload = () => onProgress(100); // Bytes sent; backend validation/commit still pending.
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (xhr.status < 200 || xhr.status >= 300) throw new Error(data.error || 'Transfer failed.');
+        resolve(data);
+      } catch (error) { reject(error); }
+    };
+    xhr.onerror = () => reject(new Error('Upload interrupted. Its outcome is unconfirmed; check the draft before retrying.'));
+    xhr.ontimeout = xhr.onerror;
+    xhr.onabort = xhr.onerror;
+    onProgress(0);
+    xhr.send(form);
+  });
 }
 
 export async function downloadOriginal(src) {

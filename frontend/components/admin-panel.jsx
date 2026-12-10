@@ -1,5 +1,6 @@
 'use client';
 import { uploadArtwork, downloadOriginal } from '../lib/transfers.js';
+import { optimizeArtwork, artworkSize } from '../lib/optimize-artwork.js';
 import Image from 'next/image';
 import { mediaThumbnailUrl } from '@/lib/media';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
@@ -138,15 +139,21 @@ export function AdminPanel() {
         setMsg('Optimizing and uploading…');
         try {
             if (p.images.length + files.length > 30) throw new Error('A project can contain up to 30 images.');
-            for (let file of Array.from(files)) {
+            for (const [index, file] of Array.from(files).entries()) {
                 if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose JPG, PNG or WebP images.');
 
                 if (file.size > 12 * 1024 * 1024) throw new Error('Choose JPG, PNG or WebP images under 12 MB.');
 
-                const result = await uploadArtwork(file);
+                setMsg(`${index + 1}/${files.length}: ${file.name} — Optimizing…`);
+                const optimized = await optimizeArtwork(file);
+                sourceBytes += file.size; optimizedBytes += optimized.size;
+                const sizes = `${artworkSize(file.size)} → ${artworkSize(optimized.size)}`;
+                const result = await uploadArtwork(optimized, percent => setMsg(
+                    `${index + 1}/${files.length}: ${sizes} — ${percent}%${percent === 100 ? ' · Processing…' : ''}`
+                ));
                 setP(value => ({ ...value, images: [...value.images, result.url] }));
             }
-            setMsg('Images ready. Save the project to keep this order.');
+            setMsg(`${artworkSize(sourceBytes)} ? ${artworkSize(optimizedBytes)} ? Images ready. Save the project to keep this order.`);
         } catch (error) {
             setMsg(error.message + ' Successfully uploaded images remain in this draft. Save to keep them.');
         } finally {

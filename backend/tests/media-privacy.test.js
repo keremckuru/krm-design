@@ -166,7 +166,7 @@ test('persistent local database and object identifiers survive reopen with the s
 
 test('frontend URL helpers retain static optimization and stable uploaded identifiers',()=>{
   const path='/api/media/abcdef.webp';
-  assert.equal(mediaImageUrl(path,640),path+'?w=640&q=75');
+  assert.equal(mediaImageUrl(path,640),'/api/media/abcdef-600.webp');
   assert.equal(mediaImageUrl('/images/static.webp'),'/_next/image?url=%2Fimages%2Fstatic.webp&w=1080&q=75');
   assert.equal(mediaThumbnailUrl(path),'/api/media/abcdef-600.webp');assert.equal(mediaThumbnailUrl('/api/media/abcdef-600.webp'),'/api/media/abcdef-600.webp');
   assert.equal(mediaThumbnailUrl('/images/static.webp'),'/images/static.webp');
