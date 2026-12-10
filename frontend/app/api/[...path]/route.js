@@ -9,6 +9,10 @@ async function proxy(request, { params }) {
     try { base = backendBase(); } catch { return Response.json({ error: 'Service temporarily unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
     const target = new URL('/api/' + path.map(encodeURIComponent).join('/'), base); target.search = new URL(request.url).search;
     const headers = new Headers(); for (const key of ['content-type', 'cookie', 'origin', 'accept']) { const value = request.headers.get(key); if (value) headers.set(key, value); }
+    if (path[0] === 'transfers' && ['upload', 'download'].includes(path[1]) && path.length === 2) {
+        const authorization = request.headers.get('authorization');
+        if (authorization) headers.set('authorization', authorization);
+    }
     try {
         const upstream = await fetch(target, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, duplex: 'half', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(30000) });
         const outgoing = new Headers(); for (const key of ['content-type', 'set-cookie', 'cache-control', 'cdn-cache-control', 'surrogate-control', 'vary', 'content-length', 'content-disposition', 'x-order-revision', 'x-content-type-options']) { const value = upstream.headers.get(key); if (value) outgoing.set(key, value); }
