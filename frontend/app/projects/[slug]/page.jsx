@@ -57,7 +57,7 @@ export default async function Project({ params }) {
             <section className="next-project-teaser">
                 <Link href={`/projects/${nextProject.slug}`} className="next-project-card">
                     <div className="next-project-image">
-                        <img src={mediaImageUrl(nextProject.images[0])} alt={nextProject.title} loading="lazy" />
+                        <picture style={{display:'contents'}}><source media="(max-width: 767px)" srcSet={mediaImageUrl(nextProject.images[0],640)} /><img src={mediaImageUrl(nextProject.images[0])} alt={nextProject.title} loading="lazy" /></picture>
                         <div className="next-project-overlay"></div>
                     </div>
                     <div className="next-project-info">

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useGalleryVisibility } from '@/lib/gallery-loading';
 import { mediaImageUrl } from '@/lib/media';
 import Link from 'next/link';
 import { usePreferences, T } from './preferences';
@@ -8,23 +9,25 @@ import { usePreferences, T } from './preferences';
 export function HomeSlider({ projects }) {
     const { t } = usePreferences();
     const [index, setIndex] = useState(0);
+    const {ref,active}=useGalleryVisibility('(min-width: 768px)');
 
     const nextSlide = () => setIndex((i) => (i + 1) % projects.length);
     const prevSlide = () => setIndex((i) => (i - 1 + projects.length) % projects.length);
 
     useEffect(() => {
         if (projects.length <= 1) return;
+        if (!active) return;
         if (typeof window !== 'undefined' && window.innerWidth < 768) return;
         const timer = setInterval(() => {
             setIndex((i) => (i + 1) % projects.length);
         }, 2000);
         return () => clearInterval(timer);
-    }, [projects.length]);
+    }, [projects.length,active]);
 
     if (projects.length === 0) return null;
 
     return (
-        <div
+        <div ref={ref}
             style={{
                 position: 'relative', width: '100%', height: '80vh', minHeight: '500px',
                 display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
@@ -40,6 +43,7 @@ export function HomeSlider({ projects }) {
 
                     const abs = Math.abs(realDiff);
                     const isCenter = abs === 0;
+                    if (!active || abs > 2) return null;
 
                     const scale = abs === 0 ? 1 : (abs === 1 ? 0.9 : 0.8);
                     const x = abs === 0 ? '0%' : (abs === 1 ? (realDiff > 0 ? '65%' : '-65%') : (realDiff > 0 ? '120%' : '-120%'));
@@ -69,8 +73,7 @@ export function HomeSlider({ projects }) {
                             }}
                         >
                             <Link href={'/projects/' + p.slug} style={{ display: 'block', height: '100%', width: 'auto' }}>
-                                <img 
-                                    src={mediaImageUrl(p.images[0])}
+                                <img loading={isCenter ? "eager" : "lazy"} src={mediaImageUrl(p.images[0])}
                                     alt={p.title} 
                                     fetchPriority={isCenter ? "high" : "auto"}
                                     style={{ 

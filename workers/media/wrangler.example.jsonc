@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "krm-media-staging",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "vars": {
+    "ENVIRONMENT_ID": "staging",
+    "CACHE_NAMESPACE": "staging-bucket-v1",
+    "INTERNAL_BYTE_CACHE": "0",
+    "MEDIA_TIMING": "1"
+  },
+  "r2_buckets": [{"binding":"MEDIA_BUCKET","bucket_name":"replace-me-private-staging-bucket"}],
+  "observability": {"enabled":false}
+  // Supply TURSO_DATABASE_URL and TURSO_AUTH_TOKEN as Worker secrets.
+  // No routes over the existing site, public bucket, paid plan or auto-deploy.
+}

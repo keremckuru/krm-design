@@ -4,6 +4,7 @@ import { createLocalMediaStorage, mediaObject } from '../media-storage.js';
 import { createUsage } from '../usage.js';
 import { digest } from '../r2-storage.js';
 import { imageWork } from '../image-budget.js';
+import { mediaTiming } from '../media-timing.js';
 
 // Match Next's production Sharp worker budget. AVIF's tile layout (and transfer
 // size) also depends on this setting, not just its quality and effort values.
@@ -83,6 +84,7 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
   }
 
   async function serve(req, path, transferAuthorized = false) {
+    const timing = mediaTiming(config?.mediaTiming);
     const name = path.slice('/api/media/'.length);
     if (!/^[a-f0-9-]+\.(?:webp|original)$/.test(name)) fail(404, 'Image not found.');
     const original = name.endsWith('.original');
@@ -104,6 +106,7 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
       }
     }
     });
+    timing.mark('auth');
     const params = new URL(req.url).searchParams;
     const resized = params.has('w');
     const width = Number(params.get('w'));
@@ -114,11 +117,15 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
     }
     let data;
     try {
-      ({ bytes: data } = await storage.read(optimizedOriginal?.key || name));
+      const object = await storage.read(optimizedOriginal?.key || name);
+      data = object.bytes;
+      timing.duration('r2receive',object.timings?.receive);
+      timing.duration('r2integrity',object.timings?.integrity);
     } catch (error) {
       if (error.code === 'ENOENT') fail(404, 'Image not found.');
       throw error;
     }
+    timing.mark('object');
     if (optimizedOriginal && (data.length !== optimizedOriginal.size || digest(data) !== optimizedOriginal.sha256)) throw new Error('Original integrity check failed.');
     let type = original && !optimizedOriginal ? 'application/octet-stream' : 'image/webp';
     if (resized) {
@@ -131,9 +138,11 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
       data = await imageWork(() => pipeline.toBuffer());
       type = 'image/' + format;
     }
+    timing.mark('transform');
     return new Response(req.method === 'HEAD' ? null : data, {
       headers: {
         ...cacheHeaders,
+        ...timing.headers(),
         'Content-Type': type,
         'Content-Length': String(data.length),
         ...(original ? { 'Content-Disposition': `attachment; filename="${optimizedOriginal ? key.replace(/\.webp$/, '-original.webp') : name}"` } : {}),

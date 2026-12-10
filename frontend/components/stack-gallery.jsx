@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import Image from '@/components/media-image';
+import { useGalleryVisibility } from '@/lib/gallery-loading';
 import { usePreferences } from './preferences';
 
 function StackCard({ card, index, total, title, isFront, isVisible, handleDragEnd, t }) {
@@ -50,7 +51,7 @@ function StackCard({ card, index, total, title, isFront, isVisible, handleDragEn
                 fill
                 style={{ objectFit: 'contain' }}
                 alt={`${title} - view ${card.id + 1}`}
-                priority={isFront}
+                loading={isFront ? "eager" : "lazy"} fetchPriority={isFront ? "high" : "auto"}
                 sizes="(max-width: 600px) 100vw, 500px"
             />
 
@@ -95,6 +96,7 @@ function StackCard({ card, index, total, title, isFront, isVisible, handleDragEn
 }
 
 export function StackGallery({ images, title }) {
+    const {ref,active}=useGalleryVisibility('(max-width: 767px)');
     const { t } = usePreferences();
     const [cards, setCards] = useState(images.map((img, i) => ({ id: i, src: img, originalIndex: i })));
 
@@ -113,7 +115,7 @@ export function StackGallery({ images, title }) {
     if (images.length === 0) return null;
 
     return (
-        <div className="stack-gallery-wrapper" style={{
+        <div ref={ref} className="stack-gallery-wrapper" style={{
             position: 'relative',
             width: '100%',
             height: '70vh',
@@ -125,7 +127,7 @@ export function StackGallery({ images, title }) {
             marginBottom: '40px',
             marginTop: '20px'
         }}>
-            {cards.map((card, index) => (
+            {cards.slice(0,3).map((card, index) => active && (
                 <StackCard
                     key={card.id}
                     card={card}

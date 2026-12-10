@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import Image from '@/components/media-image';
+import { useGalleryVisibility } from '@/lib/gallery-loading';
 import Link from 'next/link';
 import { usePreferences } from './preferences';
 
@@ -36,7 +37,7 @@ function StackCard({ card, index, total, isFront, isVisible, handleDragEnd, t })
             whileDrag={{ scale: 1.03, cursor: 'grabbing' }}
             whileTap={{ cursor: 'grabbing' }}
         >
-            <Image src={card.images[0]} fill style={{ objectFit: 'contain' }} alt={card.title} priority={isFront} sizes="(max-width: 600px) 100vw, 500px" />
+            <Image src={card.images[0]} fill style={{ objectFit: 'contain' }} alt={card.title} loading={isFront ? "eager" : "lazy"} fetchPriority={isFront ? "high" : "auto"} sizes="(max-width: 600px) 100vw, 500px" />
 
             {isFront && (
                 <div style={{ position: 'absolute', bottom: '20px', left: '20px', right: '20px', background: 'rgba(0,0,0,0.75)', color: 'white', padding: '16px', borderRadius: '12px', backdropFilter: 'blur(10px)', pointerEvents: 'auto' }}>
@@ -62,6 +63,7 @@ function StackCard({ card, index, total, isFront, isVisible, handleDragEnd, t })
 }
 
 export function HomeStackSlider({ projects }) {
+    const {ref,active}=useGalleryVisibility('(max-width: 767px)');
     const { t } = usePreferences();
     const [cards, setCards] = useState(projects.map((p, i) => ({ ...p, id: p.slug, originalIndex: i })));
 
@@ -79,12 +81,12 @@ export function HomeStackSlider({ projects }) {
     if (projects.length === 0) return null;
 
     return (
-        <div style={{
+        <div ref={ref} style={{
             position: 'relative', width: '100%', height: '70vh', minHeight: '400px',
             display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
             marginBottom: '40px', marginTop: '20px'
         }}>
-            {cards.map((card, index) => (
+            {cards.slice(0,3).map((card, index) => active && (
                 <StackCard
                     key={card.id}
                     card={card}

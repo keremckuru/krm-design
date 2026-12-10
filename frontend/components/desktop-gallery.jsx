@@ -1,12 +1,14 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useGalleryVisibility } from '@/lib/gallery-loading';
 import { mediaImageUrl } from '@/lib/media';
 import { usePreferences } from './preferences';
 
 export function DesktopGallery({ images, title }) {
     const { t } = usePreferences();
     const [index, setIndex] = useState(0);
+    const {ref,active}=useGalleryVisibility('(min-width: 768px)');
 
     const nextSlide = () => setIndex((i) => (i + 1) % images.length);
     const prevSlide = () => setIndex((i) => (i - 1 + images.length) % images.length);
@@ -14,6 +16,7 @@ export function DesktopGallery({ images, title }) {
     // Autoplay feature
     useEffect(() => {
         if (images.length <= 1) return;
+        if (!active) return;
         if (typeof window !== 'undefined' && window.innerWidth < 768) return;
 
         const timer = setInterval(() => {
@@ -21,12 +24,12 @@ export function DesktopGallery({ images, title }) {
         }, 2000);
 
         return () => clearInterval(timer);
-    }, [images.length]);
+    }, [images.length,active]);
 
     if (images.length === 0) return null;
 
     return (
-        <div 
+        <div ref={ref}
             style={{
                 position: 'relative',
                 width: '100%',
@@ -50,6 +53,7 @@ export function DesktopGallery({ images, title }) {
 
                     const abs = Math.abs(realDiff);
                     const isCenter = abs === 0;
+                    if (!active || abs > 2) return null;
 
                     const scale = abs === 0 ? 1 : (abs === 1 ? 0.9 : 0.8);
                     const x = abs === 0 ? '0%' : (abs === 1 ? (realDiff > 0 ? '65%' : '-65%') : (realDiff > 0 ? '120%' : '-120%'));
@@ -81,8 +85,7 @@ export function DesktopGallery({ images, title }) {
                                 else if (realDiff < 0) prevSlide();
                             }}
                         >
-                            <img
-                                src={mediaImageUrl(src)}
+                            <img loading={isCenter ? "eager" : "lazy"} src={mediaImageUrl(src)}
                                 alt={`${title} - slide ${i + 1}`}
                                 fetchPriority={isCenter ? "high" : "auto"}
                                 style={{

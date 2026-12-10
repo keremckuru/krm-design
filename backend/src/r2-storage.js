@@ -79,6 +79,7 @@ export function createR2Storage(config, injectedClient) {
       }
     },
     async read(key) {
+      const started = performance.now();
       const result = await safe(GetObjectCommand, args(key), 'get');
       let bytes;
       const maximum = 64 * 1024 * 1024;
@@ -104,9 +105,11 @@ export function createR2Storage(config, injectedClient) {
         ]);
       } catch { throw new StorageError(); }
       finally { clearTimeout(timer); }
+      const received = performance.now();
       if (bytes.length !== result.ContentLength || (result.Metadata?.sha256 && digest(bytes) !== result.Metadata.sha256)) throw new StorageError('CHECKSUM');
       usage.bytesRead += bytes.length;
-      return { key, bytes, size: bytes.length, contentType: result.ContentType };
+      return { key, bytes, size: bytes.length, contentType: result.ContentType,
+        timings: { receive: received-started, integrity: performance.now()-received } };
     },
     async exists(key) {
       try { await safe(HeadObjectCommand, args(key), 'head'); return true; }

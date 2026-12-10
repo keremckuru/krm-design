@@ -3,7 +3,7 @@ import { T, usePreferences } from '@/components/preferences';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import Link from '@/components/site-link';
 import { countryIso } from '@/lib/country-data';
-import { mediaThumbnailUrl } from '@/lib/media';
+import { publicMediaThumbnailUrl } from '@/lib/media';
 
 const names = { 'Turkey': 'Türkiye' };
 const geography = country => ['England', 'Scotland', 'Wales', 'Northern Ireland'].includes(country) ? 'United Kingdom' : country;
@@ -357,7 +357,7 @@ export function WorldIndex({ projects }) {
                         <p className="eyebrow">{t(k === 'National' ? 'National team' : 'Club teams')}</p>
                         {[...new Set(projects.filter(p => p.country === selected && p.kind === k).map(p => p.team))].map(t => (
                             <Link className="team-preview" key={t} href={'/projects?team=' + encodeURIComponent(t)}>
-                                <img alt="" loading="lazy" src={mediaThumbnailUrl(projects.find(p => p.team === t)?.images[0])} />
+                                <img alt="" loading="lazy" src={publicMediaThumbnailUrl(projects.find(p => p.team === t)?.images[0])} />
                                 <strong>{t}</strong><span>{projects.filter(p => p.team === t).length} ↗</span>
                             </Link>
                         ))}

@@ -47,7 +47,7 @@ export function readConfig(env = process.env, root = process.cwd()) {
   if (warningBytes > uploadBudget) throw new Error('STORAGE_WARNING_BYTES exceeds upload budget.');
   const publicBackend = env.BACKEND_PUBLIC_ORIGIN ? endpoint(env.BACKEND_PUBLIC_ORIGIN, 'BACKEND_PUBLIC_ORIGIN') : null;
   if (cloud && !publicBackend) required('BACKEND_PUBLIC_ORIGIN');
-  return { profile, cloud, databaseMode, storageMode, databaseUrl, databaseToken, r2,
+  return { profile, cloud, databaseMode, storageMode, databaseUrl, databaseToken, r2, mediaTiming: env.MEDIA_TIMING === '1',
     dataDir: resolve(root, env.DATA_DIR || 'data'), databasePath: resolve(root, env.DATA_DIR || 'data', 'portfolio.sqlite'),
     origin, publicBackend, uploadBudget, warningBytes, enforceBudget: cloud || env.ENFORCE_STORAGE_BUDGET === '1',
     port: number('PORT', env.BACKEND_PORT || 4000, 1, 65535), host: env.BACKEND_HOST || '0.0.0.0',

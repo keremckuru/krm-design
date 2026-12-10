@@ -14,9 +14,11 @@ async function proxy(request, { params }) {
         if (authorization) headers.set('authorization', authorization);
     }
     try {
+        const started = performance.now();
         const upstream = await fetch(target, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, duplex: 'half', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(30000) });
         const outgoing = new Headers(); for (const key of ['content-type', 'set-cookie', 'cache-control', 'cdn-cache-control', 'surrogate-control', 'vary', 'content-length', 'content-disposition', 'x-order-revision', 'x-content-type-options']) { const value = upstream.headers.get(key); if (value) outgoing.set(key, value); }
         if (media) {
+            if (process.env.MEDIA_TIMING === '1') outgoing.set('server-timing', [upstream.headers.get('server-timing'), `proxy;dur=${(performance.now()-started).toFixed(2)}`].filter(Boolean).join(', '));
             outgoing.set('cache-control', 'private, no-store, max-age=0');
             outgoing.set('cdn-cache-control', 'no-store');
             outgoing.set('surrogate-control', 'no-store');
