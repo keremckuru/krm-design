@@ -2990,3 +2990,23 @@ html[data-motion-paused="true"] *, html[data-motion-paused="true"] *::before, ht
 .country-panel h2 { display: flex; align-items: center; gap: 12px; }
 .country-flag { display: inline-flex; width: 44px; height: 30px; flex: 0 0 44px; align-items: center; justify-content: center; border: 1px solid var(--line); font: 11px var(--font-sans), sans-serif; }
 .country-flag img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* Editorial service rows, not price cards. */
+.service-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: clamp(24px,5vw,80px); padding: 40px 0; border-top: 1px solid var(--line); }
+.service-row h2, .info-additions h2 { font-size: clamp(28px,3vw,46px); letter-spacing: -.035em; line-height: 1.1; margin: 12px 0 24px; overflow-wrap: anywhere; }
+.service-row ul, .info-additions ul { padding-left: 1.2em; line-height: 1.7; }
+.service-row p, .info-additions p { max-width: 65ch; line-height: 1.6; }
+.info-additions { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.info-list article > div p + p { margin-top: 20px; }
+.info-services, .info-list, .info-additions { overflow-wrap: anywhere; }
+.language-menu { max-height: min(420px, var(--radix-select-content-available-height)); max-width: calc(100vw - 24px); }
+.language-menu [data-radix-select-viewport] { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
+.bento-card .stat-value { font-size: clamp(54px,7vw,120px); overflow-wrap: anywhere; }
+.ultra-hero h1 { white-space: normal; overflow-wrap: anywhere; }
+html:lang(ja) body { font-family: var(--font-sans), 'Yu Gothic', Meiryo, sans-serif; line-break: strict; }
+html:lang(ko) body { font-family: var(--font-sans), 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+html:lang(ja) h1, html:lang(ko) h1 { line-height: 1.1; letter-spacing: -.02em; }
+html:lang(ja) .ultra-hero h1, html:lang(ko) .ultra-hero h1 { font-size: clamp(40px, 8vw, 140px); }
+html:lang(ja) h1 em { font-family: 'Yu Mincho', 'MS Mincho', serif; font-style: normal; }
+html:lang(ko) h1 em { font-family: Batang, 'Apple Myungjo', serif; font-style: normal; }
+@media (max-width: 768px) { .service-row { grid-template-columns: 1fr; gap: 8px; } }

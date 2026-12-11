@@ -1,4 +1,7 @@
-export const locales = [['en', 'English'], ['tr', 'Türkçe'], ['es', 'Español'], ['de', 'Deutsch'], ['fr', 'Français'], ['nb', 'Norsk'], ['it', 'Italiano'], ['pt', 'Português']];
+import {locales,legacyLocales} from './locale-registry.js';
+export {locales} from './locale-registry.js';
+import dictionaries from './locale-dictionaries.js';
+import {countryIso} from './country-data.js';
 // English source copy is the key. Brand, team and project names remain unchanged.
 export const copy = {
     "Password": ["Şifre", "Contraseña", "Passwort", "Mot de passe", "Passord", "Password", "Senha"],
@@ -1086,13 +1089,22 @@ Object.assign(copy, extra, content, countriesDict, polish);
 for (const [key,value] of Object.entries(portugueseInterface)) {
     if (copy[key]?.length === 6) copy[key] = [...copy[key],value];
 }
+export function translationFor(source, locale) {
+    if (locale === 'en') return source;
+    if (dictionaries[locale]?.[source]) return dictionaries[locale][source];
+    const legacy = copy[source]?.[legacyLocales.indexOf(locale)];
+    if (legacy) return legacy;
+    const iso=countryIso[source];
+    if (iso?.length===2 && locales.some(([code])=>code===locale)) return new Intl.DisplayNames([locale],{type:'region'}).of(iso.toUpperCase());
+    return undefined;
+}
 export function translate(source, locale, values = {}) {
     const key = source.trim();
     const suffix = key.match(/\s*[↗←◎+]$/)?.[0] || '';
     const plain = suffix ? key.slice(0, -suffix.length) : key;
-    const entry = copy[key] || copy[plain];
-    const index = locales.findIndex(([code]) => code === locale) - 1;
+    const exact = translationFor(key,locale);
+    const entry = exact || translationFor(plain,locale);
     // Protected/user-authored content without a translation stays intact, not undefined.
-    const result = locale !== 'en' && entry?.[index] ? source.replace(key,entry[index] + (copy[key] ? '' : suffix)) : source;
+    const result = locale !== 'en' && entry ? source.replace(key,entry + (exact ? '' : suffix)) : source;
     return result.replace(/\{(\w+)\}/g,(match,name) => Object.hasOwn(values,name) ? String(values[name]) : match);
 }

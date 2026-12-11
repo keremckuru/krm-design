@@ -2,11 +2,13 @@
 import { useAutonomousMotion } from '@/components/motion-preferences';
 import { ignorePlayKey } from '@/lib/play-keys';
 import { useState, useEffect, useRef } from 'react';
-import { T } from '@/components/preferences';
+import { aboutCopy } from '@/lib/studio-content';
+import { T, usePreferences } from '@/components/preferences';
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export default function AboutPage() {
+  const {t} = usePreferences();
   const [matrixActive, setMatrixActive] = useState(false);
   const canvasRef = useRef(null);
   const running = useAutonomousMotion(canvasRef,matrixActive);
@@ -152,7 +154,7 @@ export default function AboutPage() {
             letter-spacing: -0.06em;
             text-transform: uppercase;
             margin: 0;
-            white-space: nowrap;
+            white-space: normal;
         }
         .ultra-hero h1 em {
             display: block;
@@ -292,6 +294,15 @@ export default function AboutPage() {
             background: rgba(0,255,0,0.1) !important;
             border: 1px solid #0f0 !important;
         }
+        html[data-motion-paused="true"] .ultra-hero,
+        html[data-motion-paused="true"] .bento-grid,
+        html[data-motion-paused="true"] .dynamic-marquee {
+            opacity: 1;
+            transform: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ultra-hero, .bento-grid, .dynamic-marquee { animation: none; opacity: 1; transform: none; }
+        }
     `}</style>
 
     {matrixActive && <canvas ref={canvasRef} className="matrix-canvas"></canvas>}
@@ -329,11 +340,11 @@ export default function AboutPage() {
         {/* Main Lead Block */}
         <div className="bento-card primary span-8">
           <p className="p-lead">
-            <T>{"KRM Design is the independent practice of Kerem Can Kuru, focused on the space where football, fashion and visual culture meet."}</T>
+            <T>{aboutCopy[0]}</T>
           </p>
           <div className="flex flex-col h-full justify-end mt-10">
             <p className="p-body" style={{ marginTop: 0 }}>
-              <T>{"Every project begins with a specific cultural idea — not a trend board. That idea becomes a kit, then expands into typography, objects, casting, sets and campaign imagery. Based in Edirne and working internationally."}</T>
+              <T>{aboutCopy[1]}</T>
             </p>
             <div className="mt-8 flex items-center gap-3 opacity-70">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="15000 -20000 45000 40000" className="h-[1.125rem] w-auto fill-current">
@@ -346,26 +357,24 @@ export default function AboutPage() {
 
         {/* Small Metric 1 */}
         <div className="bento-card span-4">
-          <div className="stat-value">04+</div>
-          <div className="stat-label"><T>{"Years of independent practice"}</T></div>
+          <div className="stat-value">2021</div>
+          <div className="stat-label"><T>{"Independent practice since"}</T></div>
         </div>
 
-        {/* Expanded Metric 2 */}
         <div className="bento-card span-6">
-          <div className="stat-value">07</div>
-          <p className="p-body">
-            <T>{"Designs taken into production for Adana Demirspor, FK Skopje 1911, Vaultify and Foxglove."}</T>
-          </p>
-          <div className="stat-label"><T>{"Projects deployed"}</T></div>
+          <div className="stat-value">29K</div>
+          <p className="p-body"><T>{aboutCopy[2]}</T></p>
+          <div className="stat-label"><T>Creative community</T></div>
         </div>
-
-        {/* Expanded Metric 3 */}
         <div className="bento-card span-6">
-          <div className="stat-value">∞</div>
-          <p className="p-body">
-            <T>{"Exploring intersections of team heritage, modern apparel lines, and visual identity."}</T>
-          </p>
-          <div className="stat-label"><T>{"Football cultures to explore"}</T></div>
+          <div className="stat-value"><T>1st</T></div>
+          <p className="p-body"><T>The winning designs were used across two seasons.</T></p>
+          <div className="stat-label"><T>Adana Demirspor jersey design competition</T></div>
+        </div>
+        <div className="bento-card span-12">
+          <div className="stat-value" aria-label={t("Infinity")}>∞</div>
+          <p className="p-body"><T>{aboutCopy[3]}</T></p>
+          <div className="stat-label"><T>Football cultures to explore</T></div>
         </div>
 
       </section>
