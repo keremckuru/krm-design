@@ -52,7 +52,7 @@ export async function isAdmin() {
 
 export function sliceForClient(projects) {
     return projects.map(p => {
-        const { description, images, ...rest } = p;
+        const { description, images, contentBlocks, instagramUrl, ...rest } = p;
         return { ...rest, images: images && images.length ? [images[0]] : [] };
     });
 }

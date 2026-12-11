@@ -34,11 +34,7 @@ export function MotionPreferences({children}) {
    document.getAnimations().forEach(a=>{if(a.effect?.target instanceof Element)observer.observe(a.effect.target);});
    return ()=>{observer.disconnect();document.removeEventListener('animationstart',watch);};
  },[]);
- return <MotionContext.Provider value={{running}}><MotionConfig reducedMotion="user">
- <div className="experience-controls" role="group" aria-label={t("Motion and creative shortcuts")}>
- <button className="motion-toggle" type="button" aria-pressed={paused} disabled={reduced} onClick={()=>setPaused(value=>{try { localStorage.setItem('krm-motion-paused',String(!value)); } catch {}return !value;})}>{t(reduced?'Reduced motion':paused?'Resume motion':'Pause motion')}</button>
- <button type="button" className="play-keys-control" aria-pressed={playKeys} onClick={() => setPlayKeys(v => !v)} title={t("Enable creative key sequences outside forms; Escape exits")}>{t(playKeys ? 'Play keys on (Esc exits)' : 'Play keys off')}</button>
- </div>
+ return <MotionContext.Provider value={{running,paused,reduced,playKeys,setPlayKeys,togglePaused:()=>setPaused(value=>{try{localStorage.setItem('krm-motion-paused',String(!value));}catch{}return !value;})}}><MotionConfig reducedMotion="user">
  {children}
  </MotionConfig></MotionContext.Provider>;
 }
@@ -49,3 +45,5 @@ export function useAutonomousMotion(ref, enabled = true) {
 }
 
 export function useMotionRunning() { return useContext(MotionContext).running; }
+export function useMotionPreferences(){return useContext(MotionContext);}
+export function MotionToggle({compact=false}){const {t}=usePreferences(),{paused,reduced,togglePaused}=useMotionPreferences();return <button className={'motion-toggle'+(compact?' compact-motion':'')} type="button" aria-pressed={paused} disabled={reduced} onClick={togglePaused}>{t(reduced?'Reduced motion':paused?'Resume motion':'Pause motion')}</button>;}

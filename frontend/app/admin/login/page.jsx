@@ -1,32 +1,13 @@
 'use client';
-import { ignorePlayKey } from '@/lib/play-keys';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { PreferenceControls, T } from '@/components/preferences';
 
 export default function Login() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
-    const [overrideMode, setOverrideMode] = useState(false);
-
-    useEffect(() => {
-        let seq = '';
-        const onK = (e) => {
-            if (e.key === 'Escape' && !e.isComposing) { setOverrideMode(false); seq = ''; return; }
-            if (ignorePlayKey(e)) { seq = ''; return; }
-            seq += e.key.toLowerCase();
-            if (seq.length > 20) seq = seq.slice(-20);
-            if (seq.endsWith('override')) {
-                setOverrideMode(v => !v);
-                seq = '';
-            }
-        };
-        window.addEventListener('keydown', onK);
-        return () => window.removeEventListener('keydown', onK);
-    }, []);
-
     return (
-        <main className={`brutalist-login ${overrideMode ? 'override-active' : ''}`}>
+        <main className="brutalist-login">
             <style>{`
                 /* ==========================================
                    BRUTALIST EDITORIAL POSTER LAYOUT
@@ -38,7 +19,7 @@ export default function Login() {
                     width: 100vw;
                     background: var(--paper);
                     color: var(--ink);
-                    font-family: var(--font, 'Inter', system-ui, sans-serif);
+                    font-family: var(--font-sans), system-ui, sans-serif;
                     overflow: hidden;
                 }
 
@@ -292,43 +273,6 @@ export default function Login() {
                 /* ==========================================
                    OVERRIDE EASTER EGG (RED ALARM)
                    ========================================== */
-                .override-active .poster-hero {
-                    background: #aa0000 !important;
-                    animation: sirenFlash 1s infinite alternate;
-                }
-                .override-active .poster-title {
-                    color: var(--ink) !important;
-                    animation: glitchText 0.2s infinite;
-                }
-                .override-active .poster-barcode {
-                    color: var(--ink) !important;
-                    font-weight: 800;
-                    font-size: 14px;
-                    opacity: 1 !important;
-                    animation: glitchText 0.4s infinite;
-                }
-                .override-active .logo-dark, .override-active .logo-light {
-                    filter: drop-shadow(0 0 10px red);
-                }
-                
-                @keyframes sirenFlash {
-                    0% { background: #330000 !important; }
-                    100% { background: #ff0000 !important; }
-                }
-                @keyframes glitchText {
-                    0% { transform: translate(0, 0); }
-                    25% { transform: translate(-3px, 2px); }
-                    50% { transform: translate(3px, -2px); }
-                    75% { transform: translate(-3px, -2px); }
-                    100% { transform: translate(3px, 2px); }
-                }
-                @media (max-width: 900px) {
-                    .poster-hero { padding: 24px; gap: 32px; }
-                    .poster-title-wrap { position: static; }
-                    .poster-title { margin: 0 !important; }
-                    .poster-barcode { top: 24px; right: 24px; max-width: calc(100% - 104px); }
-                    .brutalist-heading h1 { overflow-wrap: anywhere; }
-                }
             `}</style>
 
             {/* PANE 1: THE STRICT BRUTALIST POSTER (NO YELLOW) */}
@@ -341,16 +285,12 @@ export default function Login() {
                 </div>
 
                 <div className="poster-barcode">
-                    {overrideMode ? (
-                        <>ALERT.CRITICAL.FAILURE<br />[! SYSTEM COMPROMISED !]<br />INITIATING LOCKDOWN...<br />ERR_1337_OVERRIDE</>
-                    ) : (
                         <>SYSTEM.AUTH.2026<br />ID: 8092-A<br />IP: SECURE<br />[ AUTHORIZED PERSONNEL ONLY ]</>
-                    )}
                 </div>
 
                 <div className="poster-title-wrap">
                     <h1 className="poster-title">
-                        {overrideMode ? <>SYSTEM<br />BREACH</> : <>STUDIO<br />CTRL</>}
+                        <>STUDIO<br />CTRL</>
                     </h1>
                 </div>
             </section>

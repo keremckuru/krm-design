@@ -7,6 +7,7 @@ import { openDatabase } from './database.js';
 import { cloudSchema } from './cloud-schema.js';
 import { mediaObject, createLocalMediaStorage } from './media-storage.js';
 import { digest } from './r2-storage.js';
+import {projectImageSources} from './project-content.js';
 
 export const tables = ['projects', 'media', 'project_media', 'revisions', 'settings', 'meta', 'users', 'sessions', 'inquiries', 'rate_limits'];
 const extraTables = ['transfers', 'storage_objects', 'storage_reservations'];
@@ -65,8 +66,8 @@ export async function inventory(databasePath, mediaDir) {
       seen.add(key);
     }
   }
-  for (const p of data.rows.projects) refs(JSON.parse(p.data).images, p.deleted ? 'trash' : p.published ? 'current' : 'draft');
-  for (const p of data.rows.revisions) refs(JSON.parse(p.data).images, 'history');
+  for (const p of data.rows.projects) refs(projectImageSources(JSON.parse(p.data)), p.deleted ? 'trash' : p.published ? 'current' : 'draft');
+  for (const p of data.rows.revisions) refs(projectImageSources(JSON.parse(p.data)), 'history');
   const keys = [...new Set([...metadata, ...references.map(r => r.key)])].sort();
   const objects = [], missing = [];
   for (const key of keys) for (const variant of ['full', 'thumbnail', 'original']) {

@@ -1,6 +1,6 @@
 'use client';
 import { useAutonomousMotion } from './motion-preferences';
-import { ignorePlayKey } from '@/lib/play-keys';
+import {useSecretClub} from './secret-club-provider';
 import { CountryFlag } from './country-flag';
 import { T, usePreferences } from '@/components/preferences';
 import { useEffect, useRef, useState, useMemo } from 'react';
@@ -13,10 +13,13 @@ const geography = country => ['England', 'Scotland', 'Wales', 'Northern Ireland'
 
 export function WorldIndex({ projects }) {
     const { t } = usePreferences();
+    const club=useSecretClub(),spaceMode=club?.active==='space', [interactive,setInteractive]=useState(false),points=useRef(new Map()),pinch=useRef(null);
+    useEffect(()=>{if(!interactive){points.current.clear();pinch.current=null;drag.current=null;return;}const escape=e=>{if(e.key==='Escape')setInteractive(false);};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[interactive]);
     const [themeColors, setThemeColors] = useState({ paper: '#111311', ink: '#fdfce1', acid: '#e8ff00', line: 'rgba(255,255,255,0.1)', isLight: false });
 
     useEffect(() => {
         const checkTheme = () => {
+            if(spaceMode){setThemeColors({paper:'#0d171b',ink:'#eceadf',acid:'#e8ff00',line:'#eceadf33',isLight:false});return;}
             const isLightState = document.documentElement.getAttribute('data-theme') === 'light';
             const computed = getComputedStyle(document.documentElement);
             const varValue = (name) => {
@@ -35,7 +38,7 @@ export function WorldIndex({ projects }) {
         const observer = new MutationObserver(checkTheme);
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
         return () => observer.disconnect();
-    }, []);
+    }, [spaceMode]);
 
     const canvas = useRef(null);
     const [features, setFeatures] = useState([]);
@@ -48,26 +51,8 @@ export function WorldIndex({ projects }) {
     const [mode, setMode] = useState('globe');
     const running = useAutonomousMotion(canvas, mode === 'globe');
     const [search, setSearch] = useState('');
-    const [spaceMode, setSpaceMode] = useState(false);
-
-    useEffect(() => {
-        let seq = '';
-        const onK = (e) => {
-            if (e.key === 'Escape' && !e.isComposing) { setSpaceMode(false); seq = ''; return; }
-            if (ignorePlayKey(e)) { seq = ''; return; }
-            seq += e.key.toLowerCase();
-            if (seq.length > 20) seq = seq.slice(-20);
-            if (seq.endsWith('space')) {
-                setSpaceMode(v => !v);
-                seq = ''; // Reset
-            }
-        };
-        window.addEventListener('keydown', onK);
-        return () => window.removeEventListener('keydown', onK);
-    }, []);
-
     const drag = useRef(null);
-    const touchState = useRef({ dist: null, initZoom: 1 });
+    useEffect(()=>{if(spaceMode&&features.length){setMode('globe');club.mark('space');canvas.current?.scrollIntoView({block:'center',behavior:'instant'});}},[spaceMode,features.length]);
     const paths = useRef([]);
     const geometry = useRef({});
     const isHovering = useRef(false);
@@ -206,42 +191,13 @@ export function WorldIndex({ projects }) {
     }
 
     return (
-        <div className={`world-layout ${mode === 'list' ? 'list-only' : ''} ${spaceMode ? 'space-mode' : ''}`}>
-            {spaceMode && <style>{`
-                .space-mode { background: #000 !important; color: #fff !important; }
-                .space-mode .page-heading h1, .space-mode .page-heading p { color: #fff !important; text-shadow: 0 0 15px rgba(255,255,255,0.3); }
-                .space-environment { position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
-                .stars-layer { position: absolute; left: 0; top: 0; background: transparent; }
-                
-                /* Large random constellation shadow generation */
-                .stars-1 { width: 1px; height: 1px; box-shadow: 10vw 10vh #fff, 20vw 80vh #fff, 30vw 30vh #fff, 40vw 90vh #fff, 50vw 10vh #fff, 60vw 60vh #fff, 70vw 20vh #fff, 80vw 80vh #fff, 90vw 40vh #fff, 15vw 50vh #fff, 85vw 15vh #fff, 45vw 45vh #fff; animation: floatSpace 150s linear infinite; }
-                .stars-2 { width: 2px; height: 2px; box-shadow: 5vw 40vh #fff, 25vw 20vh #fff, 35vw 70vh #fff, 55vw 50vh #fff, 65vw 90vh #fff, 75vw 10vh #fff, 95vw 60vh #fff; animation: floatSpace 80s linear infinite reverse; }
-                
-                @keyframes floatSpace { from { transform: translateY(0vh); } to { transform: translateY(-100vh); } }
-                
-                .ufo-ship { position: absolute; font-size: 28px; animation: ufoOrbit 18s ease-in-out infinite; filter: drop-shadow(0 5px 15px #0f0); z-index: 10; }
-                @keyframes ufoOrbit { 
-                    0% { transform: translate(-50vw, 50vh) scale(0.5) rotate(-20deg); opacity: 0; } 
-                    30% { transform: translate(30vw, 20vh) scale(1.2) rotate(10deg); opacity: 1; }
-                    50% { transform: translate(45vw, 40vh) scale(1.5) rotate(0deg); opacity: 1; }
-                    70% { transform: translate(60vw, 15vh) scale(1) rotate(-10deg); opacity: 1; }
-                    100% { transform: translate(120vw, 70vh) scale(0.2) rotate(40deg); opacity: 0; } 
-                }
-            `}</style>}
-
-            {spaceMode && mode === 'globe' && (
-                <div className="space-environment">
-                    <div className="stars-layer stars-1"></div>
-                    <div className="stars-layer stars-2"></div>
-                    <div className="stars-layer stars-1" style={{ top: '100vh' }}></div>
-                    <div className="ufo-ship">🛸</div>
-                </div>
-            )}
-
+        <div data-space={spaceMode} className={`world-layout ${mode === 'list' ? 'list-only' : ''} ${spaceMode ? 'space-mode' : ''}`}>
+            {spaceMode&&<button className="space-close" onClick={club.close}>{t('Close')} · Esc ×</button>}
+            {spaceMode&&<div className="orbital-atmosphere" aria-hidden="true"><i/><i/></div>}
             {mode === 'globe' && (
                 <div className="globe-wrap" onMouseEnter={() => isHovering.current = true} onMouseLeave={() => isHovering.current = false} style={{ background: spaceMode ? 'transparent' : '' }}>
                     <div className="eyebrow globe-caption" style={{ color: 'var(--ink)' }}>
-                        <T>{"Drag to rotate / Select a country"}</T>
+                        {t(interactive?'Drag or pinch. Escape exits.':'Scroll the page. Use controls to zoom.')}
                     </div>
                     {!features.length && !failed && (
                         <p className="globe-status" role="status"><T>{"Loading world map…"}</T></p>
@@ -249,98 +205,18 @@ export function WorldIndex({ projects }) {
                     {failed ? (
                         <p><T>{"Map unavailable. Choose a country from the index."}</T></p>
                     ) : (
-                        <canvas
-                            ref={canvas}
-                            width={800} height={800}
-                            aria-label={t("Rotatable world map. Use country buttons for keyboard navigation.")}
-                            onPointerDown={e => {
-                                if (e.pointerType === 'touch') return; // We handle touch manually
-                                drag.current = { x: e.clientX, y: e.clientY, moved: false, lastTimes: [Date.now()] };
-                                e.currentTarget.setPointerCapture(e.pointerId);
-                            }}
-                            onPointerMove={e => {
-                                if (e.pointerType === 'touch') return;
-                                if (drag.current) {
-                                    const dx = (e.clientX - drag.current.x) * 0.4 / zoom;
-                                    const dy = (e.clientY - drag.current.y) * 0.3 / zoom;
-                                    if (Math.hypot(dx, dy) > 1) {
-                                        drag.current.moved = true;
-                                    }
-                                    drag.current.x = e.clientX;
-                                    drag.current.y = e.clientY;
-                                    physics.current.vA = dx;
-                                    physics.current.vT = dy;
-                                    setAngle(a => a - dx);
-                                    setLatitude(lat => Math.max(-65, Math.min(65, lat + dy)));
-                                } else {
-                                    setHover(hit(e));
-                                }
-                            }}
-                            onPointerUp={e => {
-                                if (e.pointerType === 'touch') return;
-                                if (drag.current && !drag.current.moved) {
-                                    const n = hit(e);
-                                    const country = countries.find(country => geography(country) === n);
-                                    if (country) choose(country);
-                                }
-                                drag.current = null;
-                            }}
-                            onLostPointerCapture={(e) => { if (e.pointerType !== 'touch') drag.current = null; }}
-                            onPointerCancel={(e) => { if (e.pointerType !== 'touch') drag.current = null; }}
-                            onWheel={e => {
-                                e.preventDefault();
-                                setZoom(z => Math.max(1, Math.min(2.5, z - (e.deltaY * 0.002))));
-                            }}
-                            onTouchStart={e => {
-                                if (e.touches.length === 2) {
-                                    const dx = e.touches[1].clientX - e.touches[0].clientX;
-                                    const dy = e.touches[1].clientY - e.touches[0].clientY;
-                                    touchState.current.dist = Math.hypot(dx, dy);
-                                    touchState.current.initZoom = zoom;
-                                } else if (e.touches.length === 1) {
-                                    drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
-                                }
-                            }}
-                            onTouchMove={e => {
-                                if (e.touches.length === 2 && touchState.current.dist) {
-                                    e.preventDefault();
-                                    const dx = e.touches[1].clientX - e.touches[0].clientX;
-                                    const dy = e.touches[1].clientY - e.touches[0].clientY;
-                                    const dist = Math.hypot(dx, dy);
-                                    const next = touchState.current.initZoom * (dist / touchState.current.dist);
-                                    setZoom(Math.max(1, Math.min(2.5, next)));
-                                } else if (e.touches.length === 1 && drag.current) {
-                                    e.preventDefault(); // Prevents sticky scroll
-                                    const dx = (e.touches[0].clientX - drag.current.x) * 0.4 / zoom;
-                                    const dy = (e.touches[0].clientY - drag.current.y) * 0.3 / zoom;
-                                    if (Math.hypot(dx, dy) > 1) drag.current.moved = true;
-                                    drag.current.x = e.touches[0].clientX;
-                                    drag.current.y = e.touches[0].clientY;
-                                    physics.current.vA = dx;
-                                    physics.current.vT = dy;
-                                    setAngle(a => a - dx);
-                                    setLatitude(lat => Math.max(-65, Math.min(65, lat + dy)));
-                                }
-                            }}
-                            onTouchEnd={e => {
-                                if (e.touches.length < 2) touchState.current.dist = null;
-                                if (e.touches.length === 0 && drag.current) {
-                                    if (!drag.current.moved) {
-                                        // Mobile tapping natively sends a mouse event, but we handle it manually logic if needed.
-                                        // Wait, hit() calculates based on canvas boundaries. For touch, we need bcr math.
-                                        const c = canvas.current; const b = c.getBoundingClientRect(), ctx = c.getContext('2d');
-                                        const touchHit = [...paths.current].reverse().find(p => ctx.isPointInPath(p.path, (drag.current.x - b.left) * 800 / b.width, (drag.current.y - b.top) * 800 / b.height))?.name || '';
-                                        const country = countries.find(c => geography(c) === touchHit);
-                                        if (country) choose(country);
-                                    }
-                                    drag.current = null;
-                                }
-                            }}
-                            style={{ touchAction: 'none' }}
+                        <canvas ref={canvas} width={800} height={800} tabIndex={0}
+                            aria-label={t('Rotatable world map. Use country buttons for keyboard navigation.')}
+                            data-interactive={interactive} style={{touchAction:interactive?'none':'pan-y pinch-zoom'}}
+                            onPointerDown={e=>{if(e.pointerType==='touch'&&!interactive)return;points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,moved:false};if(points.current.size===2){const [a,b]=[...points.current.values()];pinch.current={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom};drag.current.moved=true;}}}
+                            onPointerMove={e=>{if(!points.current.has(e.pointerId)){if(e.pointerType!=='touch')setHover(hit(e));return;}const previous=points.current.get(e.pointerId);points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.current.size===2&&pinch.current){const [a,b]=[...points.current.values()];setZoom(Math.max(1,Math.min(2.5,pinch.current.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.current.distance)));if(drag.current)drag.current.moved=true;return;}const dx=e.clientX-previous.x,dy=e.clientY-previous.y;if(drag.current&&Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y)>5)drag.current.moved=true;setAngle(a=>a-dx*.4/zoom);setLatitude(a=>Math.max(-65,Math.min(65,a+dy*.3/zoom)));physics.current={vA:0,vT:0};}}
+                            onPointerUp={e=>{if(points.current.has(e.pointerId)&&drag.current&&!drag.current.moved){const name=hit(e),country=countries.find(country=>geography(country)===name);if(country)choose(country);}points.current.delete(e.pointerId);pinch.current=null;drag.current=null;}}
+                            onPointerCancel={()=>{points.current.clear();pinch.current=null;drag.current=null;}}
+                            onLostPointerCapture={()=>{points.current.clear();pinch.current=null;drag.current=null;}}
                         />
                     )}
                     <p className="eyebrow" style={{ color: 'var(--ink)', textAlign: 'center' }}>{hover ? t(hover) : 'KRM DESIGN / THE ARCHIVE'}</p>
-                    <div className="globe-arrows">
+                    <div className="globe-arrows"><button aria-pressed={interactive} onClick={()=>{points.current.clear();drag.current=null;setInteractive(v=>!v);}}>{t(interactive?'Exit interaction':'Interact with globe')}</button>
                         <button aria-label={t("Zoom out")} disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom - .25))}>−</button>
                         <output>{Math.round(zoom * 100)}%</output>
                         <button aria-label={t("Zoom in")} disabled={zoom >= 2.5} onClick={() => setZoom(Math.min(2.5, zoom + .25))}>+</button>

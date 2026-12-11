@@ -1,7 +1,4 @@
 'use client';
-import { useAutonomousMotion } from '@/components/motion-preferences';
-import { ignorePlayKey } from '@/lib/play-keys';
-import { useState, useEffect, useRef } from 'react';
 import { aboutCopy } from '@/lib/studio-content';
 import { T, usePreferences } from '@/components/preferences';
 import { SiteHeader } from "@/components/site-header";
@@ -9,136 +6,9 @@ import { SiteFooter } from "@/components/site-footer";
 
 export default function AboutPage() {
   const {t} = usePreferences();
-  const [matrixActive, setMatrixActive] = useState(false);
-  const canvasRef = useRef(null);
-  const running = useAutonomousMotion(canvasRef,matrixActive);
-
-  // Sequence Listener
-  useEffect(() => {
-    let sequence = '';
-    const onKey = (e) => {
-            if (e.key === 'Escape' && !e.isComposing) { setMatrixActive(false); sequence = ''; return; }
-            if (ignorePlayKey(e)) { sequence = ''; return; }
-      sequence += e.key.toLowerCase();
-      if (sequence.length > 20) sequence = sequence.slice(-20);
-      if (sequence.endsWith('matrix')) {
-        setMatrixActive(v => !v);
-        sequence = ''; // Reset sequence so it doesn't immediately toggle again
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  // Matrix Rain Canvas Logic
-  useEffect(() => {
-    if (!matrixActive || !canvasRef.current || !running) return;
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    window.addEventListener('resize', resize);
-    resize();
-
-    const chars = 'AБBГДEЁЖЗИЙKЛMHОПРCTУФXЦЧШЩЪЫЬЭЮЯ0123456789$+-*/=%""\'#&_(),.;:?!\\|{}<>[]^~'.split('');
-    const fontSize = 16;
-    let drops = [];
-
-    const initDrops = () => {
-      const columns = canvas.width / fontSize;
-      drops = [];
-      for (let x = 0; x < columns; x++) drops[x] = 1;
-    };
-    initDrops();
-    window.addEventListener('resize', initDrops);
-
-    const draw = () => {
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.fillStyle = isLight ? '#0a0' : '#0f0';
-      ctx.font = fontSize + 'px monospace';
-
-      for (let i = 0; i < drops.length; i++) {
-        const text = chars[Math.floor(Math.random() * chars.length)];
-        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-
-        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-          drops[i] = 0;
-        }
-        drops[i]++;
-      }
-    };
-
-    const interval = setInterval(draw, 33);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('resize', initDrops);
-    };
-  }, [matrixActive,running]);
-
-  return (<main className={`min-h-screen relative flex flex-col ${matrixActive ? 'matrix-mode' : ''}`}>
+  return (<main className="min-h-screen relative flex flex-col">
     <style>{`
-        .matrix-mode {
-            --paper: #000 !important;
-            --ink: #0f0 !important;
-            --acid: #0f0 !important;
-            --line: rgba(0,255,0,0.2) !important;
-            background-color: var(--paper) !important;
-            color: var(--ink) !important;
-            text-shadow: 0 0 8px rgba(0,255,0,0.4);
-        }
-        [data-theme="light"] .matrix-mode {
-            --paper: #fff !important;
-            --ink: #0a0 !important;
-            --acid: #0a0 !important;
-            --line: rgba(0,200,0,0.2) !important;
-            text-shadow: none;
-        }
-        .matrix-mode .logo-light, .matrix-mode .logo-dark {
-            filter: invert(48%) sepia(79%) saturate(2476%) hue-rotate(86deg) brightness(118%) contrast(119%) !important;
-            opacity: 1 !important;
-            display: block !important;
-        }
-        .matrix-mode .logo-dark {
-            display: block !important;
-        }
-        .matrix-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: -1;
-            pointer-events: none;
-            opacity: 0.6;
-        }
-        .matrix-close {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            z-index: 10000;
-            background: var(--paper);
-            color: var(--ink);
-            border: 1px solid var(--ink);
-            padding: 8px 16px;
-            font-family: monospace;
-            cursor: pointer;
-            text-transform: uppercase;
-        }
-        .matrix-close:hover {
-            background: var(--ink);
-            color: var(--paper);
-        }
-        
-        /* ULTRA MODERN CSS */
+        /* Existing editorial composition */
         .ultra-hero {
             padding: 120px 3vw 80px;
             display: flex;
@@ -284,16 +154,6 @@ export default function AboutPage() {
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Matrix visual fixes */
-        .matrix-mode .bento-card {
-            background: rgba(0,255,0,0.02) !important;
-            border-color: rgba(0,255,0,0.3) !important;
-            box-shadow: inset 0 0 20px rgba(0,255,0,0.05);
-        }
-        .matrix-mode .bento-card.primary {
-            background: rgba(0,255,0,0.1) !important;
-            border: 1px solid #0f0 !important;
-        }
         html[data-motion-paused="true"] .ultra-hero,
         html[data-motion-paused="true"] .bento-grid,
         html[data-motion-paused="true"] .dynamic-marquee {
@@ -305,8 +165,6 @@ export default function AboutPage() {
         }
     `}</style>
 
-    {matrixActive && <canvas ref={canvasRef} className="matrix-canvas"></canvas>}
-    {matrixActive && <button className="matrix-close" onClick={() => setMatrixActive(false)}><T>Close Matrix</T></button>}
 
     <SiteHeader />
 

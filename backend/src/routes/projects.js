@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { projectFromRow } from '../database.js';
 import { stringField, integerField } from '../validation.js';
+import {instagramPostUrl,projectImageSources} from '../project-content.js';
 
 const imagePath = z.string().regex(/^\/(images\/[a-zA-Z0-9_-]+\.(webp|png|jpg)|api\/media\/[a-f0-9-]+\.webp)$/);
+const contentBlock=z.object({heading:stringField({trim:true,max:200}).optional(),description:stringField({max:10000}).optional(),category:z.enum(['Inspiration','Design Details','Design Process','Behind the Scenes','Custom']).optional(),images:z.array(z.object({src:imagePath,alt:stringField({max:300}).optional(),decorative:z.boolean().optional()}).strict()).min(1).max(12)}).strict();
 const paletteColor=z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).transform(value=>value.toUpperCase()).nullable().optional();
 export const paletteSchema=z.object({primary:paletteColor,secondary:paletteColor}).strict().nullable().optional();
 export function mergePalette(previous,change){
@@ -29,6 +31,8 @@ export const projectSchema = z.object({
   revision: integerField().positive().optional(),
   originalSlug: z.string().optional(),
   palette: paletteSchema,
+  contentBlocks:z.array(contentBlock).max(20).nullable().optional(),
+  instagramUrl:z.string().trim().max(500).refine(value=>!!instagramPostUrl(value),'Use an HTTPS Instagram post or reel URL.').transform(instagramPostUrl).nullable().optional(),
 });
 
 export function createProjectsModule({ db, fail, json, parseBody }) {
@@ -54,7 +58,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
 
   async function mediaRefs(p) {
     (await db.prepare('DELETE FROM project_media WHERE slug=?').run(p.slug));
-    for (const url of new Set(p.images)) {
+    for (const url of new Set(projectImageSources(p))) {
       if (url.startsWith('/api/media/')) {
         const key = url.split('/').pop();
         if (!(await db.prepare('SELECT 1 FROM media WHERE key=?').get(key))) {
@@ -95,6 +99,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const { revision, originalSlug, ...data } = p;
       const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);
       if(palette)data.palette=palette;else delete data.palette;
+      for(const key of ['contentBlocks','instagramUrl']){const value=p[key]===undefined?(existing?JSON.parse(existing.data)[key]:undefined):p[key];if(value!==null&&value!==undefined)data[key]=value;else delete data[key];}
       if (existing) {
         (await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(
           JSON.stringify(data),
@@ -112,7 +117,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
         ));
         await bumpOrder();
       }
-      await mediaRefs(p);
+      await mediaRefs(data);
       return projectFromRow(await record(p.slug));
     });
     return json(result);
@@ -131,6 +136,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
       if(palette)data.palette=palette;else delete data.palette;
       await snapshot(existing);
+      for(const key of ['contentBlocks','instagramUrl'])if(data[key]===null)delete data[key];
       await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(JSON.stringify(data),+data.published,new Date().toISOString(),slug);
       await mediaRefs(data);
       return json(projectFromRow(await record(slug)));

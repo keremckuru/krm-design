@@ -3,11 +3,16 @@ import {createContext,useCallback,useContext,useEffect,useRef,useState} from 're
 import {usePathname,useRouter} from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {useMotionRunning} from '@/components/motion-preferences';
-const Context=createContext(null),Layer=dynamic(()=>import('./portal-layer'),{ssr:false});
+import {usePreferences} from '@/components/preferences';
+import {thumbnail,delivered,extractPalette} from './shared';
+const loadLayer=()=>import('./portal-layer'),Context=createContext(null),prepared=new Map();
+function LoadingFeedback(){const {t}=usePreferences();return <div className="portal-loading-feedback" role="status" data-portal-feedback>{t('Next project')}…</div>;}
+const Layer=dynamic(loadLayer,{ssr:false,loading:LoadingFeedback});
 function restoreFocus(getElement,path){let attempts=0;const ready=()=>{if(location.pathname!==path)return;const element=getElement();if(!element||element.closest('[inert]')){if(attempts++<60)requestAnimationFrame(ready);return;}if(element.matches('h1,h2,main'))element.setAttribute('tabindex','-1');element.focus({preventScroll:true});};requestAnimationFrame(ready);}
 export function ProjectTransitionProvider({children}){
- const router=useRouter(),pathname=usePathname(),running=useMotionRunning(),[pending,setPending]=useState(null),active=useRef(null),sequence=useRef(0);
- const cancel=useCallback(()=>{const previous=active.current;active.current=null;setPending(null);if(!previous)return;if(location.pathname===previous.href)restoreFocus(()=>document.querySelector(`[data-project-hero="${previous.project.slug}"]`)?.closest('main')?.querySelector('h1'),previous.href);else if(previous.trigger?.isConnected)restoreFocus(()=>previous.trigger,previous.from);},[]);
+ const router=useRouter(),pathname=usePathname(),running=useMotionRunning(),[pending,setPending]=useState(null),[layerReady,setLayerReady]=useState(false),active=useRef(null),sequence=useRef(0);
+ const cancel=useCallback(()=>{const previous=active.current;active.current=null;setPending(null);if(!previous)return;previous.trigger?.removeAttribute('aria-busy');performance.mark('krm-portal-end');if(location.pathname===previous.href)restoreFocus(()=>document.querySelector(`[data-project-hero="${previous.project.slug}"]`)?.closest('main')?.querySelector('h1'),previous.href);else if(previous.trigger?.isConnected)restoreFocus(()=>previous.trigger,previous.from);},[]);
+ const prepare=useCallback(project=>{if(!running||!project.images?.[0])return;const key=project.slug+'|'+project.images[0],previous=prepared.get(key);if(previous&&performance.now()-previous.time<120000)return;while(prepared.size>=2)prepared.delete(prepared.keys().next().value);const image=new Image(),entry={time:performance.now(),image};prepared.set(key,entry);loadLayer().then(()=>setLayerReady(true)).catch(()=>prepared.delete(key));try{router.prefetch('/projects/'+project.slug);}catch{}extractPalette(project.images[0]);if(!navigator.connection?.saveData){image.src=innerWidth<768?thumbnail(project.images[0]):delivered(project.images[0]);entry.ready=image.decode().catch(()=>null);}},[running,router]);
  useEffect(()=>{if(pending)document.documentElement.dataset.projectTransition='on';else delete document.documentElement.dataset.projectTransition;return()=>{delete document.documentElement.dataset.projectTransition;};},[pending]);
  const start=useCallback((event,project)=>{
   if(!running||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -15,16 +20,20 @@ export function ProjectTransitionProvider({children}){
   const href='/projects/'+project.slug;if(href===pathname)return;
   event.preventDefault();if(active.current)return;
   const box=img.getBoundingClientRect(),scale=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight),width=img.naturalWidth*scale,height=img.naturalHeight*scale;
-  const item={id:++sequence.current,project,href,from:pathname,source:img.currentSrc,rect:{left:box.left+(box.width-width)/2,top:box.top+(box.height-height)/2,width,height},trigger:event.currentTarget};active.current=item;setPending(item);
-  try{router.prefetch(href);}catch{}
- },[running,pathname,router]);
- useEffect(()=>{const stop=()=>cancel();window.addEventListener('popstate',stop);window.addEventListener('resize',stop);return()=>{window.removeEventListener('popstate',stop);window.removeEventListener('resize',stop);};},[cancel]);
+  for(const name of ['click','feedback','route-ready','image-ready','end'])performance.clearMarks('krm-portal-'+name);
+  performance.mark('krm-portal-click');event.currentTarget.setAttribute('aria-busy','true');document.documentElement.dataset.projectTransition='on';
+  const item={id:++sequence.current,project,href,from:pathname,source:img.currentSrc,started:performance.now(),rect:{left:box.left+(box.width-width)/2,top:box.top+(box.height-height)/2,width,height},trigger:event.currentTarget};active.current=item;setPending(item);prepare(project);
+  // Navigation never waits on either a module download or full-size image decoding.
+  try{router.push(href);}catch{cancel();location.assign(href);}
+ },[running,pathname,router,prepare,cancel]);
+ useEffect(()=>{const stop=()=>cancel(),escape=e=>{if(e.key==='Escape'&&active.current){e.preventDefault();cancel();}};window.addEventListener('keydown',escape);window.addEventListener('popstate',stop);window.addEventListener('resize',stop);return()=>{window.removeEventListener('keydown',escape);window.removeEventListener('popstate',stop);window.removeEventListener('resize',stop);};},[cancel]);
  useEffect(()=>{if(!running)cancel();},[running,cancel]);
  useEffect(()=>{if(pending&&pathname!==pending.from&&pathname!==pending.href)cancel();},[pathname,pending,cancel]);
- const navigate=useCallback(item=>{if(active.current?.id!==item.id)return;try{router.push(item.href);}catch{cancel();location.assign(item.href);}},[router,cancel]);
- return <Context.Provider value={start}>{children}{pending&&<Layer key={pending.id} item={pending} arrived={pathname===pending.href} onNavigate={()=>navigate(pending)} onCancel={cancel} onFinish={()=>{const path=pending.href;cancel();restoreFocus(()=>document.querySelector('main h1'),path);}}/>}</Context.Provider>;
+ useEffect(()=>{if(!pending)return;const timer=setTimeout(()=>{if(active.current?.id===pending.id&&!pending.animating)cancel();},Math.max(0,280-(performance.now()-pending.started)));return()=>clearTimeout(timer);},[pending,cancel]);
+ return <Context.Provider value={{start,prepare}}>{children}{pending&&(layerReady?<Layer key={pending.id} item={pending} arrived={pathname===pending.href} onCancel={cancel} onFinish={()=>{const path=pending.href;cancel();restoreFocus(()=>document.querySelector('main h1'),path);}}/>:<LoadingFeedback/>)}</Context.Provider>;
 }
 export function NextProjectLink({project,children,...props}){
- const start=useContext(Context);
- return <a {...props} href={'/projects/'+project.slug} onClick={event=>start?.(event,project)}>{children}</a>;
+ const context=useContext(Context),ref=useRef(null);
+ useEffect(()=>{const node=ref.current;if(!node||!context)return;const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){context.prepare(project);observer.disconnect();}},{rootMargin:'320px 0px'});observer.observe(node);return()=>observer.disconnect();},[context?.prepare,project.slug,project.images?.[0]]);
+ return <a {...props} ref={ref} href={'/projects/'+project.slug} onMouseEnter={()=>context?.prepare(project)} onFocus={()=>context?.prepare(project)} onClick={event=>context?.start(event,project)}>{children}</a>;
 }

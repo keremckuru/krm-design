@@ -1,8 +1,10 @@
 'use client';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import {usePathname} from 'next/navigation';
 
 export function CustomCursor() {
+    const admin=usePathname().startsWith('/admin');
     const cursorX = useMotionValue(-100);
     const cursorY = useMotionValue(-100);
     
@@ -13,7 +15,7 @@ export function CustomCursor() {
     const [isHovering, setIsHovering] = useState(false);
 
     useEffect(() => {
-        if (typeof window === 'undefined' || window.matchMedia('(pointer: coarse)').matches) {
+        if (admin || typeof window === 'undefined' || window.matchMedia('(pointer: coarse)').matches) {
             return;
         }
 
@@ -31,8 +33,9 @@ export function CustomCursor() {
             window.removeEventListener('mousemove', update);
             window.removeEventListener('mouseover', handleMouseOver);
         };
-    }, [cursorX, cursorY]);
+    }, [cursorX, cursorY,admin]);
 
+    if(admin)return null;
     return (
         <motion.div
             className="custom-cursor"

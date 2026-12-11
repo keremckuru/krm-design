@@ -2,6 +2,7 @@ import {locales,legacyLocales} from './locale-registry.js';
 export {locales} from './locale-registry.js';
 import dictionaries from './locale-dictionaries.js';
 import {creativeCopy,creativeLocales} from './creative-translations.js';
+import {polishCopy,polishLocales} from './polish-translations.js';
 import {countryIso} from './country-data.js';
 // English source copy is the key. Brand, team and project names remain unchanged.
 export const copy = {
@@ -1092,6 +1093,7 @@ for (const [key,value] of Object.entries(portugueseInterface)) {
 }
 export function translationFor(source, locale) {
     if (locale === 'en') return source;
+    if(polishCopy[source])return polishCopy[source][polishLocales.indexOf(locale)];
     if(creativeCopy[source])return creativeCopy[source][creativeLocales.indexOf(locale)];
     if (dictionaries[locale]?.[source]) return dictionaries[locale][source];
     const legacy = copy[source]?.[legacyLocales.indexOf(locale)];

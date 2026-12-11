@@ -1,8 +1,10 @@
 'use client';
 import { useAutonomousMotion } from './motion-preferences';
 import { useEffect, useRef } from 'react';
+import {usePreferences} from './preferences';
 
-export default function HeavyPhysicsCanvas() {
+export default function HeavyPhysicsCanvas({onReady}) {
+    const {t}=usePreferences();
     const canvasRef = useRef(null);
     const running = useAutonomousMotion(canvasRef);
 
@@ -10,6 +12,9 @@ export default function HeavyPhysicsCanvas() {
         if (!canvasRef.current || !running) return;
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
+        if(!ctx)return;
+        onReady?.();
+        let ink;const updateInk=()=>{ink=getComputedStyle(document.documentElement).getPropertyValue('--ink')||'#000';};updateInk();const paletteObserver=new MutationObserver(updateInk);paletteObserver.observe(document.documentElement,{attributes:true,attributeFilter:['style','data-theme']});
 
         const resize = () => {
             canvas.width = window.innerWidth;
@@ -106,7 +111,7 @@ export default function HeavyPhysicsCanvas() {
                 ctx.fillText(l.char, -8, 8);
 
                 // Front Letter (Ink)
-                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink') || '#000';
+                ctx.fillStyle = ink;
                 ctx.fillText(l.char, 0, 0);
 
                 ctx.restore();
@@ -121,6 +126,7 @@ export default function HeavyPhysicsCanvas() {
         tick();
 
         return () => {
+            paletteObserver.disconnect();
             window.removeEventListener('resize', resize);
             window.removeEventListener('mousemove', onMove);
             window.removeEventListener('touchmove', onMove);
@@ -129,5 +135,5 @@ export default function HeavyPhysicsCanvas() {
 
     }, [running]);
 
-    return <canvas ref={canvasRef} style={{ position: 'fixed', inset: 0, zIndex: 999998, pointerEvents: 'none' }} />;
+    return <canvas ref={canvasRef} role="img" aria-label={t('Gravity Letters')} style={{ position: 'fixed', inset: 0, zIndex: 999998, pointerEvents: 'none' }} />;
 }

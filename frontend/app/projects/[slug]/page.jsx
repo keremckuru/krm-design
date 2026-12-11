@@ -7,7 +7,7 @@ import { mediaImageUrl } from '@/lib/media';
 import ProjectGallery from '@/components/creative/project-gallery';
 import { NextProjectLink } from '@/components/creative/transition-provider';
 import { publicMediaThumbnailUrl,isUploadedImage } from '@/lib/media';
-import { VandalismCanvas } from '@/components/vandalism-canvas';
+import ProjectContent from '@/components/project-content';
 import { catalog } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -47,6 +47,7 @@ export default async function Project({ params }) {
                 </div>
             </section>
 
+            <ProjectContent project={p}/>
             <section className="next-project-teaser">
                 <NextProjectLink project={{slug:nextProject.slug,title:nextProject.title,country:nextProject.country,year:nextProject.year,palette:nextProject.palette,images:nextProject.images?.slice(0,1)||[]}} className="next-project-card" data-project-slug={nextProject.slug}>
                     <div className="next-project-image">
@@ -63,7 +64,6 @@ export default async function Project({ params }) {
                 <p><T>{"Have something in mind?"}</T></p>
                 <Link href="/contact"><T>{"Start a project ↗"}</T></Link>
             </section>
-            <VandalismCanvas />
             <SiteFooter />
         </main>
     );

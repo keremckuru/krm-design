@@ -21,12 +21,13 @@ export function Preferences({ children, initialLocale, initialTheme }) {
                 document.documentElement.style.removeProperty('--ink');
                 document.documentElement.style.removeProperty('--line');
                 document.documentElement.style.removeProperty('--acid');
+                document.documentElement.style.removeProperty('--acid-contrast');
             }; if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 apply();
                 return;
             } setVeil({ x, y, theme: next }); timers.current.push(setTimeout(() => flushSync(apply), 200), setTimeout(() => setVeil(null), 400));
     }
-    return <Context.Provider value={{ locale, theme, setLocale, toggleTheme, changing: !!veil, ready }}>{children}{veil && <div aria-hidden="true" className={'theme-veil ' + veil.theme} style={{ '--iris-x': veil.x + 'px', '--iris-y': veil.y + 'px' }} />}</Context.Provider>;
+    return <Context.Provider value={{ locale, theme, syncTheme:setTheme, setLocale, toggleTheme, changing: !!veil, ready }}>{children}{veil && <div aria-hidden="true" className={'theme-veil ' + veil.theme} style={{ '--iris-x': veil.x + 'px', '--iris-y': veil.y + 'px' }} />}</Context.Provider>;
 }
 export function usePreferences() { const context = useContext(Context); return { ...context, t: (s, values) => translate(s, context.locale, values) }; }
 export function T({ children }) { const { t } = usePreferences(); return <>{typeof children === 'string' ? t(children) : children}</>; }

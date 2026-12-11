@@ -2,6 +2,7 @@
 import { PreferenceControls, T, usePreferences } from './preferences';
 import Link from '@/components/site-link';
 import Image from 'next/image';
+import {MotionToggle} from './motion-preferences';
 import { useState, useEffect, useCallback, useRef } from 'react';
 const links = [['/', 'Home'], ['/projects', 'Portfolio'], ['/world', 'The Archive'], ['/about', 'About'], ['/info', 'Working together']];
 export function SiteHeader() {
@@ -54,6 +55,7 @@ export function SiteHeader() {
             <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Link className="header-cta" href="/contact"><T>{"Start a project ↗"}</T></Link>
                 <PreferenceControls />
+                <details className="nav-preferences"><summary aria-label={t('Preferences')}>⚙</summary><MotionToggle compact/></details>
             </div>
             <button ref={trigger} aria-controls="mobile-menu" className="hamburger-btn" onClick={() => setOpen(v => !v)} aria-label={t("Toggle menu")} aria-expanded={open}>
                 <span className={`hamburger-icon ${open ? 'is-open' : ''}`}>
@@ -74,6 +76,7 @@ export function SiteHeader() {
             </nav>
             <div className="mobile-drawer-prefs">
                 <PreferenceControls />
+                <MotionToggle/>
             </div>
         </aside>
         <nav className="mobile-quick-nav" aria-label={t("Quick navigation")}>

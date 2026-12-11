@@ -1,6 +1,8 @@
 'use client';
 import { approvedTermsText, termsMarker, inquiryServiceLabel } from '@/lib/studio-content';
 import PaletteEditor from './creative/palette-editor';
+import ProjectContentEditor from './project-content-editor';
+import {instagramPostUrl} from '../../backend/src/project-content';
 import {validHex} from '@/lib/creative';
 import './creative/creative.css';
 import { uploadArtwork, downloadOriginal } from '../lib/transfers.js';
@@ -77,6 +79,8 @@ export function AdminPanel() {
         }
     }
     async function save() {
+        if(p.instagramUrl&&!instagramPostUrl(p.instagramUrl)){setMsg(t('Use an HTTPS Instagram post or reel URL.'));return;}
+        if((p.contentBlocks||[]).some(block=>!block.images.length)){setMsg(t('Choose at least one image.'));return;}
         if(['primary','secondary'].some(key=>p.palette?.[key]&&!validHex(p.palette[key]))){setMsg(t('Use #RRGGBB.'));return;}
         setBusy(true); try {
             const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p, originalSlug: original }) });
@@ -268,6 +272,7 @@ export function AdminPanel() {
 
             <label className="wide"><T>{"Description"}</T><textarea rows={5} value={p.description} onChange={e => setP({ ...p, description: e.target.value })} /></label>
             <PaletteEditor project={p} disabled={busy} onChange={palette=>setP(value=>({...value,palette}))}/>
+            <ProjectContentEditor project={p} disabled={busy} onChange={change=>setP(value=>({...value,...change}))}/>
 
             <div className="visibility-card wide">
                 <h3><T>{"Visibility & Homepage Strategy"}</T></h3>
