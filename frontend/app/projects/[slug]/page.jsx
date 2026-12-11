@@ -55,14 +55,13 @@ export default async function Project({ params }) {
             </section>
 
             <section className="next-project-teaser">
-                <Link href={`/projects/${nextProject.slug}`} className="next-project-card">
+                <Link href={`/projects/${nextProject.slug}`} className="next-project-card" data-project-slug={nextProject.slug}>
                     <div className="next-project-image">
                         <picture style={{display:'contents'}}><source media="(max-width: 767px)" srcSet={mediaImageUrl(nextProject.images[0],640)} /><img src={mediaImageUrl(nextProject.images[0])} alt={nextProject.title} loading="lazy" /></picture>
-                        <div className="next-project-overlay"></div>
                     </div>
                     <div className="next-project-info">
                         <p className="eyebrow"><T>{"Next project"}</T></p>
-                        <h2>{nextProject.title}</h2>
+                        <div><h2>{nextProject.title}</h2><p className="eyebrow">{nextProject.year} / <T>{nextProject.country}</T></p><span className="next-project-direction" aria-hidden="true">↗</span></div>
                     </div>
                 </Link>
             </section>
@@ -87,7 +86,9 @@ export async function generateMetadata({ params }) {
     return {
         title: p.title + " — KRM Design",
         description: p.description?.slice(0, 160) || '',
+        alternates: {canonical: `/projects/${p.slug}`},
         openGraph: {
+            url: `/projects/${p.slug}`,
             title: p.title + " — KRM Design",
             description: p.description?.slice(0, 160) || '',
             images: [

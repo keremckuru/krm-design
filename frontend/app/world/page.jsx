@@ -1,3 +1,5 @@
+import { pageMetadata } from '@/lib/page-metadata';
+export const generateMetadata = () => pageMetadata('/world',"World index","Explore by geography");
 import { T } from '@/components/preferences';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';

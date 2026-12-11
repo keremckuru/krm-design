@@ -1,4 +1,5 @@
 'use client';
+import { T } from '@/components/preferences';
 
 export default function VarMode() {
     return (
@@ -10,7 +11,7 @@ export default function VarMode() {
             <div style={{ position: 'absolute', inset: 0, border: '4px solid rgba(255,0,0,0.4)', boxShadow: 'inset 0 0 100px rgba(0,0,0,0.5)' }} />
 
             <div style={{ position: 'absolute', top: 40, left: 40, background: 'red', color: 'white', padding: '10px 20px', fontSize: 24, fontWeight: 'bold', fontFamily: 'monospace', textTransform: 'uppercase', animation: 'pulse 1s infinite', letterSpacing: 2 }}>
-                VAR CHECKING REVIEW...
+                <T>VAR CHECKING REVIEW...</T>
             </div>
 
             <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 250, height: 180, border: '15px solid rgba(255,255,255,0.7)', borderRadius: 20 }} />

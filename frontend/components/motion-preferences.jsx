@@ -1,8 +1,10 @@
 'use client';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { usePreferences } from './preferences';
 import { MotionConfig } from 'framer-motion';
 const MotionContext = createContext({running:false});
 export function MotionPreferences({children}) {
+ const {t} = usePreferences();
  const [playKeys, setPlayKeys] = useState(false);
  useEffect(() => {
    document.documentElement.dataset.playKeys = playKeys ? 'on' : 'off';
@@ -33,9 +35,9 @@ export function MotionPreferences({children}) {
    return ()=>{observer.disconnect();document.removeEventListener('animationstart',watch);};
  },[]);
  return <MotionContext.Provider value={{running}}><MotionConfig reducedMotion="user">
- <div className="experience-controls" role="group" aria-label="Motion and creative shortcuts">
- <button className="motion-toggle" type="button" aria-pressed={paused} disabled={reduced} onClick={()=>setPaused(value=>{try { localStorage.setItem('krm-motion-paused',String(!value)); } catch {}return !value;})}>{reduced?'Reduced motion':paused?'Resume motion':'Pause motion'}</button>
- <button type="button" className="play-keys-control" aria-pressed={playKeys} onClick={() => setPlayKeys(v => !v)} title="Enable creative key sequences outside forms; Escape exits">Play keys {playKeys ? 'on (Esc exits)' : 'off'}</button>
+ <div className="experience-controls" role="group" aria-label={t("Motion and creative shortcuts")}>
+ <button className="motion-toggle" type="button" aria-pressed={paused} disabled={reduced} onClick={()=>setPaused(value=>{try { localStorage.setItem('krm-motion-paused',String(!value)); } catch {}return !value;})}>{t(reduced?'Reduced motion':paused?'Resume motion':'Pause motion')}</button>
+ <button type="button" className="play-keys-control" aria-pressed={playKeys} onClick={() => setPlayKeys(v => !v)} title={t("Enable creative key sequences outside forms; Escape exits")}>{t(playKeys ? 'Play keys on (Esc exits)' : 'Play keys off')}</button>
  </div>
  {children}
  </MotionConfig></MotionContext.Provider>;

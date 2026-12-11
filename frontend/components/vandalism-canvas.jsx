@@ -1,4 +1,5 @@
 'use client';
+import { T } from '@/components/preferences';
 import { ignorePlayKey } from '@/lib/play-keys';
 import { useState, useEffect, useRef } from 'react';
 
@@ -118,7 +119,7 @@ export function VandalismCanvas() {
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 999999, cursor: 'crosshair', touchAction: 'none' }}>
             <div style={{ position: 'absolute', top: '15px', right: '15px', background: '#000', color: '#0f0', border: '1px solid #0f0', padding: '6px 12px', fontSize: '10px', textTransform: 'uppercase', pointerEvents: 'none', fontWeight: 'bold', letterSpacing: '2px', boxShadow: '0 0 10px rgba(0,255,0,0.5)', zIndex: 2 }}>
-                VANDALISM MODE ACTIVE
+                <T>VANDALISM MODE ACTIVE</T>
             </div>
             <canvas ref={canvasRef} style={{ width: '100%', height: '100%', background: 'transparent' }} />
         </div>

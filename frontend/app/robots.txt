@@ -1,4 +1,6 @@
 User-Agent: *
 Allow: /
+Disallow: /api/
+# Admin routes emit noindex; allow crawling so robots can read that policy.
 
 Sitemap: https://krmdesign.co/sitemap.xml

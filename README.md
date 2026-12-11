@@ -75,8 +75,11 @@ krm-design/
 ## 🚀 Quick Start
 
 ### Prerequisites
-- **Node.js ≥ 24.x**
+- **Node.js 24.x** (`>=24.0.0 <25`, shared by all workspace packages)
 - **npm ≥ 10.x**
+
+`npm run lint` runs the minimal ESLint correctness baseline for JavaScript/JSX.
+It does not format files or replace browser accessibility checks.
 
 ```bash
 # 1. Clone repository

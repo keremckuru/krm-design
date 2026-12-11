@@ -111,7 +111,7 @@ export function StackGallery({ images, title }) {
     if (images.length === 0) return null;
 
     return (
-        <div ref={ref} role="region" aria-label="Image gallery" onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }} className="stack-gallery-wrapper" style={{
+        <div ref={ref} role="region" aria-label={t("Image gallery")} onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }} className="stack-gallery-wrapper" style={{
             position: 'relative',
             width: '100%',
             height: '70vh',

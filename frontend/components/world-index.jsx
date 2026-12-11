@@ -1,6 +1,7 @@
 'use client';
 import { useAutonomousMotion } from './motion-preferences';
 import { ignorePlayKey } from '@/lib/play-keys';
+import { CountryFlag } from './country-flag';
 import { T, usePreferences } from '@/components/preferences';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import Link from '@/components/site-link';
@@ -356,7 +357,7 @@ export function WorldIndex({ projects }) {
                 <div className="country-buttons">
                     {countries.filter(c => (c + ' ' + t(c)).toLowerCase().includes(search.toLowerCase())).map(c => <button key={c} aria-pressed={selected === c} onClick={() => choose(c)}>{t(c)}</button>)}
                 </div>
-                <h2>{t(selected)} {countryIso[selected] && <img src={`https://flagcdn.com/h40/${countryIso[selected]}.png`} alt={`${selected} flag`} style={{ height: '28px', width: 'auto', verticalAlign: 'baseline', marginLeft: '12px', borderRadius: '4px' }} />}</h2>
+                <h2>{t(selected)} {countryIso[selected] && <CountryFlag key={selected} iso={countryIso[selected]} />}</h2>
                 <p className="country-summary">{projects.filter(p => p.country === selected).length} <T>{"published projects"}</T></p>
                 {['National', 'Club'].map(k => (
                     <section key={k}>

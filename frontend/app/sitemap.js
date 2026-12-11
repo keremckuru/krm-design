@@ -36,6 +36,11 @@ export default async function sitemap() {
             priority: 0.5,
         },
         {
+            url: 'https://krmdesign.co/info',
+            changeFrequency: 'yearly',
+            priority: 0.5,
+        },
+        {
             url: 'https://krmdesign.co/contact',
             lastModified: new Date(),
             changeFrequency: 'yearly',

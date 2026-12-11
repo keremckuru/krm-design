@@ -1,4 +1,5 @@
 import "./globals.css";
+import { ImageLoadingStatus } from '@/components/image-loading-status';
 import { MotionPreferences } from '@/components/motion-preferences';
 import { cookies } from 'next/headers';
 import { Preferences } from '@/components/preferences';
@@ -90,6 +91,7 @@ export default async function RootLayout({ children }) {
         <body className={`antialiased ${outfit.variable}`}>
             <Preferences initialLocale={locale} initialTheme={theme}>
                 <MotionPreferences>
+                <ImageLoadingStatus />
                 <CustomCursor />
                 <KRMPhysics />
                 {children}

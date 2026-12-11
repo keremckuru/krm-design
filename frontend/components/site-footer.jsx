@@ -1,8 +1,8 @@
 'use client';
 import { ignorePlayKey } from '@/lib/play-keys';
-import { T } from '@/components/preferences';
+import { T, usePreferences } from '@/components/preferences';
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 const VarMode = dynamic(() => import('@/components/var-mode'), { ssr: false });
 const TacticalBoard = dynamic(() => import('@/components/tactical-board'), { ssr: false });
@@ -23,6 +23,15 @@ const pantones = [
 ];
 
 export function SiteFooter() {
+    const {t} = usePreferences();
+    const previousTheme = useRef('light');
+    const [pantoneActive,setPantoneActive] = useState(false);
+    useEffect(() => {
+        const update = () => setPantoneActive(document.documentElement.dataset.theme === 'pantone');
+        update(); const observer = new MutationObserver(update);
+        observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+        return () => observer.disconnect();
+    }, []);
     const [varMode, setVarMode] = useState(false);
     const [tacticalMode, setTacticalMode] = useState(false);
     const [pixelRunner, setPixelRunner] = useState(false);
@@ -59,11 +68,11 @@ export function SiteFooter() {
 
     return <footer className="site-footer">
         <div className="footer-top">
-            <a className="wordmark" href="/" aria-label="KRM Design home">
+            <a className="wordmark" href="/" aria-label={t("KRM Design home")}>
                 <Image src="/krmIconLightMode.png" alt="" width={140} height={48} className="logo-img logo-light" />
                 <Image src="/krmIconDarkMode.png" alt="" width={140} height={48} className="logo-img logo-dark" />
             </a>
-            <nav aria-label="Footer navigation">
+            <nav aria-label={t("Footer navigation")}>
                 <a href="/"><T>{"Home"}</T></a>
                 <a href="/projects"><T>{"Portfolio"}</T></a>
                 <a href="/world"><T>{"The Archive"}</T></a>
@@ -74,8 +83,8 @@ export function SiteFooter() {
         </div>
         <div className="footer-bottom" style={{ flexWrap: 'wrap', gap: '20px' }}>
             <span>© 2026 KRM Design</span>
-            <span onClick={() => setFabricMode(v => !v)} style={{ cursor: 'pointer', transition: 'opacity 0.2s' }} title="Toggle Fabric Texture"><T>{"Football × Fashion × Culture"}</T></span>
-            <div
+            <button type="button" className="footer-action" aria-label={t("Toggle fabric texture")} aria-pressed={fabricMode} onClick={() => setFabricMode(v => !v)} style={{ cursor: 'pointer', transition: 'opacity 0.2s' }} title={t("Toggle fabric texture")}><T>{"Football × Fashion × Culture"}</T></button>
+            <button type="button" className="footer-action" aria-label={t("Toggle color-of-the-day theme")} aria-pressed={pantoneActive}
                 onClick={() => {
                     const currentTheme = document.documentElement.getAttribute('data-theme');
                     if (currentTheme === 'pantone') {
@@ -84,11 +93,12 @@ export function SiteFooter() {
                         document.documentElement.style.removeProperty('--line');
                         document.documentElement.style.removeProperty('--acid');
                         document.documentElement.style.removeProperty('--acid-contrast');
-                        const prevTheme = document.cookie.includes('krm-theme=dark') ? 'dark' : 'light';
+                        const prevTheme = previousTheme.current;
                         document.documentElement.setAttribute('data-theme', prevTheme);
                         document.cookie = `krm-theme=${prevTheme}; Path=/; Max-Age=31536000; SameSite=Lax`;
                         return;
                     }
+                    previousTheme.current = currentTheme === 'dark' ? 'dark' : 'light';
                     const getContrastColor = (hex) => {
                         const r = parseInt(hex.slice(1, 3), 16);
                         const g = parseInt(hex.slice(3, 5), 16);
@@ -110,12 +120,12 @@ export function SiteFooter() {
                     document.cookie = 'krm-theme=pantone; Path=/; Max-Age=31536000; SameSite=Lax';
                 }}
                 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'grab', userSelect: 'none' }}
-                title="Click to toggle theme"
+                title={t("Toggle color-of-the-day theme")}
             >
-                <span style={{ color: 'var(--ink)', opacity: 0.7 }}>Color of the day</span>
-                <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: todayPantone.hex }}></div>
+                <span style={{ color: 'var(--ink)', opacity: 0.7 }}><T>Color of the day</T></span>
+                <span aria-hidden="true" style={{ width: '12px', height: '12px', borderRadius: '50%', background: todayPantone.hex }}></span>
                 <span style={{ color: todayPantone.hex, fontWeight: 'bold' }}>PANTONE {todayPantone.code} {todayPantone.name}</span>
-            </div>
+            </button>
             <a href="https://instagram.com/krmdesign" target="_blank" rel="noopener noreferrer" aria-label="KRM Design Instagram"><T>{"Instagram ↗"}</T></a>
         </div>
         {varMode && <VarMode />}

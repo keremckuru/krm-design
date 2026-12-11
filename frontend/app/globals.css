@@ -174,7 +174,7 @@ h2 {
 }
 
 /* Smart Image Skeleton Shimmer Loader */
-img:not(.logo-dark):not(.logo-light) {
+img[data-image-state="loading"]:not(.logo-dark):not(.logo-light) {
     background: linear-gradient(90deg, var(--paper) 0%, var(--line) 50%, var(--paper) 100%);
     background-size: 200% 100%;
     animation: imageShimmerLoad 2s infinite linear;
@@ -573,71 +573,16 @@ input[type="date"] {
     }
 }
 
-/* --- Next Project Teaser --- */
-.next-project-teaser {
-    padding: 20px 3vw 0 3vw;
-}
-
-.next-project-card {
-    display: block;
-    position: relative;
-    border-radius: 16px;
-    overflow: hidden;
-    aspect-ratio: 21/9;
-    max-height: 400px;
-    background: #deddd7;
-    text-decoration: none;
-}
-
-.next-project-image {
-    position: absolute;
-    inset: 0;
-}
-
-.next-project-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.next-project-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 80%);
-    opacity: 0.8;
-    transition: opacity 0.4s ease;
-}
-
-.next-project-card:hover .next-project-image img {
-    transform: scale(1.03);
-}
-
-.next-project-card:hover .next-project-overlay {
-    opacity: 0.9;
-}
-
-.next-project-info {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    padding: 40px;
-    color: #fff;
-    z-index: 2;
-}
-
-.next-project-info .eyebrow {
-    color: rgba(255,255,255,0.8);
-    margin-bottom: 8px;
-}
-
-.next-project-info h2 {
-    font-size: clamp(32px, 4vw, 56px);
-    margin: 0;
-    letter-spacing: -0.04em;
-    line-height: 1.1;
-    color: #fff;
-}
+/* Editorial next chapter: one ordinary link, ready for a future transition. */
+.next-project-teaser { padding: clamp(48px, 7vw, 112px) 3vw; }
+.next-project-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); width: 100%; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.next-project-image { position: relative; min-width: 0; aspect-ratio: 4 / 3; background: var(--line); overflow: hidden; }
+.next-project-image img { width: 100%; height: 100%; object-fit: contain; transition: transform .6s cubic-bezier(.4,0,.2,1); }
+.next-project-card:hover .next-project-image img { transform: scale(1.02); }
+.next-project-info { min-width: 0; padding: clamp(24px, 4vw, 64px); display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+.next-project-info h2 { font-size: clamp(32px, 4vw, 64px); line-height: 1; letter-spacing: -.04em; margin: 0 0 24px; overflow-wrap: anywhere; }
+.next-project-info .eyebrow { margin: 0; }
+.next-project-direction { display: block; margin-top: 32px; font-size: 48px; line-height: 1; }
 
 .closing {
     padding: 80px 3vw
@@ -2318,16 +2263,9 @@ html:not([data-theme="dark"]):not([data-theme="light"]) .logo-light {
 }
 
 @media (max-width: 768px) {
-    .next-project-card {
-        aspect-ratio: 16/9;
-        max-height: 250px;
-    }
-    .next-project-info {
-        padding: 20px;
-    }
-    .next-project-info h2 {
-        font-size: 24px;
-    }
+    .next-project-card { grid-template-columns: 1fr; }
+    .next-project-image { aspect-ratio: 4 / 3; }
+    .next-project-info { gap: 32px; }
 }
 
 @media(max-width:900px) {
@@ -3030,8 +2968,25 @@ html:not([data-theme="dark"]):not([data-theme="light"]) .logo-light {
 .world-page .floating-random-bttn { position: static; margin: 24px 4vw 24px auto; }
 .stack-gallery-controls { position: absolute; bottom: -16px; display: flex; align-items: center; gap: 16px; z-index: 30; font-size: 12px; }
 .stack-gallery-controls button, .motion-toggle { font: inherit; color: var(--ink); background: var(--paper); border: 0; border-bottom: 1px solid currentColor; min-height: 44px; padding: 8px; cursor: pointer; }
-.experience-controls { display: flex; justify-content: flex-end; gap: 8px; padding: 4px 4vw; border-bottom: 1px solid var(--line); font-size: 11px; }
+.experience-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 4px 4vw; border-bottom: 1px solid var(--line); font-size: 11px; }
 .stack-gallery-controls button { min-width: 44px; }
 html[data-motion-paused="true"] *, html[data-motion-paused="true"] *::before, html[data-motion-paused="true"] *::after { animation-play-state: paused !important; }
 
 .play-keys-control { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 8px; min-height: 44px; cursor: pointer; }
+
+/* The spatial stage and caption are separate flow rows at every breakpoint. */
+.home-spatial-gallery { margin: 30px 0 60px; }
+.home-gallery-stage { position: relative; display: flex; align-items: center; justify-content: center; height: clamp(400px, 70vh, 850px); overflow: hidden; perspective: 1000px; isolation: isolate; }
+.home-gallery-caption { position: relative; padding: 32px 4vw 0; text-align: center; color: var(--ink); overflow-wrap: anywhere; }
+.home-gallery-caption h3 { font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -.03em; margin: 12px 0 24px !important; }
+.home-gallery-caption .eyebrow { margin: 0; }
+.home-gallery-caption .header-cta { display: inline-block; max-width: 100%; white-space: normal; }
+.home-gallery-arrows { position: absolute; inset: 50% 0 auto; display: flex; justify-content: space-between; padding: 0 4vw; z-index: 15; pointer-events: none; transform: translateY(-50%); }
+.home-gallery-arrows button { background: rgba(0,0,0,.5); color: #fff; border: 0; border-radius: 50%; width: 50px; height: 50px; pointer-events: auto; cursor: pointer; font-size: 20px; }
+.home-stack-stage { position: relative; height: 70vh; min-height: 400px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.home-stack-gallery { margin: 20px 0 40px; }
+.home-stack-gallery .home-gallery-caption { padding-top: 64px; }
+.footer-action { appearance: none; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; min-height: 44px; }
+.country-panel h2 { display: flex; align-items: center; gap: 12px; }
+.country-flag { display: inline-flex; width: 44px; height: 30px; flex: 0 0 44px; align-items: center; justify-content: center; border: 1px solid var(--line); font: 11px var(--font-sans), sans-serif; }
+.country-flag img { display: block; width: 100%; height: 100%; object-fit: contain; }

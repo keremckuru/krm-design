@@ -1,10 +1,11 @@
 'use client';
-import { PreferenceControls, T } from './preferences';
+import { PreferenceControls, T, usePreferences } from './preferences';
 import Link from '@/components/site-link';
 import Image from 'next/image';
 import { useState, useEffect, useCallback, useRef } from 'react';
 const links = [['/', 'Home'], ['/projects', 'Portfolio'], ['/world', 'The Archive'], ['/about', 'About'], ['/info', 'Working together']];
 export function SiteHeader() {
+    const {t} = usePreferences();
     const drawer = useRef(null), trigger = useRef(null);
     const [open, setOpen] = useState(false);
     const close = useCallback(() => setOpen(false), []);
@@ -42,11 +43,11 @@ export function SiteHeader() {
     }, [open]);
     return <>
         <header className="site-header">
-            <Link className="wordmark" href="/" aria-label="KRM Design home">
+            <Link className="wordmark" href="/" aria-label={t("KRM Design home")}>
                 <Image src="/krmIconLightMode.png" alt="" width={110} height={40} className="logo-img logo-light" priority />
                 <Image src="/krmIconDarkMode.png" alt="" width={110} height={40} className="logo-img logo-dark" priority />
             </Link>
-            <nav aria-label="Main navigation">
+            <nav aria-label={t("Main navigation")}>
                 {links.slice(1, 4).map(([href, label]) => <Link key={href} href={href}><T>{label}</T></Link>)}
                 <Link href="/info"><T>{"Info"}</T></Link>
             </nav>
@@ -54,7 +55,7 @@ export function SiteHeader() {
                 <Link className="header-cta" href="/contact"><T>{"Start a project ↗"}</T></Link>
                 <PreferenceControls />
             </div>
-            <button ref={trigger} aria-controls="mobile-menu" className="hamburger-btn" onClick={() => setOpen(v => !v)} aria-label="Toggle menu" aria-expanded={open}>
+            <button ref={trigger} aria-controls="mobile-menu" className="hamburger-btn" onClick={() => setOpen(v => !v)} aria-label={t("Toggle menu")} aria-expanded={open}>
                 <span className={`hamburger-icon ${open ? 'is-open' : ''}`}>
                     <span /><span /><span />
                 </span>
@@ -62,10 +63,10 @@ export function SiteHeader() {
         </header>
         {/* Fullscreen mobile drawer */}
         <div className={`mobile-drawer-overlay ${open ? 'is-open' : ''}`} onClick={close} />
-        <aside ref={drawer} id="mobile-menu" role="dialog" aria-modal={open ? true : undefined} aria-label="Menu" className={`mobile-drawer ${open ? 'is-open' : ''}`} aria-hidden={!open} inert={!open}>
+        <aside ref={drawer} id="mobile-menu" role="dialog" aria-modal={open ? true : undefined} aria-label={t("Menu")} className={`mobile-drawer ${open ? 'is-open' : ''}`} aria-hidden={!open} inert={!open}>
             <div className="mobile-drawer-header">
                 <span className="mobile-drawer-title"><T>{"Menu"}</T></span>
-                <button className="mobile-drawer-close" onClick={close} aria-label="Close menu">✕</button>
+                <button className="mobile-drawer-close" onClick={close} aria-label={t("Close menu")}>✕</button>
             </div>
             <nav className="mobile-drawer-nav">
                 {links.map(([href, label]) => <Link href={href} key={href} onClick={close}><T>{label}</T></Link>)}
@@ -75,7 +76,7 @@ export function SiteHeader() {
                 <PreferenceControls />
             </div>
         </aside>
-        <nav className="mobile-quick-nav" aria-label="Quick navigation">
+        <nav className="mobile-quick-nav" aria-label={t("Quick navigation")}>
             <Link href="/projects"><T>{"Portfolio ↗"}</T></Link>
             <Link href="/world"><T>{"The Archive ◎"}</T></Link>
             <Link href="/contact"><T>{"Contact ↗"}</T></Link>

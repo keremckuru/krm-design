@@ -1,4 +1,5 @@
 'use client';
+import { T } from '@/components/preferences';
 import { useState, useRef } from 'react';
 
 export default function TacticalBoard({ onClose }) {
@@ -34,9 +35,9 @@ export default function TacticalBoard({ onClose }) {
                 cursor: 'crosshair', touchAction: 'none'
             }}
         >
-            <div style={{ position: 'absolute', top: 15, left: 15, fontFamily: 'monospace', color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>TACTICAL BOARD ENGAGED. DRAW YOUR SYSTEM.</div>
-            <button onClick={(e) => { e.stopPropagation(); onClose(); }} style={{ position: 'absolute', top: 20, right: 30, zIndex: 10, background: '#000', color: '#fff', border: '1px solid #333', padding: '10px 20px', cursor: 'pointer', fontFamily: 'monospace', fontWeight: 'bold' }}>EXIT PITCH</button>
-            <button onClick={(e) => { e.stopPropagation(); setLines([]); }} style={{ position: 'absolute', top: 20, right: 150, zIndex: 10, background: '#000', color: '#fff', border: '1px solid #333', padding: '10px 20px', cursor: 'pointer', fontFamily: 'monospace' }}>CLEAR</button>
+            <div style={{ position: 'absolute', top: 15, left: 15, fontFamily: 'monospace', color: 'rgba(255,255,255,0.4)', fontSize: 12 }}><T>TACTICAL BOARD ENGAGED. DRAW YOUR SYSTEM.</T></div>
+            <button onClick={(e) => { e.stopPropagation(); onClose(); }} style={{ position: 'absolute', top: 20, right: 30, zIndex: 10, background: '#000', color: '#fff', border: '1px solid #333', padding: '10px 20px', cursor: 'pointer', fontFamily: 'monospace', fontWeight: 'bold' }}><T>EXIT PITCH</T></button>
+            <button onClick={(e) => { e.stopPropagation(); setLines([]); }} style={{ position: 'absolute', top: 20, right: 150, zIndex: 10, background: '#000', color: '#fff', border: '1px solid #333', padding: '10px 20px', cursor: 'pointer', fontFamily: 'monospace' }}><T>CLEAR</T></button>
 
             {/* Pitch Markings */}
             <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 250, height: 250, border: '4px solid rgba(255,255,255,0.3)', borderRadius: '50%', pointerEvents: 'none' }} />

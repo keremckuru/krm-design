@@ -1,3 +1,5 @@
+import { pageMetadata } from '@/lib/page-metadata';
+export const generateMetadata = () => pageMetadata('/',"Home","Football, Reframed.");
 import { T } from '@/components/preferences';
 import Link from '@/components/site-link';
 import Image from '@/components/media-image';

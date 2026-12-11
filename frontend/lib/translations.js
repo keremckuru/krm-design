@@ -196,140 +196,6 @@ export const copy = {
         "FOTBALL",
         "CALCIO", "FUTEBOL"
     ],
-    "Drag to rotate / Select a country": [
-        "Döndürmek için sürükle / Bir ülke seç",
-        "Arrastra para rotar / Selecciona un país",
-        "Zum Drehen ziehen / Land auswählen",
-        "Faites glisser pour faire pivoter / Sélectionnez un pays",
-        "Dra for å rotere / Velg et land",
-        "Trascina per ruotare / Seleziona un paese",
-        "Arraste para girar / Selecione um país"
-    ],
-    "Loading world map…": [
-        "Dünya haritası yükleniyor…",
-        "Cargando mapa mundial…",
-        "Weltkarte wird geladen…",
-        "Chargement de la carte du monde…",
-        "Laster inn verdenskartet…",
-        "Caricamento mappa mondiale…",
-        "Carregando mapa mundial…"
-    ],
-    "Map unavailable. Choose a country from the index.": [
-        "Harita kullanılamıyor. İndeksten bir ülke seçin.",
-        "Mapa no disponible. Elige un país del índice.",
-        "Karte nicht verfügbar. Wählen Sie ein Land aus dem Index aus.",
-        "Carte indisponible. Choisissez un pays dans l'index.",
-        "Kart utilgjengelig. Velg et land fra indeksen.",
-        "Mappa non disponibile. Scegli un paese dall'indice.",
-        "Mapa indisponível. Escolha um país no índice."
-    ],
-    "Zoom out": [
-        "Uzaklaştır",
-        "Alejar",
-        "Rauszoomen",
-        "Dézoomer",
-        "Zoom ut",
-        "Rimpicciolisci",
-        "Reduzir"
-    ],
-    "Zoom in": [
-        "Yakınlaştır",
-        "Acercar",
-        "Reinzoomen",
-        "Zoomer",
-        "Zoom inn",
-        "Ingrandisci",
-        "Ampliar"
-    ],
-    "Reset view": [
-        "Görünümü sıfırla",
-        "Restablecer vista",
-        "Ansicht zurücksetzen",
-        "Réinitialiser la vue",
-        "Tilbakestill visning",
-        "Reimposta vista",
-        "Redefinir visualização"
-    ],
-    "Country index /": [
-        "Ülke dizini /",
-        "Índice de países /",
-        "Länderindex /",
-        "Index des pays /",
-        "Landindeks /",
-        "Indice dei paesi /",
-        "Índice de países /"
-    ],
-    "Globe view": [
-        "Küre görünümü",
-        "Vista global",
-        "Globus-Ansicht",
-        "Vue globale",
-        "Globe-visning",
-        "Vista globale",
-        "Visão global"
-    ],
-    "List view": [
-        "Liste görünümü",
-        "Vista de lista",
-        "Listenansicht",
-        "Vue en liste",
-        "Listevisning",
-        "Vista ad elenco",
-        "Visão de lista"
-    ],
-    "Find a country…": [
-        "Bir ülke bul…",
-        "Buscar un país…",
-        "Ein Land finden…",
-        "Trouver un pays…",
-        "Finn et land…",
-        "Trova un paese…",
-        "Encontrar um país…"
-    ],
-    "published projects": [
-        "yayınlanmış proje",
-        "proyectos publicados",
-        "veröffentlichte Projekte",
-        "projets publiés",
-        "publiserte prosjekter",
-        "progetti pubblicati",
-        "projetos publicados"
-    ],
-    "National team": [
-        "Millî takım",
-        "Selección nacional",
-        "Nationalmannschaft",
-        "Équipe nationale",
-        "Landslag",
-        "Squadra nazionale",
-        "Seleção Nacional"
-    ],
-    "Club teams": [
-        "Kulüp takımları",
-        "Equipos de club",
-        "Vereinsmannschaften",
-        "Équipes de club",
-        "Klubblag",
-        "Squadre di club",
-        "Equipes de clube"
-    ],
-    "No published projects yet.": [
-        "Henüz yayınlanmış proje yok.",
-        "Aún no hay proyectos publicados.",
-        "Noch keine veröffentlichten Projekte.",
-        "Aucun projet publié pour le moment.",
-        "Ingen publiserte prosjekter ennå.",
-        "Nessun progetto pubblicato finora.",
-        "Nenhum projeto publicado ainda."
-    ],
-    "FOOTBALL": [
-        "FUTBOL",
-        "FÚTBOL",
-        "FUSSBALL",
-        "FOOTBALL",
-        "FOTBALL",
-        "CALCIO", "FUTEBOL"
-    ],
     "FASHION": [
         "MODA",
         "MODA",
@@ -698,46 +564,6 @@ export const copy = {
         "Ingen publiserte prosjekter ennå.",
         "Nessun progetto pubblicato.", "Nenhum projeto publicado ainda."
     ],
-    "Türkiye": [
-        "Türkiye",
-        "Turquía",
-        "Türkei",
-        "Turquie",
-        "Tyrkia",
-        "Turchia", "Turquia"
-    ],
-    "Norway": [
-        "Norveç",
-        "Noruega",
-        "Norwegen",
-        "Norvège",
-        "Norge",
-        "Norvegia", "Noruega"
-    ],
-    "Sweden": [
-        "İsveç",
-        "Suecia",
-        "Schweden",
-        "Suède",
-        "Sverige",
-        "Svezia", "Suécia"
-    ],
-    "England": [
-        "İngiltere",
-        "Inglaterra",
-        "England",
-        "Angleterre",
-        "England",
-        "Inghilterra", "Inglaterra"
-    ],
-    "Germany": [
-        "Almanya",
-        "Alemania",
-        "Deutschland",
-        "Allemagne",
-        "Tyskland",
-        "Germania", "Alemanha"
-    ],
     "Zoom in": [
         "Yakınlaştır",
         "Acercar",
@@ -1098,14 +924,6 @@ export const copy = {
         "samarbeide.",
         "insieme.", "juntos."
     ],
-    "Studio / About": [
-        "Stüdyo / Hakkında",
-        "Estudio / Acerca de",
-        "Studio / Über mich",
-        "Studio / À propos",
-        "Studio / Om meg",
-        "Studio / Chi sono", "Estúdio / Sobre"
-    ],
     "Not just a shirt.": [
         "Bir formadan fazlası.",
         "Más que una camiseta.",
@@ -1113,22 +931,6 @@ export const copy = {
         "Plus qu’un maillot.",
         "Mer enn en drakt.",
         "Più di una maglia.", "Não é apenas uma camisa."
-    ],
-    "A whole world.": [
-        "Bütün bir dünya.",
-        "Todo un mundo.",
-        "Eine ganze Welt.",
-        "Tout un univers.",
-        "En hel verden.",
-        "Un intero mondo.", "Um mundo inteiro."
-    ],
-    "Years of independent practice": [
-        "Yıllık bağımsız tasarım deneyimi",
-        "Años de trabajo independiente",
-        "Jahre unabhängige Designarbeit",
-        "Années de pratique indépendante",
-        "År med uavhengig design",
-        "Anni di attività indipendente", "Anos de prática independente"
     ],
     "Designs taken into production": [
         "Üretime geçen tasarım",
@@ -1278,9 +1080,19 @@ export const copy = {
 import extra from './translations-extra.js';
 import content from './translations-content.js';
 import countriesDict from './translations-countries.js';
-Object.assign(copy, extra, content, countriesDict);
-export function translate(source, locale) {
-    if (locale === 'en')
-        return source; const key = source.trim(); const suffix = key.match(/\s*[↗←◎+]$/)?.[0] || ''; const plain = suffix ? key.slice(0, -suffix.length) : key; const entry = copy[key] || copy[plain]; if (!entry)
-        return source; const index = locales.findIndex(([code]) => code === locale) - 1; return source.replace(key, entry[index] + (copy[key] ? '' : suffix));
+import polish from './translations-polish.js';
+import portugueseInterface from './translations-pt-interface.js';
+Object.assign(copy, extra, content, countriesDict, polish);
+for (const [key,value] of Object.entries(portugueseInterface)) {
+    if (copy[key]?.length === 6) copy[key] = [...copy[key],value];
+}
+export function translate(source, locale, values = {}) {
+    const key = source.trim();
+    const suffix = key.match(/\s*[↗←◎+]$/)?.[0] || '';
+    const plain = suffix ? key.slice(0, -suffix.length) : key;
+    const entry = copy[key] || copy[plain];
+    const index = locales.findIndex(([code]) => code === locale) - 1;
+    // Protected/user-authored content without a translation stays intact, not undefined.
+    const result = locale !== 'en' && entry?.[index] ? source.replace(key,entry[index] + (copy[key] ? '' : suffix)) : source;
+    return result.replace(/\{(\w+)\}/g,(match,name) => Object.hasOwn(values,name) ? String(values[name]) : match);
 }

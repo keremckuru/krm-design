@@ -295,7 +295,7 @@ export default function AboutPage() {
     `}</style>
 
     {matrixActive && <canvas ref={canvasRef} className="matrix-canvas"></canvas>}
-    {matrixActive && <button className="matrix-close" onClick={() => setMatrixActive(false)}>Close Matrix</button>}
+    {matrixActive && <button className="matrix-close" onClick={() => setMatrixActive(false)}><T>Close Matrix</T></button>}
 
     <SiteHeader />
 

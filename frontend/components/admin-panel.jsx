@@ -81,7 +81,7 @@ export function AdminPanel() {
             await load();
         }
         catch (error) {
-            setMsg('Save failed or unconfirmed. ' + error.message + ' Your edits remain in this form. Check the project before retrying an interrupted request.');
+            setMsg(t('Save failed or unconfirmed.') + ' ' + t(error.message) + ' ' + t('Your edits remain in this form. Check the project before retrying an interrupted request.'));
         }
         finally {
             setBusy(false);
@@ -108,7 +108,7 @@ export function AdminPanel() {
     }, [save, busy, tab, original, dirty, t]);
 
     async function bulkAction(type) {
-        if (!window.confirm(t(`Are you sure you want to ${type} ${selected.size} projects?`))) return;
+        if (!window.confirm(t({publish:'Confirm publishing {count} projects?',draft:'Confirm moving {count} projects to drafts?',delete:'Confirm deleting {count} projects?'}[type],{count:selected.size}))) return;
         setBusy(true);
         try {
             const slugs = Array.from(selected);
@@ -122,8 +122,8 @@ export function AdminPanel() {
                     return fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...item, published: type === 'publish', originalSlug: slug }) });
                 }
             }));
-            let opMap = { publish: 'published', draft: 'set to draft', delete: 'deleted' };
-            setMsg(`Successfully ${t(opMap[type])} ${selected.size} projects.`);
+            const opMap = {publish:'Published {count} projects.',draft:'Moved {count} projects to drafts.',delete:'Deleted {count} projects.'};
+            setMsg(t(opMap[type],{count:selected.size}));
             setSelected(new Set());
             await load();
             if (type === 'delete') await loadTrash();
@@ -146,18 +146,18 @@ export function AdminPanel() {
 
                 if (file.size > 12 * 1024 * 1024) throw new Error('Choose JPG, PNG or WebP images under 12 MB.');
 
-                setMsg(`${index + 1}/${files.length}: ${file.name} — Optimizing…`);
+                setMsg(`${index + 1}/${files.length}: ${file.name} — ${t('Optimizing…')}`);
                 const optimized = await optimizeArtwork(file);
                 sourceBytes += file.size; optimizedBytes += optimized.size;
                 const sizes = `${artworkSize(file.size)} → ${artworkSize(optimized.size)}`;
                 const result = await uploadArtwork(optimized, percent => setMsg(
-                    `${index + 1}/${files.length}: ${sizes} — ${percent}%${percent === 100 ? ' · Processing…' : ''}`
+                    `${index + 1}/${files.length}: ${sizes} — ${percent}%${percent === 100 ? ' · ' + t('Processing…') : ''}`
                 ));
                 setP(value => ({ ...value, images: [...value.images, result.url] }));
             }
-            setMsg(`${artworkSize(sourceBytes)} ? ${artworkSize(optimizedBytes)} ? Images ready. Save the project to keep this order.`);
+            setMsg(`${artworkSize(sourceBytes)} ? ${artworkSize(optimizedBytes)} → ${t('Images ready. Save the project to keep this order.')}`);
         } catch (error) {
-            setMsg(error.message + ' Successfully uploaded images remain in this draft. Save to keep them.');
+            setMsg(t(error.message) + ' ' + t('Successfully uploaded images remain in this draft. Save to keep them.'));
         } finally {
             setBusy(false);
         }
@@ -293,7 +293,7 @@ export function AdminPanel() {
             <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => upload(e.target.files)} /><small><T>{"Automatically optimized to WebP. The first image is your cover."}</T></small></label></fieldset><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragOver={e => e.preventDefault()} onDrop={e => {
                 e.preventDefault(); if (imageDrag.current !== null)
                     moveImage(imageDrag.current, i); imageDrag.current = null;
-            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div><button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</section></div>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{d.service} · {d.budget} · {d.deadline || 'Flexible deadline'}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1><label><T>{"Public contact email"}</T><input disabled={!settingsReady || busy} type="email" value={settings.email} onChange={e => setSettings({ ...settings, email: e.target.value })} /></label><label><T>{"Working together"}</T><textarea disabled={!settingsReady || busy} rows={15} placeholder={t("Section title, then body. Separate sections with a blank line.")} value={settings.terms} onChange={e => setSettings({ ...settings, terms: e.target.value })} /></label><p><T>{"Inquiries are saved in your inbox. Automatic email notifications require a sending service to be connected."}</T></p><button className="solid-button" disabled={!settingsReady || busy} onClick={async () => {
+            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div><button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</section></div>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(d.service)} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1><label><T>{"Public contact email"}</T><input disabled={!settingsReady || busy} type="email" value={settings.email} onChange={e => setSettings({ ...settings, email: e.target.value })} /></label><label><T>{"Working together"}</T><textarea disabled={!settingsReady || busy} rows={15} placeholder={t("Section title, then body. Separate sections with a blank line.")} value={settings.terms} onChange={e => setSettings({ ...settings, terms: e.target.value })} /></label><p><T>{"Inquiries are saved in your inbox. Automatic email notifications require a sending service to be connected."}</T></p><button className="solid-button" disabled={!settingsReady || busy} onClick={async () => {
                 setBusy(true); try {
                     const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) });
                     const data = await readResponse(r); setSettings(data); setSavedSettings(JSON.stringify(data)); setMsg('Settings saved.');

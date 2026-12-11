@@ -322,6 +322,13 @@ export default function Login() {
                     75% { transform: translate(-3px, -2px); }
                     100% { transform: translate(3px, 2px); }
                 }
+                @media (max-width: 900px) {
+                    .poster-hero { padding: 24px; gap: 32px; }
+                    .poster-title-wrap { position: static; }
+                    .poster-title { margin: 0 !important; }
+                    .poster-barcode { top: 24px; right: 24px; max-width: calc(100% - 104px); }
+                    .brutalist-heading h1 { overflow-wrap: anywhere; }
+                }
             `}</style>
 
             {/* PANE 1: THE STRICT BRUTALIST POSTER (NO YELLOW) */}
