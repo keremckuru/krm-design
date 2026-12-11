@@ -1,4 +1,5 @@
 'use client';
+import { useAutonomousMotion } from './motion-preferences';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGalleryVisibility } from '@/lib/gallery-loading';
@@ -9,6 +10,7 @@ export function DesktopGallery({ images, title }) {
     const { t } = usePreferences();
     const [index, setIndex] = useState(0);
     const {ref,active}=useGalleryVisibility('(min-width: 768px)');
+    const running = useAutonomousMotion(ref);
 
     const nextSlide = () => setIndex((i) => (i + 1) % images.length);
     const prevSlide = () => setIndex((i) => (i - 1 + images.length) % images.length);
@@ -16,7 +18,7 @@ export function DesktopGallery({ images, title }) {
     // Autoplay feature
     useEffect(() => {
         if (images.length <= 1) return;
-        if (!active) return;
+        if (!active || !running) return;
         if (typeof window !== 'undefined' && window.innerWidth < 768) return;
 
         const timer = setInterval(() => {
@@ -24,7 +26,7 @@ export function DesktopGallery({ images, title }) {
         }, 2000);
 
         return () => clearInterval(timer);
-    }, [images.length,active]);
+    }, [images.length,active,running]);
 
     if (images.length === 0) return null;
 

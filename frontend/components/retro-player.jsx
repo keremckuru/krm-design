@@ -1,11 +1,14 @@
 'use client';
+import { useMotionRunning } from './motion-preferences';
 import { useEffect, useState } from 'react';
 
 export default function RetroPlayer({ onComplete }) {
+    const running = useMotionRunning();
     const [pos, setPos] = useState(-10);
     const [leg, setLeg] = useState(false);
 
     useEffect(() => {
+        if (!running) return;
         const i = setInterval(() => {
             setPos(p => {
                 if (p > 110) {
@@ -18,7 +21,7 @@ export default function RetroPlayer({ onComplete }) {
             setLeg(l => !l);
         }, 16);
         return () => clearInterval(i);
-    }, [onComplete]);
+    }, [onComplete,running]);
 
     return (
         <div style={{ position: 'fixed', bottom: 15, left: `${pos}vw`, zIndex: 999999, transition: 'none', pointerEvents: 'none' }}>

@@ -67,25 +67,26 @@ export function HomeStackSlider({ projects }) {
     const { t } = usePreferences();
     const [cards, setCards] = useState(projects.map((p, i) => ({ ...p, id: p.slug, originalIndex: i })));
 
+    const step = (direction) => setCards(prev => direction > 0 ? [...prev.slice(1), prev[0]] : [prev.at(-1), ...prev.slice(0, -1)]);
     const handleDragEnd = (event, info) => {
         if (Math.abs(info.offset.x) > 60) {
-            setCards(prev => {
-                const newCards = [...prev];
-                const front = newCards.shift();
-                newCards.push(front);
-                return newCards;
-            });
+            step(1);
         }
     };
 
     if (projects.length === 0) return null;
 
     return (
-        <div ref={ref} style={{
+        <div ref={ref} role="region" aria-label="Project gallery" onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }} style={{
             position: 'relative', width: '100%', height: '70vh', minHeight: '400px',
             display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
             marginBottom: '40px', marginTop: '20px'
         }}>
+            {projects.length > 1 && <div className="stack-gallery-controls">
+                <button aria-label={t('Previous project')} onClick={() => step(-1)}>←</button>
+                <span aria-live="polite" aria-atomic="true">{cards[0].originalIndex + 1} / {projects.length}</span>
+                <button aria-label={t('Next project')} onClick={() => step(1)}>→</button>
+            </div>}
             {cards.slice(0,3).map((card, index) => active && (
                 <StackCard
                     key={card.id}

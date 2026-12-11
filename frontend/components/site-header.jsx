@@ -2,17 +2,43 @@
 import { PreferenceControls, T } from './preferences';
 import Link from '@/components/site-link';
 import Image from 'next/image';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 const links = [['/', 'Home'], ['/projects', 'Portfolio'], ['/world', 'The Archive'], ['/about', 'About'], ['/info', 'Working together']];
 export function SiteHeader() {
+    const drawer = useRef(null), trigger = useRef(null);
     const [open, setOpen] = useState(false);
     const close = useCallback(() => setOpen(false), []);
     useEffect(() => {
         if (!open) return;
+        const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
-        const onKey = e => { if (e.key === 'Escape') setOpen(false); };
+        const panel = drawer.current;
+        const siblings = [];
+        for (let node = panel; node && node !== document.body; node = node.parentElement) {
+            siblings.push(...[...node.parentElement.children].filter(el => el !== node && !el.classList.contains('mobile-drawer-overlay')));
+        }
+        const previous = siblings.map(el => el.inert);
+        siblings.forEach(el => { el.inert = true; });
+        const focusables = () => [...panel.querySelectorAll('a[href],button,input,select,[tabindex="0"]')].filter(el => !el.disabled && el.getClientRects().length);
+        focusables()[0]?.focus();
+        // The existing language Select uses a Radix portal outside the panel.
+        const inSelect = target => !!target?.closest?.('[data-slot="select-content"]');
+        const contain = e => { if (!panel.contains(e.target) && !inSelect(e.target)) focusables()[0]?.focus(); };
+        const trap = e => {
+            if (e.key !== 'Tab' || inSelect(e.target)) return;
+            const items = focusables(), first = items[0], last = items.at(-1);
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+        };
+        document.addEventListener('focusin', contain);
+        document.addEventListener('keydown', trap);
+        const onKey = e => { if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false); };
         window.addEventListener('keydown', onKey);
-        return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
+        return () => { document.body.style.overflow = previousOverflow;
+            document.removeEventListener('focusin', contain);
+            document.removeEventListener('keydown', trap);
+            siblings.forEach((el,i) => { el.inert = previous[i]; });
+            trigger.current?.focus(); window.removeEventListener('keydown', onKey); };
     }, [open]);
     return <>
         <header className="site-header">
@@ -28,7 +54,7 @@ export function SiteHeader() {
                 <Link className="header-cta" href="/contact"><T>{"Start a project ↗"}</T></Link>
                 <PreferenceControls />
             </div>
-            <button className="hamburger-btn" onClick={() => setOpen(v => !v)} aria-label="Toggle menu" aria-expanded={open}>
+            <button ref={trigger} aria-controls="mobile-menu" className="hamburger-btn" onClick={() => setOpen(v => !v)} aria-label="Toggle menu" aria-expanded={open}>
                 <span className={`hamburger-icon ${open ? 'is-open' : ''}`}>
                     <span /><span /><span />
                 </span>
@@ -36,7 +62,7 @@ export function SiteHeader() {
         </header>
         {/* Fullscreen mobile drawer */}
         <div className={`mobile-drawer-overlay ${open ? 'is-open' : ''}`} onClick={close} />
-        <aside className={`mobile-drawer ${open ? 'is-open' : ''}`} aria-hidden={!open} inert={!open ? "" : undefined}>
+        <aside ref={drawer} id="mobile-menu" role="dialog" aria-modal={open ? true : undefined} aria-label="Menu" className={`mobile-drawer ${open ? 'is-open' : ''}`} aria-hidden={!open} inert={!open}>
             <div className="mobile-drawer-header">
                 <span className="mobile-drawer-title"><T>{"Menu"}</T></span>
                 <button className="mobile-drawer-close" onClick={close} aria-label="Close menu">✕</button>

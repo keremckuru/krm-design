@@ -1,4 +1,5 @@
 'use client';
+import { useAutonomousMotion } from './motion-preferences';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGalleryVisibility } from '@/lib/gallery-loading';
@@ -10,19 +11,20 @@ export function HomeSlider({ projects }) {
     const { t } = usePreferences();
     const [index, setIndex] = useState(0);
     const {ref,active}=useGalleryVisibility('(min-width: 768px)');
+    const running = useAutonomousMotion(ref);
 
     const nextSlide = () => setIndex((i) => (i + 1) % projects.length);
     const prevSlide = () => setIndex((i) => (i - 1 + projects.length) % projects.length);
 
     useEffect(() => {
         if (projects.length <= 1) return;
-        if (!active) return;
+        if (!active || !running) return;
         if (typeof window !== 'undefined' && window.innerWidth < 768) return;
         const timer = setInterval(() => {
             setIndex((i) => (i + 1) % projects.length);
         }, 2000);
         return () => clearInterval(timer);
-    }, [projects.length,active]);
+    }, [projects.length,active,running]);
 
     if (projects.length === 0) return null;
 

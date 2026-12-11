@@ -1,4 +1,6 @@
 'use client';
+import { useAutonomousMotion } from '@/components/motion-preferences';
+import { ignorePlayKey } from '@/lib/play-keys';
 import { useState, useEffect, useRef } from 'react';
 import { T } from '@/components/preferences';
 import { SiteHeader } from "@/components/site-header";
@@ -7,11 +9,14 @@ import { SiteFooter } from "@/components/site-footer";
 export default function AboutPage() {
   const [matrixActive, setMatrixActive] = useState(false);
   const canvasRef = useRef(null);
+  const running = useAutonomousMotion(canvasRef,matrixActive);
 
   // Sequence Listener
   useEffect(() => {
     let sequence = '';
     const onKey = (e) => {
+            if (e.key === 'Escape' && !e.isComposing) { setMatrixActive(false); sequence = ''; return; }
+            if (ignorePlayKey(e)) { sequence = ''; return; }
       sequence += e.key.toLowerCase();
       if (sequence.length > 20) sequence = sequence.slice(-20);
       if (sequence.endsWith('matrix')) {
@@ -25,7 +30,7 @@ export default function AboutPage() {
 
   // Matrix Rain Canvas Logic
   useEffect(() => {
-    if (!matrixActive || !canvasRef.current) return;
+    if (!matrixActive || !canvasRef.current || !running) return;
 
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
@@ -75,7 +80,7 @@ export default function AboutPage() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('resize', initDrops);
     };
-  }, [matrixActive]);
+  }, [matrixActive,running]);
 
   return (<main className={`min-h-screen relative flex flex-col ${matrixActive ? 'matrix-mode' : ''}`}>
     <style>{`

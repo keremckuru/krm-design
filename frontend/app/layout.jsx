@@ -1,4 +1,5 @@
 import "./globals.css";
+import { MotionPreferences } from '@/components/motion-preferences';
 import { cookies } from 'next/headers';
 import { Preferences } from '@/components/preferences';
 import { locales } from '@/lib/translations';
@@ -88,9 +89,11 @@ export default async function RootLayout({ children }) {
     return (<html lang={locale} data-theme={theme} style={theme === 'pantone' ? getPantoneStyles() : undefined}>
         <body className={`antialiased ${outfit.variable}`}>
             <Preferences initialLocale={locale} initialTheme={theme}>
+                <MotionPreferences>
                 <CustomCursor />
                 <KRMPhysics />
                 {children}
+                </MotionPreferences>
             </Preferences>
         </body>
     </html>);

@@ -1,4 +1,5 @@
 'use client';
+import { ignorePlayKey } from '@/lib/play-keys';
 import { useState, useEffect, useRef } from 'react';
 
 export function VandalismCanvas() {
@@ -9,6 +10,8 @@ export function VandalismCanvas() {
     useEffect(() => {
         let seq = '';
         const onK = (e) => {
+            if (e.key === 'Escape' && !e.isComposing) { setPaintMode(false); seq = ''; return; }
+            if (ignorePlayKey(e)) { seq = ''; return; }
             seq += e.key.toLowerCase();
             if (seq.length > 20) seq = seq.slice(-20);
             if (seq.endsWith('paint')) {

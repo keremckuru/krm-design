@@ -1,11 +1,13 @@
 'use client';
+import { useAutonomousMotion } from './motion-preferences';
 import { useEffect, useRef } from 'react';
 
 export default function HeavyPhysicsCanvas() {
     const canvasRef = useRef(null);
+    const running = useAutonomousMotion(canvasRef);
 
     useEffect(() => {
-        if (!canvasRef.current) return;
+        if (!canvasRef.current || !running) return;
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
 
@@ -125,7 +127,7 @@ export default function HeavyPhysicsCanvas() {
             cancelAnimationFrame(raf);
         };
 
-    }, []);
+    }, [running]);
 
     return <canvas ref={canvasRef} style={{ position: 'fixed', inset: 0, zIndex: 999998, pointerEvents: 'none' }} />;
 }

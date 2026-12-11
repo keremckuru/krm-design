@@ -411,7 +411,7 @@ img {
     padding-left: 32px
 }
 
-.mobile-drawer-cta {
+.mobile-drawer-nav a.mobile-drawer-cta {
     margin: 8px 24px 0;
     background: var(--ink);
     color: var(--paper);
@@ -3015,3 +3015,23 @@ html:not([data-theme="dark"]):not([data-theme="light"]) .logo-light {
         padding: 20px 4vw;
     }
 }
+.mobile-drawer-nav a.mobile-drawer-cta:hover,
+.mobile-drawer-nav a.mobile-drawer-cta:focus-visible {
+    background: var(--paper); color: var(--ink); padding: 14px 24px;
+    outline: 2px solid var(--ink); outline-offset: 2px;
+}
+@media (max-width: 850px) {
+    .home-hero .hero-image { flex: none; width: 100%; height: clamp(360px, 65vw, 560px); }
+    .hero-heading { min-width: 0; width: 100%; }
+    .hero-heading h1 { margin-right: 0; max-width: 100%; font-size: clamp(55px, 10vw, 85px); overflow-wrap: anywhere; }
+    .hero-heading h1 em { margin-left: 0; }
+}
+/* Keep discovery in document flow instead of intercepting the country toolbar. */
+.world-page .floating-random-bttn { position: static; margin: 24px 4vw 24px auto; }
+.stack-gallery-controls { position: absolute; bottom: -16px; display: flex; align-items: center; gap: 16px; z-index: 30; font-size: 12px; }
+.stack-gallery-controls button, .motion-toggle { font: inherit; color: var(--ink); background: var(--paper); border: 0; border-bottom: 1px solid currentColor; min-height: 44px; padding: 8px; cursor: pointer; }
+.experience-controls { display: flex; justify-content: flex-end; gap: 8px; padding: 4px 4vw; border-bottom: 1px solid var(--line); font-size: 11px; }
+.stack-gallery-controls button { min-width: 44px; }
+html[data-motion-paused="true"] *, html[data-motion-paused="true"] *::before, html[data-motion-paused="true"] *::after { animation-play-state: paused !important; }
+
+.play-keys-control { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 8px; min-height: 44px; cursor: pointer; }

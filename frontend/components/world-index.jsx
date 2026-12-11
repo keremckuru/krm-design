@@ -1,4 +1,6 @@
 'use client';
+import { useAutonomousMotion } from './motion-preferences';
+import { ignorePlayKey } from '@/lib/play-keys';
 import { T, usePreferences } from '@/components/preferences';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import Link from '@/components/site-link';
@@ -43,12 +45,15 @@ export function WorldIndex({ projects }) {
     const [hover, setHover] = useState('');
     const [failed, setFailed] = useState(false);
     const [mode, setMode] = useState('globe');
+    const running = useAutonomousMotion(canvas, mode === 'globe');
     const [search, setSearch] = useState('');
     const [spaceMode, setSpaceMode] = useState(false);
 
     useEffect(() => {
         let seq = '';
         const onK = (e) => {
+            if (e.key === 'Escape' && !e.isComposing) { setSpaceMode(false); seq = ''; return; }
+            if (ignorePlayKey(e)) { seq = ''; return; }
             seq += e.key.toLowerCase();
             if (seq.length > 20) seq = seq.slice(-20);
             if (seq.endsWith('space')) {
@@ -76,6 +81,7 @@ export function WorldIndex({ projects }) {
     }, [angle, latitude]);
 
     useEffect(() => {
+        if (!running || mode !== 'globe') return;
         let frameId;
         const tick = () => {
             if (!drag.current) {
@@ -107,7 +113,7 @@ export function WorldIndex({ projects }) {
         };
         frameId = requestAnimationFrame(tick);
         return () => cancelAnimationFrame(frameId);
-    }, []);
+    }, [running, mode]);
 
     const countries = useMemo(() => [...new Set(projects.map(p => p.country))], [projects]);
     useEffect(() => {

@@ -31,7 +31,7 @@ html[data-theme="light"] {
     --admin-input-bg: rgba(255, 255, 255, 0.5);
     --admin-border: rgba(20, 20, 20, 0.12);
     --admin-text: #141414;
-    --admin-muted: #6b6a65;
+    --admin-muted: #575650;
     --admin-accent: #e8ff00;
     --admin-accent-text: #141414;
     --admin-accent-dim: rgba(20, 20, 20, 0.05);
@@ -93,7 +93,7 @@ html[data-theme="light"] {
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: var(--admin-accent);
+    color: var(--admin-accent-text);
 }
 
 .admin-login-header h1 {
@@ -322,7 +322,7 @@ html[data-theme="light"] {
 
 .admin-tabs button[aria-pressed="true"] {
     background: var(--admin-accent-dim);
-    color: var(--admin-accent);
+    color: var(--admin-accent-text);
 }
 
 /* --- Status Bar --- */
@@ -428,7 +428,7 @@ html[data-theme="light"] {
 }
 
 .admin-search-input:focus {
-    border-color: var(--admin-accent);
+    border-color: var(--admin-accent-text);
     background: var(--admin-surface);
 }
 
@@ -478,7 +478,7 @@ html[data-theme="light"] {
 }
 
 .admin-project[aria-current="true"] {
-    color: var(--admin-accent);
+    color: var(--admin-accent-text);
 }
 
 .admin-project-row:has(.admin-project[aria-current="true"]) {
@@ -637,7 +637,7 @@ html[data-theme="light"] {
     height: 16px;
     padding: 0;
     border-radius: 4px;
-    accent-color: var(--admin-accent);
+    accent-color: var(--admin-accent-text);
     cursor: pointer;
 }
 
@@ -907,7 +907,7 @@ input[type="checkbox"].modern-toggle:checked::after {
 
 .inbox-item a {
     font-size: 13px;
-    color: var(--admin-accent);
+    color: var(--admin-accent-text);
     text-decoration: none;
 }
 
@@ -1056,3 +1056,7 @@ input[type="checkbox"].modern-toggle:checked::after {
         overflow-y: auto;
     }
 }
+
+/* Client briefs must remain readable, including unbroken references. */
+.admin > section, .admin .inbox-item { min-width: 0; }
+.admin .inbox-item { overflow-wrap: anywhere; }

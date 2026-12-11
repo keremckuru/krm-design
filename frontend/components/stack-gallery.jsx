@@ -100,22 +100,18 @@ export function StackGallery({ images, title }) {
     const { t } = usePreferences();
     const [cards, setCards] = useState(images.map((img, i) => ({ id: i, src: img, originalIndex: i })));
 
+    const step = (direction) => setCards(prev => direction > 0 ? [...prev.slice(1), prev[0]] : [prev.at(-1), ...prev.slice(0, -1)]);
     const handleDragEnd = (event, info) => {
         // Sadece sağa ve sola kaydırmaya izin ver
         if (Math.abs(info.offset.x) > 60) {
-            setCards(prev => {
-                const newCards = [...prev];
-                const front = newCards.shift();
-                newCards.push(front);
-                return newCards;
-            });
+            step(1);
         }
     };
 
     if (images.length === 0) return null;
 
     return (
-        <div ref={ref} className="stack-gallery-wrapper" style={{
+        <div ref={ref} role="region" aria-label="Image gallery" onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }} className="stack-gallery-wrapper" style={{
             position: 'relative',
             width: '100%',
             height: '70vh',
@@ -127,6 +123,11 @@ export function StackGallery({ images, title }) {
             marginBottom: '40px',
             marginTop: '20px'
         }}>
+            {images.length > 1 && <div className="stack-gallery-controls">
+                <button aria-label={t('Previous image')} onClick={() => step(-1)}>←</button>
+                <span aria-live="polite" aria-atomic="true">{cards[0].originalIndex + 1} / {images.length}</span>
+                <button aria-label={t('Next image')} onClick={() => step(1)}>→</button>
+            </div>}
             {cards.slice(0,3).map((card, index) => active && (
                 <StackCard
                     key={card.id}

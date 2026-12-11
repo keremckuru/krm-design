@@ -1,4 +1,5 @@
 'use client';
+import { ignorePlayKey } from '@/lib/play-keys';
 import { T } from '@/components/preferences';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
@@ -32,6 +33,8 @@ export function SiteFooter() {
         setIsNightMatch(new Date().getHours() >= 20 || new Date().getHours() < 5);
         let sequence = '';
         const keydown = (e) => {
+            if (e.key === 'Escape' && !e.isComposing) { setVarMode(false); setTacticalMode(false); setPixelRunner(false); sequence = ''; return; }
+            if (ignorePlayKey(e)) { sequence = ''; return; }
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                 sequence += e.key;
             } else {

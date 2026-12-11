@@ -1,4 +1,5 @@
 'use client';
+import { ignorePlayKey } from '@/lib/play-keys';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { PreferenceControls, T } from '@/components/preferences';
@@ -11,6 +12,8 @@ export default function Login() {
     useEffect(() => {
         let seq = '';
         const onK = (e) => {
+            if (e.key === 'Escape' && !e.isComposing) { setOverrideMode(false); seq = ''; return; }
+            if (ignorePlayKey(e)) { seq = ''; return; }
             seq += e.key.toLowerCase();
             if (seq.length > 20) seq = seq.slice(-20);
             if (seq.endsWith('override')) {
@@ -372,13 +375,13 @@ export default function Login() {
                     }
                 }}>
                     <div className="brutal-input">
-                        <label><T>Identity</T></label>
-                        <input name="email" type="email" autoComplete="username" required maxLength={200} placeholder="kerem@..." />
+                        <label htmlFor="login-email"><T>Identity</T></label>
+                        <input id="login-email" name="email" type="email" autoComplete="username" required maxLength={200} placeholder="kerem@..." />
                     </div>
 
                     <div className="brutal-input">
-                        <label><T>Passcode</T></label>
-                        <input name="password" type="password" autoComplete="current-password" required maxLength={256} placeholder="••••••••" />
+                        <label htmlFor="login-password"><T>Passcode</T></label>
+                        <input id="login-password" name="password" type="password" autoComplete="current-password" required maxLength={256} placeholder="••••••••" />
                     </div>
 
                     {error && <p className="brutal-error" role="alert">{error}</p>}
