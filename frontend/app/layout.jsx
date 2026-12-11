@@ -6,6 +6,7 @@ import { Preferences } from '@/components/preferences';
 import { locales } from '@/lib/translations';
 import { CustomCursor } from '@/components/cursor';
 import { KRMPhysics } from '@/components/krm-physics';
+import { ProjectTransitionProvider } from '@/components/creative/transition-provider';
 import { Outfit } from 'next/font/google';
 
 const outfit = Outfit({
@@ -94,7 +95,7 @@ export default async function RootLayout({ children }) {
                 <ImageLoadingStatus />
                 <CustomCursor />
                 <KRMPhysics />
-                {children}
+                <ProjectTransitionProvider>{children}</ProjectTransitionProvider>
                 </MotionPreferences>
             </Preferences>
         </body>

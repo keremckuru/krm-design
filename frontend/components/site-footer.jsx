@@ -66,7 +66,7 @@ export function SiteFooter() {
     const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
     const todayPantone = pantones[dayOfYear % pantones.length];
 
-    return <footer className="site-footer">
+    return <footer id="site-footer" className="site-footer">
         <div className="footer-top">
             <a className="wordmark" href="/" aria-label={t("KRM Design home")}>
                 <Image src="/krmIconLightMode.png" alt="" width={140} height={48} className="logo-img logo-light" />

@@ -1,5 +1,8 @@
 'use client';
 import { approvedTermsText, termsMarker, inquiryServiceLabel } from '@/lib/studio-content';
+import PaletteEditor from './creative/palette-editor';
+import {validHex} from '@/lib/creative';
+import './creative/creative.css';
 import { uploadArtwork, downloadOriginal } from '../lib/transfers.js';
 import { optimizeArtwork, artworkSize } from '../lib/optimize-artwork.js';
 import Image from 'next/image';
@@ -74,6 +77,7 @@ export function AdminPanel() {
         }
     }
     async function save() {
+        if(['primary','secondary'].some(key=>p.palette?.[key]&&!validHex(p.palette[key]))){setMsg(t('Use #RRGGBB.'));return;}
         setBusy(true); try {
             const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p, originalSlug: original }) });
             const result = await readResponse(r); setP(result); setSaved(fingerprint(result));
@@ -263,6 +267,7 @@ export function AdminPanel() {
             </div>
 
             <label className="wide"><T>{"Description"}</T><textarea rows={5} value={p.description} onChange={e => setP({ ...p, description: e.target.value })} /></label>
+            <PaletteEditor project={p} disabled={busy} onChange={palette=>setP(value=>({...value,palette}))}/>
 
             <div className="visibility-card wide">
                 <h3><T>{"Visibility & Homepage Strategy"}</T></h3>

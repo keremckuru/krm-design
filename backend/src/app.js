@@ -130,6 +130,9 @@ export function createApp({
       if (path === '/api/projects/restore' && method === 'POST') {
         return await projects.restore(req);
       }
+      if (/^\/api\/projects\/[a-z0-9-]{1,100}$/.test(path) && method === 'PATCH') {
+        return await projects.patch(req,path.split('/').pop());
+      }
 
       // Settings (Admin)
       if (path === '/api/settings') {

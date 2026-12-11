@@ -4,8 +4,9 @@ import Link from '@/components/site-link';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { mediaImageUrl } from '@/lib/media';
-import { StackGallery } from '@/components/stack-gallery';
-import { DesktopGallery } from '@/components/desktop-gallery';
+import ProjectGallery from '@/components/creative/project-gallery';
+import { NextProjectLink } from '@/components/creative/transition-provider';
+import { publicMediaThumbnailUrl,isUploadedImage } from '@/lib/media';
 import { VandalismCanvas } from '@/components/vandalism-canvas';
 import { catalog } from '@/lib/store';
 
@@ -36,15 +37,7 @@ export default async function Project({ params }) {
                 </div>
             </section>
 
-            {/* Desktop Space-Conscious 3D Carousel */}
-            <div className="case-gallery desktop-only-gallery">
-                <DesktopGallery images={p.images} title={p.title} />
-            </div>
-
-            {/* Mobile Tinder Stack */}
-            <div className="case-gallery mobile-only-gallery">
-                <StackGallery images={p.images} title={p.title} />
-            </div>
+            <div className="case-gallery"><ProjectGallery key={p.slug} project={p}/></div>
 
             <section className="case-description">
                 <p className="eyebrow"><T>{"Design / Kerem Can Kuru"}</T></p>
@@ -55,15 +48,15 @@ export default async function Project({ params }) {
             </section>
 
             <section className="next-project-teaser">
-                <Link href={`/projects/${nextProject.slug}`} className="next-project-card" data-project-slug={nextProject.slug}>
+                <NextProjectLink project={{slug:nextProject.slug,title:nextProject.title,country:nextProject.country,year:nextProject.year,palette:nextProject.palette,images:nextProject.images?.slice(0,1)||[]}} className="next-project-card" data-project-slug={nextProject.slug}>
                     <div className="next-project-image">
-                        <picture style={{display:'contents'}}><source media="(max-width: 767px)" srcSet={mediaImageUrl(nextProject.images[0],640)} /><img src={mediaImageUrl(nextProject.images[0])} alt={nextProject.title} loading="lazy" /></picture>
+                        <picture style={{display:'contents'}}><source media="(max-width: 767px)" srcSet={mediaImageUrl(nextProject.images[0],640)} /><img src={isUploadedImage(nextProject.images[0])?publicMediaThumbnailUrl(nextProject.images[0]):mediaImageUrl(nextProject.images[0],640)} alt={nextProject.title} loading="lazy" /></picture>
                     </div>
                     <div className="next-project-info">
                         <p className="eyebrow"><T>{"Next project"}</T></p>
                         <div><h2>{nextProject.title}</h2><p className="eyebrow">{nextProject.year} / <T>{nextProject.country}</T></p><span className="next-project-direction" aria-hidden="true">↗</span></div>
                     </div>
-                </Link>
+                </NextProjectLink>
             </section>
 
             <section className="closing">

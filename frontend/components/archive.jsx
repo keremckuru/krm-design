@@ -1,9 +1,12 @@
 'use client';
 import { T, usePreferences } from '@/components/preferences';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import Link from '@/components/site-link';
 import { Gallery } from './gallery';
+import './creative/creative.css';
+const Explore=dynamic(()=>import('./creative/archive-explore'));
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 export function ProjectCards({ projects, groupByCountry = false }) {
     const { t } = usePreferences();
@@ -33,6 +36,9 @@ export function Archive({ projects, team = '' }) {
     const [kind, setKind] = useState(params.get('kind') || 'All');
     const [country, setCountry] = useState(params.get('country') || 'All countries');
     const [sort, setSort] = useState(params.get('sort') || 'default');
+    const [mode,setMode]=useState('grid'),[gridPage,setGridPage]=useState(0),exploreButton=useRef(null);
+    const exitExplore=()=>{setMode('grid');requestAnimationFrame(()=>exploreButton.current?.focus({preventScroll:true}));};
+    useEffect(()=>setGridPage(0),[q,kind,country,sort]);
 
     useEffect(() => {
         const url = new URL(window.location.href);
@@ -75,6 +81,7 @@ export function Archive({ projects, team = '' }) {
             </Select>
             {(q !== team || kind !== 'All' || country !== 'All countries' || sort !== 'default') && <button className="clear-filters" onClick={() => { setQ(''); setKind('All'); setCountry('All countries'); setSort('default'); }}><T>{"Clear filters ✕"}</T></button>}
         </div>
-        {shown.length ? <ProjectCards projects={shown} groupByCountry={sort === 'country'} /> : <div className="empty-state"><T>{"No projects match these filters."}</T></div>}
+        <div className="creative-mode-bar" role="group" aria-label={t('Image gallery')}><button aria-pressed={mode==='grid'} onClick={()=>setMode('grid')}>{t('Grid View')}</button><button ref={exploreButton} aria-pressed={mode==='explore'} onClick={()=>setMode('explore')}>{t('Explore')}</button><a href="/world">{t('World Index')} ↗</a></div>
+        {shown.length ? mode==='explore'?<Explore key={`${q}-${kind}-${country}-${sort}`} projects={shown} onExit={exitExplore}/>:<><ProjectCards projects={shown.slice(gridPage*36,gridPage*36+36)} groupByCountry={sort === 'country'} />{shown.length>36&&<div className="creative-controls"><button aria-label={t('Previous page')} disabled={!gridPage} onClick={()=>setGridPage(i=>i-1)}>←</button><span>{gridPage+1} / {Math.ceil(shown.length/36)}</span><button aria-label={t('Next page')} disabled={(gridPage+1)*36>=shown.length} onClick={()=>setGridPage(i=>i+1)}>→</button></div>}</> : <div className="empty-state"><T>{"No projects match these filters."}</T></div>}
     </>;
 }

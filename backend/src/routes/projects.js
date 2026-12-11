@@ -3,6 +3,14 @@ import { projectFromRow } from '../database.js';
 import { stringField, integerField } from '../validation.js';
 
 const imagePath = z.string().regex(/^\/(images\/[a-zA-Z0-9_-]+\.(webp|png|jpg)|api\/media\/[a-f0-9-]+\.webp)$/);
+const paletteColor=z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).transform(value=>value.toUpperCase()).nullable().optional();
+export const paletteSchema=z.object({primary:paletteColor,secondary:paletteColor}).strict().nullable().optional();
+export function mergePalette(previous,change){
+  if(change===null)return undefined;
+  const next={...(previous||{})};
+  for(const key of ['primary','secondary'])if(change&&Object.hasOwn(change,key)){if(change[key]===null)delete next[key];else if(change[key]!==undefined)next[key]=change[key];}
+  return Object.keys(next).length?next:undefined;
+}
 
 export const projectSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,100}$/),
@@ -20,6 +28,7 @@ export const projectSchema = z.object({
   homepage: z.boolean().default(true),
   revision: integerField().positive().optional(),
   originalSlug: z.string().optional(),
+  palette: paletteSchema,
 });
 
 export function createProjectsModule({ db, fail, json, parseBody }) {
@@ -84,6 +93,8 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
         fail(409, 'This project no longer exists.');
       }
       const { revision, originalSlug, ...data } = p;
+      const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);
+      if(palette)data.palette=palette;else delete data.palette;
       if (existing) {
         (await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(
           JSON.stringify(data),
@@ -105,6 +116,25 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       return projectFromRow(await record(p.slug));
     });
     return json(result);
+  }
+
+  async function patch(req,slug){
+    const raw=await parseBody(req);
+    const input=projectSchema.omit({slug:true,originalSlug:true}).partial().strict().parse(raw);
+    // Preserve the existing revision/conflict transaction, including for partial writes.
+    return db.transaction(async()=>{
+      const existing=await record(slug);checkRevision(existing,input.revision);
+      if(existing.deleted)fail(409,'Restore this project from the trash first.');
+      const fields=Object.fromEntries(Object.entries(input).filter(([key])=>Object.hasOwn(raw,key)));
+      const merged=projectSchema.parse({...JSON.parse(existing.data),...fields,slug});
+      const {revision,originalSlug,...data}=merged;
+      const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
+      if(palette)data.palette=palette;else delete data.palette;
+      await snapshot(existing);
+      await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(JSON.stringify(data),+data.published,new Date().toISOString(),slug);
+      await mediaRefs(data);
+      return json(projectFromRow(await record(slug)));
+    });
   }
 
   async function reorder(req) {
@@ -154,5 +184,5 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
     return json(restored);
   }
 
-  return { catalog, list, save, reorder, remove, restore };
+  return { catalog, list, save, patch, reorder, remove, restore };
 }
