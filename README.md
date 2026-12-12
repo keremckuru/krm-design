@@ -6,7 +6,9 @@
 
 A multilingual design portfolio and custom publishing system at the intersection of football, fashion and culture. Built to give each project room to tell its story, while keeping the collection easy to explore and publishing under the owner's control.
 
-[Visit the live website](https://krmdesign.vercel.app) · [Read the case study](docs/PORTFOLIO-CASE-STUDY.md) · [Showcase checklist](#product-showcase)
+[Visit the live website](https://krmdesign.vercel.app) · [Read the case study](docs/PORTFOLIO-CASE-STUDY.md) · [Product showcase](#product-showcase)
+
+![KRM Design homepage - Football, Reframed](docs/showcase/01-home-hero.webp)
 
 ---
 
@@ -151,21 +153,18 @@ Counts may evolve. The reports preserve the baselines, methods and limitations b
 
 ## Product showcase
 
-The sequence below is ready for an authorized capture pass. **No screenshots are embedded yet:** existing validation captures are historical synthetic-fixture evidence, not a confirmed current, publication-approved portfolio set. There are no placeholder image links.
+Actual public-site captures from December 12, 2026. Independent design concepts are not official club or brand collaborations unless explicitly stated.
 
-| Order / proposed filename | Genuine application view | Capture direction |
-| --- | --- | --- |
-| 01 / `01-home-editorial-desktop.png` | Editorial homepage | Desktop composition with readable navigation and approved artwork. |
-| 02 / `02-home-spatial-desktop.png` | Spatial gallery | Settled frame showing depth without transitional blur. |
-| 03 / `03-archive-grid-desktop.png` | Archive Grid | Filters and representative cards in one frame. |
-| 04 / `04-archive-explore-desktop.png` | Archive Explore | Browsing layout with controls visible. |
-| 05 / `05-world-index-desktop.png` | World Index | Geographic navigation and representative selection. |
-| 06 / `06-project-darkroom-desktop.png` | Darkroom | Public, approved artwork in the inspection experience. |
-| 07 / `07-project-content-mobile.png` | Additional Content | Collapsed/expanded captures with surrounding context. |
-| 08 / `08-home-mobile-localized.png` | Mobile and localization | A real translated interface at phone width, not composited UI. |
-| 09 / `09-cms-synthetic-project.png` | Custom CMS, optional | Disposable synthetic project only; no inquiries, users, tokens or real private records. |
+| Editorial gallery | Spatial gallery |
+| --- | --- |
+| ![Editorial gallery with artwork and material details](docs/showcase/02-home-editorial-desktop.webp) | ![Spatial gallery in dark mode](docs/showcase/03-home-spatial-desktop.webp) |
+| **Archive Grid** | **Archive Explore** |
+| ![Archive search, filters and project cards](docs/showcase/04-archive-grid-desktop.webp) | ![Motion-led archive browsing in dark mode](docs/showcase/05-archive-explore-desktop.webp) |
+| **World Index** | **Mobile localization** |
+| ![Interactive world index and country navigation](docs/showcase/06-world-index-desktop.webp) | <img src="docs/showcase/09-home-mobile-localized.webp" alt="Norwegian localized mobile homepage" width="250"> |
 
-Use 1440×1000 desktop and 390×844 mobile where appropriate. Record revision, route, locale, theme, motion setting and viewport. Wait for fonts/images to settle, inspect every capture for private data and confirm artwork publication rights. Do not reveal activation codes, credentials, account menus or developer tools. Save approved captures under a future `docs/showcase/` directory; add relative image links and descriptive alt text only after files exist. See remaining owner actions.
+Desktop viewport: 1440 x 1000. Mobile viewport: 390 x 844 (2x capture). Screenshots are public-site examples, not independent deployment or performance verification.
+
 
 ## Authorship & license
 
