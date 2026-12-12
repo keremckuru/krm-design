@@ -4,7 +4,7 @@ export default async function sitemap() {
     const projects = await catalog();
 
     const projectUrls = projects.map((project) => ({
-        url: `https://krmdesign.co/projects/${project.slug}`,
+        url: `https://krmdesign.vercel.app/projects/${project.slug}`,
         lastModified: new Date(),
         changeFrequency: 'weekly',
         priority: 0.8,
@@ -12,36 +12,36 @@ export default async function sitemap() {
 
     return [
         {
-            url: 'https://krmdesign.co',
+            url: 'https://krmdesign.vercel.app',
             lastModified: new Date(),
             changeFrequency: 'yearly',
             priority: 1,
         },
         {
-            url: 'https://krmdesign.co/projects',
+            url: 'https://krmdesign.vercel.app/projects',
             lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.8,
         },
         {
-            url: 'https://krmdesign.co/world',
+            url: 'https://krmdesign.vercel.app/world',
             lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 0.9,
         },
         {
-            url: 'https://krmdesign.co/about',
+            url: 'https://krmdesign.vercel.app/about',
             lastModified: new Date(),
             changeFrequency: 'yearly',
             priority: 0.5,
         },
         {
-            url: 'https://krmdesign.co/info',
+            url: 'https://krmdesign.vercel.app/info',
             changeFrequency: 'yearly',
             priority: 0.5,
         },
         {
-            url: 'https://krmdesign.co/contact',
+            url: 'https://krmdesign.vercel.app/contact',
             lastModified: new Date(),
             changeFrequency: 'yearly',
             priority: 0.5,

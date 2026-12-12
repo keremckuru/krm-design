@@ -18,13 +18,13 @@ const outfit = Outfit({
 });
 
 export const metadata = {
-    metadataBase: new URL('https://krmdesign.co'),
+    metadataBase: new URL('https://krmdesign.vercel.app'),
     title: "KRM Design — Football, Reframed",
     description: "Independent football kit design and visual direction by Kerem Can Kuru.",
     openGraph: {
         title: "KRM Design — Football, Reframed",
         description: "Independent football kit design and visual direction by Kerem Can Kuru.",
-        url: 'https://krmdesign.co',
+        url: 'https://krmdesign.vercel.app',
         siteName: 'KRM Design',
         images: [
             {
