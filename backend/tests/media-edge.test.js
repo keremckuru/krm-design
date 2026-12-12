@@ -10,6 +10,7 @@ import { benchmarkMedia } from '../../scripts/benchmark-media.js';
 import { createServer } from 'node:http';
 import { createApp } from '../src/app.js';
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 
 test('pinned Worker config explicitly enables fail-closed redirect support',async()=>{
   const text=await readFile(new URL('../../workers/media/wrangler.example.jsonc',import.meta.url),'utf8');
@@ -36,6 +37,58 @@ test('authorization fetch preserves SDK POST and rejects redirects without forwa
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const bytes = Buffer.from('synthetic immutable WebP payload');
 const name = 'abcdef.webp';
+
+test('isolated real-WebP mixed 36-card and 12-item bursts reproduce bounded admission, not a production diagnosis',async()=>{
+ const objects=new Map();
+ for(const [key,width] of [[name,1800],['abcdef-600.webp',600]])objects.set(key,await sharp({create:{width,height:width,channels:3,background:'#24647a'}}).webp().toBuffer());
+ let active=0,peak=0,authorized=0;
+ const worker=createMediaWorker({authorizerFactory:()=>async key=>{
+  authorized++;peak=Math.max(peak,++active);await new Promise(resolve=>setTimeout(resolve,20));active--;
+  const bytes=objects.get(key);return {key,size:bytes.length,sha256:hash(bytes)};
+ }});
+ const env={ENVIRONMENT_ID:'fixture',CACHE_NAMESPACE:'mixed',MEDIA_BUCKET:{get:async key=>{const bytes=objects.get(key);return {size:bytes.length,httpMetadata:{contentType:'image/webp'},body:new Response(bytes).body};}}};
+ for(const count of [36,12]){
+  const before=authorized;
+  const results=await Promise.all(Array.from({length:count},async(_,i)=>{
+   const key=i%3? 'abcdef-600.webp':name;
+   const response=await worker.fetch(new Request('https://fixture.invalid/api/media/'+key),env);
+   if(response.status===200)assert.deepEqual(Buffer.from(await response.arrayBuffer()),objects.get(key));
+   else {assert.equal(response.status,503);assert.equal(response.headers.get('x-media-failure'),'queue_full');}
+   return response.status;
+  }));
+  assert.equal(results.filter(s=>s===200).length,10);assert.equal(authorized-before,10);
+ }
+ assert.equal(peak,2);
+});
+
+test('queue deadline releases waiter without authorizing it',async()=>{
+ const f=fixture(),a=await f.call(),b=await f.call();
+ const response=await f.call();assert.equal(response.status,503);assert.equal(response.headers.get('x-media-failure'),'queue_timeout');
+ assert.equal(f.authorizations,2);await a.body.cancel();await b.body.cancel();
+ assert.equal((await f.call(undefined,{method:'HEAD'})).status,200);
+});
+
+test('mixed archive/Explore burst is bounded, reports overflow and drains after cancellation',async()=>{
+  const f=fixture();
+  const first=await f.call(),second=await f.call('/api/media/abcdef-600.webp');
+  const queued=Array.from({length:8},(_,i)=>f.call(i%2?'/api/media/abcdef-600.webp':undefined));
+  const overflow=await f.call();
+  assert.equal(overflow.status,503);assert.equal(overflow.headers.get('x-media-failure'),'queue_full');
+  assert.equal(overflow.headers.get('retry-after'),'1');assert.match(overflow.headers.get('cache-control'),/no-store/);
+  assert.equal(f.authorizations,2);
+  await first.body.cancel();await second.body.cancel();
+  for(const pending of queued){const response=await pending;assert.equal(response.status,200);await response.arrayBuffer();}
+  assert.equal(f.authorizations,10);
+  assert.equal((await f.call(undefined,{method:'HEAD'})).status,200);
+});
+
+test('queued abort is removed and authorization errors release their slots',async()=>{
+  const f=fixture(),a=await f.call(),b=await f.call();
+  const controller=new AbortController(),pending=f.call(undefined,{signal:controller.signal});controller.abort();
+  const denied=await pending;assert.equal(denied.headers.get('x-media-failure'),'request_aborted');
+  await a.body.cancel();await b.body.cancel();f.failAuth();
+  for(let i=0;i<12;i++)assert.equal((await f.call()).headers.get('x-media-failure'),'authorization');
+});
 function fixture(options={}) {
   const objects=new Map([[name,bytes],['abcdef-600.webp',bytes]]), cached=new Map();
   let published=true, authFailure=false, reads=0, authorizations=0,cacheReads=0;

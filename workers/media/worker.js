@@ -4,7 +4,7 @@ const MAX_BYTES = 6 * 1024 * 1024;
 const noStore = { 'Cache-Control': 'private, no-store, max-age=0', 'CDN-Cache-Control': 'no-store',
   'Surrogate-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const hex = data => [...new Uint8Array(data)].map(b => b.toString(16).padStart(2,'0')).join('');
-const failure = status => Response.json({ error: status === 404 ? 'Image not found.' : 'Image service temporarily unavailable.' }, { status, headers: noStore });
+const failure = (status, reason = 'media_unavailable') => Response.json({ error: status === 404 ? 'Image not found.' : 'Image service temporarily unavailable.' }, { status, headers: {...noStore,...(status===503?{'X-Media-Failure':reason,'Retry-After':'1'}:{})} });
 function until(promise,signal) {
   return new Promise((resolve,reject)=>{
     let aborted=signal.aborted;
@@ -45,21 +45,23 @@ export function createMediaWorker({ authorizerFactory = primaryAuthorizer, cache
   const waiters=[];
   const releaseSlot=()=>{active--;waiters.shift()?.();};
   function acquire(signal) {
-    if(signal.aborted)return Promise.resolve(false);
+    if(signal.aborted)return Promise.resolve('request_aborted');
     if(active<2){active++;return Promise.resolve(true);}
-    if(waiters.length>=8)return Promise.resolve(false);
+    if(waiters.length>=8)return Promise.resolve('queue_full');
     return new Promise(resolve=>{
       const cleanup=()=>{clearTimeout(timer);signal.removeEventListener('abort',cancel);};
       const grant=()=>{cleanup();active++;resolve(true);};
-      const cancel=()=>{const i=waiters.indexOf(grant);if(i>=0)waiters.splice(i,1);cleanup();resolve(false);};
+      const cancel=()=>{const i=waiters.indexOf(grant);if(i>=0)waiters.splice(i,1);cleanup();resolve(signal.aborted?'request_aborted':'queue_timeout');};
       const timer=setTimeout(cancel,4500);signal.addEventListener('abort',cancel,{once:true});waiters.push(grant);
     });
   }
   return {
     async fetch(request, env, ctx = {waitUntil() {}}) {
       const entered=performance.now();
-      if (!(await acquire(request.signal))) return failure(503);
+      const admission=await acquire(request.signal);
+      if (admission!==true) return failure(503,admission);
       let handedOff = false;
+      let phase='configuration';
       try {
         if (!/^[a-z0-9-]{1,40}$/.test(env.ENVIRONMENT_ID || '') || !/^[a-z0-9-]{1,60}$/.test(env.CACHE_NAMESPACE || '') || !env.MEDIA_BUCKET) return failure(503);
         const url = new URL(request.url);
@@ -71,11 +73,13 @@ export function createMediaWorker({ authorizerFactory = primaryAuthorizer, cache
         let authorize = authorizers.get(env);
         if (!authorize) { authorize = authorizerFactory(env); authorizers.set(env,authorize); }
         const t0 = performance.now();
+        phase='authorization';
         const allowed = await authorize(name); // Always before even touching the cache.
         const t1 = performance.now();
         if (!allowed) return failure(404);
         if (allowed.key !== name || !/^[a-f0-9]{64}$/.test(allowed.sha256) || !Number.isSafeInteger(allowed.size) || allowed.size < 1 || allowed.size > MAX_BYTES) return failure(503);
         if (request.signal.aborted) return failure(503);
+        phase='storage_integrity';
         const signal = AbortSignal.any([request.signal,AbortSignal.timeout(8000)]);
         let cache;
         if(env.INTERNAL_BYTE_CACHE==='1')try {cache=await until(Promise.resolve(cacheProvider(env)),signal);}catch{ /* Optional cache only. */ }
@@ -132,7 +136,7 @@ export function createMediaWorker({ authorizerFactory = primaryAuthorizer, cache
         });
         handedOff=true;
         return new Response(stream,{headers});
-      } catch { return failure(503); } // Never echo URLs, driver errors, keys or tokens.
+      } catch { return failure(503,phase); } // Fixed codes only; never echo URLs, driver errors, keys or tokens.
       finally { if (!handedOff) releaseSlot(); }
     },
   };

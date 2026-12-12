@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {useMediaRecovery} from '../use-media-recovery';
 import {mediaImageUrl,publicMediaThumbnailUrl,mediaThumbnailUrl,isUploadedImage} from '@/lib/media';
 import {usePreferences} from '@/components/preferences';
 import {paletteCandidates,validHex,readableInk} from '@/lib/creative';
@@ -13,11 +14,12 @@ export function useDimensions(src,metadata){
  return metadata||shape;
 }
 export function Artwork({project,index=0,large=false,previewOnly=false,...props}){
- const {t}=usePreferences(),src=project.images?.[index],img=useRef(null),[failed,setFailed]=useState(false),shape=project.imageDimensions?.[src]||dimensions.get(src)||{width:4,height:5};
- // An SSR image can fail before React hydrates, so its onError may already be gone.
- useEffect(()=>{const node=img.current;setFailed(Boolean(node?.complete&&!node.naturalWidth));},[src]);
+ return <RecoveringArtwork key={project.images?.[index]} project={project} index={index} large={large} previewOnly={previewOnly} {...props}/>;
+}
+function RecoveringArtwork({project,index,large,previewOnly,...props}){
+ const {t}=usePreferences(),src=project.images?.[index],{image:img,fallback,failed,onError}=useMediaRecovery(),shape=project.imageDimensions?.[src]||dimensions.get(src)||{width:4,height:5};
  if(!src||failed)return <div className="creative-missing" role="img" aria-label={t('Image unavailable')}>{t('Image unavailable')}</div>;
- return <img ref={img} src={large?delivered(src):thumbnail(src)} srcSet={previewOnly?undefined:`${thumbnail(src)} 600w, ${delivered(src)} 1200w`} sizes={large?'100vw':'(max-width:700px) 90vw, 50vw'} alt={project.title} width={shape.width} height={shape.height} loading={large?'eager':'lazy'} decoding="async" draggable="false" {...props} onLoad={e=>{remember(dimensions,src,{width:e.currentTarget.naturalWidth,height:e.currentTarget.naturalHeight});props.onLoad?.(e);}} onError={()=>{setFailed(true);props.onError?.();}}/>;
+ return <img {...props} ref={img} src={fallback||(large?delivered(src):thumbnail(src))} srcSet={fallback||previewOnly?undefined:`${thumbnail(src)} 600w, ${delivered(src)} 1200w`} sizes={large?'100vw':'(max-width:700px) 90vw, 50vw'} alt={project.title} width={shape.width} height={shape.height} loading={props.loading||(large?'eager':'lazy')} decoding="async" draggable="false" onLoad={e=>{remember(dimensions,src,{width:e.currentTarget.naturalWidth,height:e.currentTarget.naturalHeight});props.onLoad?.(e);}} onError={e=>{onError(e);props.onError?.(e);}}/>;
 }
 export function Credit({project}){const {t}=usePreferences();return <div className="creative-credit"><span>{project.title}</span><span>{t(project.country||'')} / {project.year}</span></div>;}
 export function Empty(){const {t}=usePreferences();return <p className="empty-state">{t('No projects match these filters.')}</p>;}

@@ -1,4 +1,12 @@
 export const isUploadedImage = src => typeof src === 'string' && /^\/api\/media\/[a-f0-9-]+\.webp$/.test(src);
+export function publicMediaRecoveryUrl(src) {
+  const origin=publicMediaOrigin();
+  if(!origin)return '';
+  try {
+    const url=new URL(src);
+    return url.origin===origin && !url.username && !url.password && !url.search && !url.hash && isUploadedImage(url.pathname) ? url.pathname : '';
+  } catch {return '';}
+}
 export function publicMediaOrigin() {
   if (process.env.NEXT_PUBLIC_MEDIA_DELIVERY !== 'worker') return '';
   try {

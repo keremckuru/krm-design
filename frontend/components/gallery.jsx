@@ -20,7 +20,7 @@ export function Gallery({ images, imageDimensions={}, title, compact = false, hr
                 swiped.current = false;
             }
         }}>
-            <Image src={images[slide]} width={imageDimensions[images[slide]]?.width||4} height={imageDimensions[images[slide]]?.height||5} style={{ width: '100%', height: 'auto', aspectRatio: imageDimensions[images[slide]]?undefined:'4 / 5', objectFit: 'contain' }} sizes={compact ? '(max-width:640px) 50vw, 33vw' : '100vw'} alt={title + ' — ' + (slide + 1)} priority={!compact} />
+            <Image thumbnailOnly={compact} src={images[slide]} width={imageDimensions[images[slide]]?.width||4} height={imageDimensions[images[slide]]?.height||5} style={{ width: '100%', height: 'auto', aspectRatio: imageDimensions[images[slide]]?undefined:'4 / 5', objectFit: 'contain' }} sizes={compact ? '(max-width:640px) 50vw, 33vw' : '100vw'} alt={title + ' — ' + (slide + 1)} priority={!compact} />
             {href && <span className="expand-hint" aria-hidden="true">↗</span>}
         </a>
 
