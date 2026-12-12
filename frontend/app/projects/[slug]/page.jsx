@@ -5,7 +5,7 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { Artwork } from '@/components/creative/shared';
 import ProjectGallery from '@/components/creative/project-gallery';
-import { NextProjectLink } from '@/components/creative/transition-provider';
+import { NextProjectLink } from '@/components/creative/next-project-link';
 
 import ProjectContent from '@/components/project-content';
 import { catalog } from '@/lib/store';

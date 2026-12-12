@@ -9,7 +9,6 @@ import { SecretClubProvider } from '@/components/secret-club-provider';
 import './polish.css';
 import './refinement.css';
 import {dayColorStyles} from '@/lib/day-color';
-import { ProjectTransitionProvider } from '@/components/creative/transition-provider';
 import { Outfit } from 'next/font/google';
 
 const outfit = Outfit({
@@ -60,7 +59,7 @@ export default async function RootLayout({ children }) {
                 <MotionPreferences>
                 <ImageLoadingStatus />
                 <CustomCursor />
-                <SecretClubProvider><ProjectTransitionProvider>{children}</ProjectTransitionProvider></SecretClubProvider>
+                <SecretClubProvider>{children}</SecretClubProvider>
                 </MotionPreferences>
             </Preferences>
         </body>

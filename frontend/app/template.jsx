@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {useMotionRunning} from '@/components/motion-preferences';
 
 export default function Template({ children }) {
-    const running=useMotionRunning(),portal=typeof document!=='undefined'&&document.documentElement.dataset.projectTransition==='on',animatePage=running&&!portal;
+    const animatePage=useMotionRunning();
     return (
         <motion.div
             data-page-transition
