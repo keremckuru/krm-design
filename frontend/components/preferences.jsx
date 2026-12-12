@@ -15,13 +15,13 @@ export function Preferences({ children, initialLocale, initialTheme }) {
     function setLocale(value) { if (!locales.some(([code])=>code===value)) return; setLanguage(value); document.documentElement.lang = value; document.cookie = `krm-language=${value}; Path=/; Max-Age=31536000; SameSite=Lax`; router.refresh(); }
     function toggleTheme(x, y) {
         if (veil)
-            return; const next = theme === 'dark' ? 'light' : 'dark'; const apply = () => {
+            return; const next = theme === 'light' ? 'dark' : 'light'; const apply = () => {
                 setTheme(next); document.documentElement.dataset.theme = next; document.cookie = `krm-theme=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
                 document.documentElement.style.removeProperty('--paper');
                 document.documentElement.style.removeProperty('--ink');
                 document.documentElement.style.removeProperty('--line');
                 document.documentElement.style.removeProperty('--acid');
-                document.documentElement.style.removeProperty('--acid-contrast');
+                for(const key of ['--acid-contrast','--muted','--surface','--logo-filter'])document.documentElement.style.removeProperty(key);
             }; if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 apply();
                 return;

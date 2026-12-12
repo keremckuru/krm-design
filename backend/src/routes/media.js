@@ -52,9 +52,9 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
       if (!['jpeg', 'png', 'webp'].includes(metadata.format) || metadata.pages > 1) fail(400, 'Use a still JPG, PNG or WebP image.');
       const result = [];
       for (const [variant, width] of [['full', 1800], ['thumbnail', 600]]) {
-        const bytes = await sharp(buffer, { limitInputPixels: 40000000 }).timeout({ seconds: 7 })
-          .rotate().resize({ width, height: width, fit: 'inside', withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
-        result.push({ key: mediaObject(key, variant), bytes, size: bytes.length, sha256: digest(bytes), variant });
+        const {data:bytes,info} = await sharp(buffer, { limitInputPixels: 40000000 }).timeout({ seconds: 7 })
+          .rotate().resize({ width, height: width, fit: 'inside', withoutEnlargement: true }).webp({ quality: 88 }).toBuffer({resolveWithObject:true});
+        result.push({ key: mediaObject(key, variant), bytes, size: bytes.length, sha256: digest(bytes), variant, width:info.width, height:info.height });
       }
       result.push({ key: mediaObject(key, 'original'), bytes: buffer, size: buffer.length, sha256: digest(buffer), variant: 'original' });
       return result;
@@ -80,7 +80,8 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
       storage.releaseReceipts?.(files);
       throw error;
     }
-    return json({ url: '/api/media/' + key, thumbnail: '/api/media/' + mediaObject(key, 'thumbnail'), original: '/api/media/' + mediaObject(key, 'original') });
+    const full=outputs.find(output=>output.variant==='full');
+    return json({ url: '/api/media/' + key, thumbnail: '/api/media/' + mediaObject(key, 'thumbnail'), original: '/api/media/' + mediaObject(key, 'original'), width:full.width,height:full.height });
   }
 
   async function serve(req, path, transferAuthorized = false) {

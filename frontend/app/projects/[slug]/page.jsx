@@ -3,10 +3,10 @@ import { notFound } from 'next/navigation';
 import Link from '@/components/site-link';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
-import { mediaImageUrl } from '@/lib/media';
+import { Artwork } from '@/components/creative/shared';
 import ProjectGallery from '@/components/creative/project-gallery';
 import { NextProjectLink } from '@/components/creative/transition-provider';
-import { publicMediaThumbnailUrl,isUploadedImage } from '@/lib/media';
+
 import ProjectContent from '@/components/project-content';
 import { catalog } from '@/lib/store';
 
@@ -22,6 +22,8 @@ export default async function Project({ params }) {
     if (!p) notFound();
     
     const nextProject = all[(currentIndex + 1) % all.length];
+    const nextImage=nextProject.images[0],nextDimensions=nextProject.imageDimensions?.[nextImage];
+    const nextPreview={slug:nextProject.slug,title:nextProject.title,country:nextProject.country,year:nextProject.year,palette:nextProject.palette,images:[nextImage],imageDimensions:nextDimensions?{[nextImage]:nextDimensions}:undefined};
 
     return (
         <main>
@@ -37,7 +39,7 @@ export default async function Project({ params }) {
                 </div>
             </section>
 
-            <div className="case-gallery"><ProjectGallery key={p.slug} project={p}/></div>
+            <div className="case-gallery"><ProjectGallery key={p.slug} project={{slug:p.slug,title:p.title,country:p.country,year:p.year,palette:p.palette,images:p.images,imageDimensions:Object.fromEntries(p.images.filter(src=>p.imageDimensions?.[src]).map(src=>[src,p.imageDimensions[src]]))}}/></div>
 
             <section className="case-description">
                 <p className="eyebrow"><T>{"Design / Kerem Can Kuru"}</T></p>
@@ -49,9 +51,9 @@ export default async function Project({ params }) {
 
             <ProjectContent project={p}/>
             <section className="next-project-teaser">
-                <NextProjectLink project={{slug:nextProject.slug,title:nextProject.title,country:nextProject.country,year:nextProject.year,palette:nextProject.palette,images:nextProject.images?.slice(0,1)||[]}} className="next-project-card" data-project-slug={nextProject.slug}>
+                <NextProjectLink project={nextPreview} className="next-project-card" data-project-slug={nextProject.slug}>
                     <div className="next-project-image">
-                        <picture style={{display:'contents'}}><source media="(max-width: 767px)" srcSet={mediaImageUrl(nextProject.images[0],640)} /><img src={isUploadedImage(nextProject.images[0])?publicMediaThumbnailUrl(nextProject.images[0]):mediaImageUrl(nextProject.images[0],640)} alt={nextProject.title} loading="lazy" /></picture>
+                        <Artwork project={nextPreview} previewOnly/>
                     </div>
                     <div className="next-project-info">
                         <p className="eyebrow"><T>{"Next project"}</T></p>

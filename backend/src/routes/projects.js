@@ -31,8 +31,9 @@ export const projectSchema = z.object({
   revision: integerField().positive().optional(),
   originalSlug: z.string().optional(),
   palette: paletteSchema,
+  imageDimensions:z.record(imagePath,z.object({width:integerField().positive().max(40000),height:integerField().positive().max(40000)}).strict()).refine(value=>Object.keys(value).length<=270).nullable().optional(),
   contentBlocks:z.array(contentBlock).max(20).nullable().optional(),
-  instagramUrl:z.string().trim().max(500).refine(value=>!!instagramPostUrl(value),'Use an HTTPS Instagram post or reel URL.').transform(instagramPostUrl).nullable().optional(),
+  instagramUrl:z.string().trim().max(500).refine(value=>!!instagramPostUrl(value),'Use an HTTPS Instagram post, reel or share URL.').transform(instagramPostUrl).nullable().optional(),
 });
 
 export function createProjectsModule({ db, fail, json, parseBody }) {
@@ -99,7 +100,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const { revision, originalSlug, ...data } = p;
       const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);
       if(palette)data.palette=palette;else delete data.palette;
-      for(const key of ['contentBlocks','instagramUrl']){const value=p[key]===undefined?(existing?JSON.parse(existing.data)[key]:undefined):p[key];if(value!==null&&value!==undefined)data[key]=value;else delete data[key];}
+      for(const key of ['contentBlocks','instagramUrl','imageDimensions']){const value=p[key]===undefined?(existing?JSON.parse(existing.data)[key]:undefined):p[key];if(value!==null&&value!==undefined)data[key]=value;else delete data[key];}
       if (existing) {
         (await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(
           JSON.stringify(data),
@@ -136,7 +137,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
       if(palette)data.palette=palette;else delete data.palette;
       await snapshot(existing);
-      for(const key of ['contentBlocks','instagramUrl'])if(data[key]===null)delete data[key];
+      for(const key of ['contentBlocks','instagramUrl','imageDimensions'])if(data[key]===null)delete data[key];
       await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(JSON.stringify(data),+data.published,new Date().toISOString(),slug);
       await mediaRefs(data);
       return json(projectFromRow(await record(slug)));

@@ -8,8 +8,10 @@ const source = await readFile(new URL('../../frontend/components/admin-panel.jsx
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 // Execute the actual component handler: a helper-only test missed its free-variable
 // regression. No JSX transpiler or duplicate implementation is needed here.
-const uploadBody = source.slice(source.indexOf('    async function upload(files) {') + '    async function upload(files) {'.length, source.indexOf('    return <main'));
-const upload = new AsyncFunction('files','p','setBusy','setMsg','optimizeArtwork','artworkSize','uploadArtwork','setP','t',uploadBody.slice(0, uploadBody.lastIndexOf('}')));
+const signature='    async function upload(files, blockIndex=null) {';
+assert(source.includes(signature),'Upload handler signature must be found before executing its actual body');
+const uploadBody = source.slice(source.indexOf(signature) + signature.length, source.indexOf('    return <main'));
+const upload = new AsyncFunction('files','p','setBusy','setMsg','optimizeArtwork','artworkSize','uploadArtwork','setP','t','blockIndex=null',uploadBody.slice(0, uploadBody.lastIndexOf('}')));
 test('admin upload initializes totals per batch and reaches preview after optimization/progress', async () => {
   let project={images:[]}, status='', uploads=0; const busy=[];
   const files=[{name:'a.png',type:'image/png',size:100},{name:'b.png',type:'image/png',size:200}];
@@ -27,6 +29,11 @@ test('failed upload retains prior previews, reports failure and releases busy st
   await upload([{name:'a.png',type:'image/png',size:100}],project,x=>busy=x,x=>status=x,
     async file=>file,String,async()=>{throw Error('Synthetic upload failure');},update=>project=update(project),t);
   assert.deepEqual(project.images,['/api/media/old.webp']); assert.match(status,/Synthetic upload failure/);assert.equal(busy,false);
+});
+test('independent block upload retains successes on failure without entering gallery or hero',async()=>{
+ let project={title:'Fixture',images:['/images/cover.webp'],featured:true,contentBlocks:[{images:[]}]},status='',count=0;
+ await upload([{name:'a.png',type:'image/png',size:100},{name:'b.png',type:'image/png',size:100}],project,()=>{},value=>status=value,async file=>file,String,async()=>{if(++count===2)throw Error('Interrupted');return {url:'/api/media/block.webp',width:600,height:900};},fn=>project=fn(project),t,0);
+ assert.deepEqual(project.images,['/images/cover.webp']);assert.equal(project.featured,true);assert.equal(project.contentBlocks[0].images.length,1);assert.deepEqual(project.imageDimensions['/api/media/block.webp'],{width:600,height:900});assert.match(status,/Interrupted/);
 });
 test('failed save cannot mark the form saved or announce publication', async () => {
   const start=source.indexOf('    async function save() {')+'    async function save() {'.length;

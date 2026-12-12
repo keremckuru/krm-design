@@ -21,13 +21,13 @@ export function ProjectCards({ projects, groupByCountry = false }) {
                 <div key={c} style={{ gridColumn: '1 / -1' }}>
                     <h3 className="country-group-heading"><T>{c}</T></h3>
                     <div className="portfolio-grid">
-                        {proj.map(p => <article className="portfolio-card" key={p.slug}><Gallery images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span></Link></article>)}
+                        {proj.map(p => <article className="portfolio-card" key={p.slug}><Gallery imageDimensions={p.imageDimensions} images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span></Link></article>)}
                     </div>
                 </div>
             ))}
         </div>;
     }
-    return <div className="portfolio-grid">{projects.map(p => <article className="portfolio-card" key={p.slug}><Gallery images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span></Link></article>)}</div>;
+    return <div className="portfolio-grid">{projects.map(p => <article className="portfolio-card" key={p.slug}><Gallery imageDimensions={p.imageDimensions} images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span></Link></article>)}</div>;
 }
 export function Archive({ projects, team = '' }) {
     const { t } = usePreferences();

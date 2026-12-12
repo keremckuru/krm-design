@@ -7,6 +7,7 @@ import { locales } from '@/lib/translations';
 import { CustomCursor } from '@/components/cursor';
 import { SecretClubProvider } from '@/components/secret-club-provider';
 import './polish.css';
+import './refinement.css';
 import {dayColorStyles} from '@/lib/day-color';
 import { ProjectTransitionProvider } from '@/components/creative/transition-provider';
 import { Outfit } from 'next/font/google';

@@ -2,7 +2,7 @@
 import { approvedTermsText, termsMarker, inquiryServiceLabel } from '@/lib/studio-content';
 import PaletteEditor from './creative/palette-editor';
 import ProjectContentEditor from './project-content-editor';
-import {instagramPostUrl} from '../../backend/src/project-content';
+import {instagramPostUrl,projectImageSources} from '../../backend/src/project-content';
 import {validHex} from '@/lib/creative';
 import './creative/creative.css';
 import { uploadArtwork, downloadOriginal } from '../lib/transfers.js';
@@ -79,11 +79,11 @@ export function AdminPanel() {
         }
     }
     async function save() {
-        if(p.instagramUrl&&!instagramPostUrl(p.instagramUrl)){setMsg(t('Use an HTTPS Instagram post or reel URL.'));return;}
+        if(p.instagramUrl&&!instagramPostUrl(p.instagramUrl)){setMsg(t('Use an HTTPS Instagram post, reel or share URL.'));return;}
         if((p.contentBlocks||[]).some(block=>!block.images.length)){setMsg(t('Choose at least one image.'));return;}
         if(['primary','secondary'].some(key=>p.palette?.[key]&&!validHex(p.palette[key]))){setMsg(t('Use #RRGGBB.'));return;}
         setBusy(true); try {
-            const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p, originalSlug: original }) });
+            const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p,imageDimensions:p.imageDimensions?Object.fromEntries(Object.entries(p.imageDimensions).filter(([src])=>projectImageSources(p).includes(src))):undefined, originalSlug: original }) });
             const result = await readResponse(r); setP(result); setSaved(fingerprint(result));
             setOriginal(p.slug);
             setMsg(p.published ? 'Project published.' : 'Draft saved.');
@@ -143,13 +143,14 @@ export function AdminPanel() {
         }
     }
     const publishedProject = list.find(item => item.slug === original && item.published);
-    async function upload(files) {
+    async function upload(files, blockIndex=null) {
         if (!files) return;
         let sourceBytes = 0, optimizedBytes = 0;
         setBusy(true);
         setMsg('Optimizing and uploading…');
         try {
-            if (p.images.length + files.length > 30) throw new Error('A project can contain up to 30 images.');
+            if (blockIndex===null&&p.images.length + files.length > 30) throw new Error('A project can contain up to 30 images.');
+            if(blockIndex!==null&&(!p.contentBlocks?.[blockIndex]||p.contentBlocks[blockIndex].images.length+files.length>12))throw new Error('A content block can contain up to 12 images.');
             for (const [index, file] of Array.from(files).entries()) {
                 if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose JPG, PNG or WebP images.');
 
@@ -162,7 +163,7 @@ export function AdminPanel() {
                 const result = await uploadArtwork(optimized, percent => setMsg(
                     `${index + 1}/${files.length}: ${sizes} — ${percent}%${percent === 100 ? ' · ' + t('Processing…') : ''}`
                 ));
-                setP(value => ({ ...value, images: [...value.images, result.url] }));
+                setP(value => ({ ...value,imageDimensions:{...value.imageDimensions,...(result.width&&result.height?{[result.url]:{width:result.width,height:result.height}}:{})}, ...(blockIndex===null?{images:[...value.images,result.url]}:{contentBlocks:value.contentBlocks.map((block,i)=>i===blockIndex?{...block,images:[...block.images,{src:result.url,alt:value.title}]}:block)}) }));
             }
             setMsg(`${artworkSize(sourceBytes)} ? ${artworkSize(optimizedBytes)} → ${t('Images ready. Save the project to keep this order.')}`);
         } catch (error) {
@@ -171,9 +172,9 @@ export function AdminPanel() {
             setBusy(false);
         }
     }
-    return <main className="admin"><header><a href="/"><Image src="/krmIconDarkMode.png" alt="KRM Design" width={28} height={28} className="logo-dark" style={{ verticalAlign: 'middle', borderRadius: '4px' }} /><Image src="/krmIconLightMode.png" alt="KRM Design" width={28} height={28} className="logo-light" style={{ verticalAlign: 'middle', borderRadius: '4px' }} /></a><span><T>{"Studio management"}</T></span><PreferenceControls /><button disabled={busy} onClick={async () => { if (dirty && !window.confirm(t('Discard unsaved changes?'))) return; try { await readResponse(await fetch('/api/auth/logout', { method: 'POST' })); location.assign('/admin/login'); } catch (error) { setMsg(error.message); } }}><T>Sign out</T></button></header><div className="admin-tabs">{['Projects', 'Inquiries', 'Settings'].map(t => <button disabled={busy} aria-pressed={t === tab} key={t} onClick={() => setTab(t)}><T>{t}</T></button>)}</div><p role="status"><T>{msg}</T>{dirty && <span className="unsaved-indicator"> · <T>Unsaved changes</T></span>}</p>{tab === 'Projects' && <div className="admin-layout"><aside><button className="solid-button" disabled={busy} onClick={() => choose({ ...blank, images: [], order: list.length, homepage: true })}><T>{"+ New project"}</T></button><p className="admin-hint"><T>{"Drag to reorder projects or use the arrows. Unfiltered state required to reorder."}</T></p>
+    return <main className="admin"><header><a href="/"><Image src="/krmIconDarkMode.png" alt="KRM Design" width={110} height={40} className="logo-dark"  /><Image src="/krmIconLightMode.png" alt="KRM Design" width={110} height={40} className="logo-light"  /></a><span><T>{"Studio management"}</T></span><PreferenceControls /><button disabled={busy} onClick={async () => { if (dirty && !window.confirm(t('Discard unsaved changes?'))) return; try { await readResponse(await fetch('/api/auth/logout', { method: 'POST' })); location.assign('/admin/login'); } catch (error) { setMsg(error.message); } }}><T>Sign out</T></button></header><div className="admin-tabs">{['Projects', 'Inquiries', 'Settings'].map(t => <button disabled={busy} aria-pressed={t === tab} key={t} onClick={() => setTab(t)}><T>{t}</T></button>)}</div><p role="status"><T>{msg}</T>{dirty && <span className="unsaved-indicator"> · <T>Unsaved changes</T></span>}</p>{tab === 'Projects' && <div className="admin-layout"><aside><button className="solid-button" disabled={busy} onClick={() => choose({ ...blank, images: [], order: list.length, homepage: true })}><T>{"+ New project"}</T></button><p className="admin-hint"><T>{"Drag to reorder projects or use the arrows. Unfiltered state required to reorder."}</T></p>
 
-        <div className="filter-bar" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '0 6px 12px' }}>
+        <div className="filter-bar" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '0 0 12px' }}>
             <input className="admin-search-input" style={{ margin: 0 }} placeholder={t('Search projects...')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
             <div style={{ display: 'flex', gap: '8px' }}>
                 <Select value={filterCategory} onValueChange={setFilterCategory}>
@@ -272,7 +273,7 @@ export function AdminPanel() {
 
             <label className="wide"><T>{"Description"}</T><textarea rows={5} value={p.description} onChange={e => setP({ ...p, description: e.target.value })} /></label>
             <PaletteEditor project={p} disabled={busy} onChange={palette=>setP(value=>({...value,palette}))}/>
-            <ProjectContentEditor project={p} disabled={busy} onChange={change=>setP(value=>({...value,...change}))}/>
+            <ProjectContentEditor onUpload={(index,files)=>upload(files,index)} project={p} disabled={busy} onChange={change=>setP(value=>({...value,...change}))}/>
 
             <div className="visibility-card wide">
                 <h3><T>{"Visibility & Homepage Strategy"}</T></h3>
@@ -304,7 +305,7 @@ export function AdminPanel() {
             <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => upload(e.target.files)} /><small><T>{"Automatically optimized to WebP. The first image is your cover."}</T></small></label></fieldset><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragOver={e => e.preventDefault()} onDrop={e => {
                 e.preventDefault(); if (imageDrag.current !== null)
                     moveImage(imageDrag.current, i); imageDrag.current = null;
-            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div><button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</section></div>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1>
+            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div><div className="project-actions"><button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</div></section></div>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1>
     <p className="admin-hint"><T>Services are always displayed. Legacy working terms stay stored but are not published until explicitly reviewed for the current policy.</T></p>
     <p className="admin-hint"><T>To publish custom terms, start with KRM-INFO-V2 on its own line, then a blank line. Use a heading and body for each section, separated by blank lines.</T></p>
     {settings.terms && !settings.terms.startsWith(termsMarker+'\n\n') && <p role="status"><T>Legacy terms detected. The approved working terms are currently displayed.</T></p>}

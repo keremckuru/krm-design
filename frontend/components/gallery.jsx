@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { usePreferences } from './preferences';
 import Image from '@/components/media-image';
-export function Gallery({ images, title, compact = false, href = null }) {
+export function Gallery({ images, imageDimensions={}, title, compact = false, href = null }) {
     const { t } = usePreferences();
     const [slide, setSlide] = useState(0);
     const start = useRef(0);
@@ -20,7 +20,7 @@ export function Gallery({ images, title, compact = false, href = null }) {
                 swiped.current = false;
             }
         }}>
-            <Image src={images[slide]} width={1200} height={1200} style={{ width: '100%', height: 'auto', objectFit: 'contain' }} sizes={compact ? '(max-width:640px) 50vw, 33vw' : '100vw'} alt={title + ' — ' + (slide + 1)} priority={!compact} />
+            <Image src={images[slide]} width={imageDimensions[images[slide]]?.width||4} height={imageDimensions[images[slide]]?.height||5} style={{ width: '100%', height: 'auto', aspectRatio: imageDimensions[images[slide]]?undefined:'4 / 5', objectFit: 'contain' }} sizes={compact ? '(max-width:640px) 50vw, 33vw' : '100vw'} alt={title + ' — ' + (slide + 1)} priority={!compact} />
             {href && <span className="expand-hint" aria-hidden="true">↗</span>}
         </a>
 

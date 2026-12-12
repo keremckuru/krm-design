@@ -55,7 +55,6 @@ export function SiteHeader() {
             <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Link className="header-cta" href="/contact"><T>{"Start a project ↗"}</T></Link>
                 <PreferenceControls />
-                <details className="nav-preferences"><summary aria-label={t('Preferences')}>⚙</summary><MotionToggle compact/></details>
             </div>
             <button ref={trigger} aria-controls="mobile-menu" className="hamburger-btn" onClick={() => setOpen(v => !v)} aria-label={t("Toggle menu")} aria-expanded={open}>
                 <span className={`hamburger-icon ${open ? 'is-open' : ''}`}>

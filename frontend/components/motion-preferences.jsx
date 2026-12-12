@@ -1,19 +1,16 @@
 'use client';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { usePreferences } from './preferences';
 import { MotionConfig } from 'framer-motion';
 const MotionContext = createContext({running:false});
 export function MotionPreferences({children}) {
  const {t} = usePreferences();
- const [playKeys, setPlayKeys] = useState(false);
+ const [playKeys, updatePlayKeys] = useState(false);
+ const setPlayKeys = useCallback(value => updatePlayKeys(previous => { const next=typeof value==='function'?value(previous):value;try{localStorage.setItem('krm-play-keys',String(next));}catch{}return next; }),[]);
+ useEffect(()=>{try{updatePlayKeys(localStorage.getItem('krm-play-keys')==='true');}catch{}},[]);
  useEffect(() => {
    document.documentElement.dataset.playKeys = playKeys ? 'on' : 'off';
  }, [playKeys]);
- useEffect(() => {
-   const exit = e => { if (e.key === 'Escape' && !e.isComposing) setPlayKeys(false); };
-   window.addEventListener('keydown', exit);
-   return () => window.removeEventListener('keydown', exit);
- }, []);
  const [paused,setPaused]=useState(false),[reduced,setReduced]=useState(true),[visible,setVisible]=useState(true);
  useEffect(()=>{
    const media=matchMedia('(prefers-reduced-motion: reduce)');
@@ -29,7 +26,7 @@ export function MotionPreferences({children}) {
    const observer=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
       target.style.animationPlayState=isIntersecting?'':'paused';
    }));
-   const watch=e=>{if(e.target instanceof Element)observer.observe(e.target);};
+   const watch=e=>{if(e.target instanceof Element&&!e.target.closest('[data-motion-once]'))observer.observe(e.target);};
    document.addEventListener('animationstart',watch);
    document.getAnimations().forEach(a=>{if(a.effect?.target instanceof Element)observer.observe(a.effect.target);});
    return ()=>{observer.disconnect();document.removeEventListener('animationstart',watch);};

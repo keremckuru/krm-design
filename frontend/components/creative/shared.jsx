@@ -7,17 +7,17 @@ export const thumbnail=src=>src?(isUploadedImage(src)?publicMediaThumbnailUrl(sr
 export const delivered=src=>src?mediaImageUrl(src,1200):'';
 const dimensions=new Map(),palettes=new Map();
 const remember=(map,key,value)=>{if(map.size>=64)map.delete(map.keys().next().value);map.set(key,value);return value;};
-export function useDimensions(src){
- const [shape,setShape]=useState(()=>dimensions.get(src)||{width:1,height:1});
- useEffect(()=>{if(!src)return;let active=true;const cached=dimensions.get(src);if(cached){setShape(cached);return;}const image=new Image();image.onload=()=>{const value=remember(dimensions,src,{width:image.naturalWidth||1,height:image.naturalHeight||1});if(active)setShape(value);};image.src=thumbnail(src);return()=>{active=false;image.onload=null;};},[src]);
- return shape;
+export function useDimensions(src,metadata){
+ const [shape,setShape]=useState(()=>metadata||dimensions.get(src)||{width:4,height:5});
+ useEffect(()=>{if(!src||metadata)return;let active=true;const cached=dimensions.get(src);if(cached){setShape(cached);return;}const image=new Image();image.onload=()=>{const value=remember(dimensions,src,{width:image.naturalWidth||1,height:image.naturalHeight||1});if(active)setShape(value);};image.src=thumbnail(src);return()=>{active=false;image.onload=null;};},[src,metadata?.width,metadata?.height]);
+ return metadata||shape;
 }
 export function Artwork({project,index=0,large=false,previewOnly=false,...props}){
- const {t}=usePreferences(),src=project.images?.[index],img=useRef(null),[failed,setFailed]=useState(false);
+ const {t}=usePreferences(),src=project.images?.[index],img=useRef(null),[failed,setFailed]=useState(false),shape=project.imageDimensions?.[src]||dimensions.get(src)||{width:4,height:5};
  // An SSR image can fail before React hydrates, so its onError may already be gone.
  useEffect(()=>{const node=img.current;setFailed(Boolean(node?.complete&&!node.naturalWidth));},[src]);
  if(!src||failed)return <div className="creative-missing" role="img" aria-label={t('Image unavailable')}>{t('Image unavailable')}</div>;
- return <img ref={img} src={large?delivered(src):thumbnail(src)} srcSet={previewOnly?undefined:`${thumbnail(src)} 600w, ${delivered(src)} 1200w`} sizes={large?'100vw':'(max-width:700px) 90vw, 50vw'} alt={project.title} width={project.width||1200} height={project.height||1200} loading={large?'eager':'lazy'} decoding="async" draggable="false" {...props} onLoad={e=>{remember(dimensions,src,{width:e.currentTarget.naturalWidth,height:e.currentTarget.naturalHeight});props.onLoad?.(e);}} onError={()=>{setFailed(true);props.onError?.();}}/>;
+ return <img ref={img} src={large?delivered(src):thumbnail(src)} srcSet={previewOnly?undefined:`${thumbnail(src)} 600w, ${delivered(src)} 1200w`} sizes={large?'100vw':'(max-width:700px) 90vw, 50vw'} alt={project.title} width={shape.width} height={shape.height} loading={large?'eager':'lazy'} decoding="async" draggable="false" {...props} onLoad={e=>{remember(dimensions,src,{width:e.currentTarget.naturalWidth,height:e.currentTarget.naturalHeight});props.onLoad?.(e);}} onError={()=>{setFailed(true);props.onError?.();}}/>;
 }
 export function Credit({project}){const {t}=usePreferences();return <div className="creative-credit"><span>{project.title}</span><span>{t(project.country||'')} / {project.year}</span></div>;}
 export function Empty(){const {t}=usePreferences();return <p className="empty-state">{t('No projects match these filters.')}</p>;}

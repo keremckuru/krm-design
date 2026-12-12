@@ -5,8 +5,13 @@ import { useEffect } from 'react';
 // No layout wrappers, requests or changes to responsive media authorization.
 export function ImageLoadingStatus() {
     useEffect(() => {
+        const generations=new WeakMap();let active=true;
         const update = image => {
-            image.dataset.imageState = image.complete ? (image.naturalWidth ? 'loaded' : 'failed') : 'loading';
+            if(!image.complete){generations.delete(image);image.dataset.imageState='loading';return;}
+            if(!image.naturalWidth){generations.delete(image);image.dataset.imageState='failed';return;}
+            const src=image.currentSrc||image.src,previous=generations.get(image);if(previous?.src===src)return;
+            const token={src};generations.set(image,token);image.dataset.imageState='decoding';
+            image.decode().then(()=>{if(active&&generations.get(image)===token)image.dataset.imageState='loaded';}).catch(()=>{if(active&&generations.get(image)===token)image.dataset.imageState='failed';});
         };
         const scan = node => {
             if (!(node instanceof Element)) return;
@@ -23,7 +28,7 @@ export function ImageLoadingStatus() {
             else if (record.target instanceof HTMLSourceElement) scan(record.target.parentElement);
         }));
         observer.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['src','srcset']});
-        return () => { observer.disconnect(); document.removeEventListener('load',settle,true); document.removeEventListener('error',settle,true); };
+        return () => { active=false;observer.disconnect(); document.removeEventListener('load',settle,true); document.removeEventListener('error',settle,true); };
     }, []);
     return null;
 }

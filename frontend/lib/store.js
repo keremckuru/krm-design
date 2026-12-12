@@ -52,7 +52,8 @@ export async function isAdmin() {
 
 export function sliceForClient(projects) {
     return projects.map(p => {
-        const { description, images, contentBlocks, instagramUrl, ...rest } = p;
-        return { ...rest, images: images && images.length ? [images[0]] : [] };
+        const { description, images, contentBlocks, instagramUrl, imageDimensions, ...rest } = p;
+        const selected=images?.length?[images[0]]:[];
+        return { ...rest, images:selected,...(imageDimensions?{imageDimensions:Object.fromEntries(selected.filter(src=>imageDimensions[src]).map(src=>[src,imageDimensions[src]]))}:{}) };
     });
 }
