@@ -1,7 +1,7 @@
 'use client';
 import { T, usePreferences } from '@/components/preferences';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import {filterPortfolio,portfolioDefaults,portfolioOptions,portfolioQuery,readPortfolioState,sortLabels} from '@/lib/portfolio-discovery';
+import {filterPortfolio,portfolioDefaults,facetedPortfolioOptions,portfolioQuery,readPortfolioState,sortLabels} from '@/lib/portfolio-discovery';
 import {archiveReturnKey,safeRead,safeWrite,validArchiveReturn} from '@/lib/portfolio-session';
 import {designSort,designYear} from '@/lib/design-date';
 import dynamic from 'next/dynamic';
@@ -36,7 +36,7 @@ export function Archive({projects,initialParams={}}) {
  const {t,locale}=usePreferences(),[state,setState]=useState(()=>readPortfolioState(initialParams,projects)),[density,setDensity]=useState('standard'),exploreButton=useRef(null),current=useRef(state);
  const [filtersOpen,setFiltersOpen]=useState(false);
  current.current=state;
- const options=useMemo(()=>portfolioOptions(projects),[projects]);
+ const options=useMemo(()=>facetedPortfolioOptions(projects,state,locale,t),[projects,state,locale]);
  const shown=useMemo(()=>filterPortfolio(projects,state,locale,t),[projects,state,locale]);
  const pageCount=Math.max(1,Math.ceil(shown.length/(state.view==='explore'?20:36))),page=Math.min(state.page,pageCount);
  const saveScroll=()=>{try{safeWrite(sessionStorage,archiveReturnKey,{url:location.pathname+location.search,y:window.scrollY});history.replaceState({...history.state,krmArchiveScroll:window.scrollY},'',location.href);}catch{}};
@@ -77,7 +77,7 @@ export function Archive({projects,initialParams={}}) {
   </div>
 
   <div id="archive-filter-panel" className="archive-filter-panel" hidden={!filtersOpen}>
-    <div className="filter-tabs">{['All','Club','National'].map(kind=><button key={kind} aria-pressed={state.kind===kind} onClick={()=>update({kind})}>{t(kind)}</button>)}</div>
+    <div className="filter-tabs">{['All','Club','National'].filter(kind=>options.kind.includes(kind)).map(kind=><button key={kind} aria-pressed={state.kind===kind} onClick={()=>update({kind})}>{t(kind)}</button>)}</div>
 
     {['country','team','brand','category'].map(key=><Select key={key} value={state[key]||'__all'} onValueChange={value=>update({[key]:value==='__all'?portfolioDefaults[key]:value})}>
       <SelectTrigger aria-label={t({country:'Filter by country',team:'Team',brand:'Brand',category:'Category'}[key])}><SelectValue/></SelectTrigger>

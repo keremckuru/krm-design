@@ -63,3 +63,27 @@ export function chooseRandomProject(projects,{current='',recent=[],random=Math.r
  const fresh=base.filter(p=>!recent.includes(p.slug)),pool=fresh.length?fresh:base;
  return pool[Math.min(pool.length-1,Math.max(0,Math.floor(random()*pool.length)))];
 }
+
+
+export function facetedPortfolioOptions(projects,state,locale='en',translate=value=>value) {
+ const result={};
+
+ for(const key of ['country','team','brand','category','kind']){
+  const candidates=filterPortfolio(
+   projects,
+   {...state,[key]:portfolioDefaults[key],sort:'default'},
+   locale,translate
+  );
+
+  const values=key==='kind'
+   ? ['All',...new Set(candidates.map(p=>p.kind).filter(Boolean))]
+   : portfolioOptions(candidates)[key];
+
+  result[key]=[...new Set([
+   ...values,
+   ...(state[key]!==portfolioDefaults[key]?[state[key]]:[])
+  ])];
+ }
+
+ return result;
+}

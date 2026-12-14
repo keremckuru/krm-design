@@ -72,3 +72,27 @@ test('sharing uses canonical localized URLs, native share, cancellation and clip
  await share({share:async()=>{throw Error('Unsupported');},clipboard:{writeText:async value=>copied=value}},{slug:'safe-project'},'en',set,t);assert.equal(copied,'https://krmdesign.vercel.app/projects/safe-project');assert.equal(feedback,'Link copied.');
  await share({clipboard:{writeText:async()=>{throw Error('Denied');}}},{slug:'safe-project'},'en',set,t);assert.equal(feedback,'Could not copy link.');
 });
+
+
+test('faceted filters only offer compatible published projects',async()=>{
+ const {facetedPortfolioOptions}=await import('../../frontend/lib/portfolio-discovery.js');
+ const options=facetedPortfolioOptions(projects,{...portfolioDefaults,team:'One'});
+ assert.deepEqual(options.country,['Türkiye']);
+ assert.deepEqual(options.brand,['Nike','Puma']);
+ assert.deepEqual(options.kind,['All','Club']);
+ assert(options.team.includes('Two'));
+});
+
+test('faceted filters respect brand, search and active selections',async()=>{
+ const {facetedPortfolioOptions}=await import('../../frontend/lib/portfolio-discovery.js');
+ const options=facetedPortfolioOptions(projects,{...portfolioDefaults,brand:'adidas'});
+ assert.deepEqual(options.team,['Two']);
+ assert.deepEqual(options.country,['France']);
+
+ const search=facetedPortfolioOptions(projects,{...portfolioDefaults,q:'Alpha'});
+ assert.deepEqual(search.brand,['adidas']);
+
+ const conflict=facetedPortfolioOptions(projects,{...portfolioDefaults,team:'One',country:'France'});
+ assert(conflict.team.includes('One'));
+ assert(conflict.team.includes('Two'));
+});
