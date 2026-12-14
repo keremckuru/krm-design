@@ -1,3 +1,4 @@
+import SeasonalExperience from '@/components/seasonal-experience';
 import VisitorTracker from '@/components/visitor-tracker';
 import "./globals.css";
 import { ImageLoadingStatus } from '@/components/image-loading-status';
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }) {
             <Preferences initialLocale={locale} initialTheme={theme}>
                 <MotionPreferences>
                 <ImageLoadingStatus />
+                <SeasonalExperience mode={process.env.KRM_SEASON_MODE || 'auto'}/>
                 <VisitorTracker enabled={process.env.ANALYTICS_ENABLED==='true'&&!jar.has('krm-session')}/>
                 <CustomCursor />
                 <SecretClubProvider>{children}</SecretClubProvider>

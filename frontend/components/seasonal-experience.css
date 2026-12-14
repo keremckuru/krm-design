@@ -1,0 +1,94 @@
+/* Nordic Christmas: light */
+html[data-krm-season=christmas][data-theme=light] {
+    --paper:#F1EDE4;
+    --ink:#192E26;
+    --line:#C8C4B7;
+    --muted:#59665D;
+    --acid:#702D3E;
+    --acid-contrast:#F1EDE4;
+}
+
+/* Nordic Christmas: dark */
+html[data-krm-season=christmas][data-theme=dark] {
+    --paper:#192E26;
+    --ink:#F1EDE4;
+    --line:#50635A;
+    --muted:#BAC8C1;
+    --acid:#702D3E;
+    --acid-contrast:#F1EDE4;
+}
+
+/* New Year: light */
+html[data-krm-season=newyear][data-theme=light] {
+    --paper:#F5F0E6;
+    --ink:#101113;
+    --line:#CBC4B7;
+    --muted:#62615C;
+    --acid:#D4BA87;
+    --acid-contrast:#101113;
+}
+
+/* New Year: dark */
+html[data-krm-season=newyear][data-theme=dark] {
+    --paper:#101113;
+    --ink:#F5F0E6;
+    --line:#35383F;
+    --muted:#9C9A94;
+    --acid:#D4BA87;
+    --acid-contrast:#101113;
+}
+
+html[data-krm-season]:is([data-theme=light],[data-theme=dark])
+:is(div.ticker,.header-cta,.header-cta:hover,.solid-button,.globe-arrows button:hover) {
+    background:var(--acid);
+    color:var(--acid-contrast);
+    border-color:var(--acid);
+}
+
+html[data-krm-season]:is([data-theme=light],[data-theme=dark]) ::selection {
+    background:var(--acid);
+    color:var(--acid-contrast);
+}
+
+html[data-krm-season]:is([data-theme=light],[data-theme=dark]) :focus-visible {
+    outline-color:var(--ink);
+}
+
+.krm-season-snow {
+    position:fixed;
+    inset:0;
+    z-index:40;
+    pointer-events:none;
+    overflow:hidden;
+}
+
+.krm-season-snow span {
+    position:absolute;
+    left:var(--x);
+    top:0;
+    width:var(--size);
+    height:var(--size);
+    border-radius:50%;
+    background:#fff;
+    box-shadow:0 0 4px #8CA8AF66;
+    opacity:.55;
+    animation:krm-season-fall var(--duration) linear var(--delay) infinite;
+}
+
+@keyframes krm-season-fall {
+    from { transform:translate3d(0,-10px,0); }
+    to { transform:translate3d(var(--drift),105dvh,0); }
+}
+
+@media(max-width:767px) {
+    .krm-season-snow span:nth-child(n+11) { display:none; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .krm-season-snow { display:none; }
+}
+
+html[data-motion-paused=true] .krm-season-snow,
+html:not([data-theme=light]):not([data-theme=dark]) .krm-season-snow {
+    display:none;
+}
