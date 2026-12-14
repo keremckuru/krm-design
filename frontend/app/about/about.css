@@ -1,0 +1,44 @@
+.about-editorial .about-shell{margin-inline:var(--content-gutter,3vw);min-width:0}
+.about-identity{padding-block:clamp(48px,7vw,100px) clamp(48px,7vw,100px)}
+.about-identity>.eyebrow{margin:0 0 32px}
+.about-identity-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:6vw;align-items:end}
+.about-editorial .about-identity h1{font-size:clamp(52px,8vw,112px);line-height:.98;font-weight:500;letter-spacing:-.065em;margin:0;overflow-wrap:anywhere}
+.about-identity-note p{font-size:14px;line-height:1.6;margin:0 0 8px;max-width:36ch}
+.about-identity-note .about-discipline{font-size:clamp(21px,2.4vw,32px);letter-spacing:-.035em;line-height:1.2;margin-bottom:26px}
+.about-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:7vw;padding-block:clamp(32px,5vw,72px);border-top:1px solid var(--line)}
+.about-editorial h2{font-size:clamp(20px,2.2vw,30px);font-weight:500;line-height:1.25;letter-spacing:-.035em;margin:0;overflow-wrap:anywhere}
+.about-prose{max-width:65ch;min-width:0}
+.about-prose p,.about-work-story p{font-size:clamp(17px,1.35vw,19px);line-height:1.65;margin:0 0 24px;overflow-wrap:anywhere}
+.about-prose p:last-child{margin-bottom:0}
+.about-prose .about-opening{font-size:clamp(21px,2.1vw,28px);line-height:1.45;letter-spacing:-.025em}
+.about-selected{padding-top:clamp(32px,5vw,72px);border-top:1px solid var(--line)}
+.about-selected>h2{margin-bottom:clamp(28px,4vw,56px)}
+.about-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:7vw;padding:36px 0 48px;border-top:1px solid var(--line)}
+.about-work-role{font-size:12px;line-height:1.6;margin:0 0 18px;max-width:48ch}
+.about-work h3{font-size:clamp(30px,3.7vw,52px);line-height:1.06;letter-spacing:-.05em;font-weight:500;margin:0;max-width:20ch;overflow-wrap:anywhere}
+.about-work-story{padding-top:34px;min-width:0;max-width:58ch}
+.about-work-image{display:block;margin-top:28px}
+.about-work-image img{max-height:65svh;object-fit:contain}
+.about-platform{margin-top:clamp(12px,2vw,32px)}
+.about-socials{display:flex;flex-wrap:wrap;gap:12px 32px}
+.about-socials a{display:inline-flex;align-items:center;gap:14px;min-height:44px;padding-block:8px;font-size:clamp(20px,2vw,28px);letter-spacing:-.025em;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px;transition:text-underline-offset 160ms ease}
+.about-socials a:hover{text-underline-offset:11px}
+.about-socials a span{font-size:16px}
+.about-availability{font-size:14px;line-height:1.6;margin:26px 0 0;max-width:50ch}
+.about-editorial .about-shell :focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+@media(max-width:767px){.about-identity-grid,.about-split,.about-work{grid-template-columns:1fr;gap:24px}.about-identity{padding-top:40px;padding-bottom:44px}.about-identity>.eyebrow{margin-bottom:24px}.about-identity-note{padding-top:8px}.about-identity-note .about-discipline{font-size:23px;margin-bottom:18px}.about-work{padding-block:28px 36px}.about-work-story{padding-top:0}.about-work h3{font-size:36px}.about-socials{gap:8px 26px}.about-elsewhere{padding-bottom:52px}}
+@media(prefers-reduced-motion:reduce){.about-editorial .about-socials a{transition:none}}
+html[data-motion-paused=true] .about-editorial .about-socials a{transition:none}
+
+/* Shared editorial axes: four label columns, eight reading columns. */
+@media(min-width:768px){.about-split,.about-work{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:20px}.about-split>h2,.about-work-title{grid-column:1/5}.about-split>:nth-child(2),.about-work-story{grid-column:5/-1;max-width:68ch}.about-work-story{padding-top:0}.about-work h3{font-size:clamp(28px,3vw,43px)}.about-work-role{margin-bottom:12px}}
+.about-split{padding-block:clamp(28px,3.5vw,48px)}.about-selected{padding-top:clamp(28px,3.5vw,48px)}.about-selected>h2{margin-bottom:28px}.about-work{padding-block:28px 36px}.about-platform{margin-top:0}
+
+.about-work-artwork{margin-top:20px}
+.about-work-artwork-images{display:grid;gap:12px;grid-template-columns:1fr}
+.about-work-artwork[data-work-artwork=adana] .about-work-artwork-images{grid-template-columns:1fr 1fr;align-items:start}
+.about-work-artwork figure{margin:0;min-width:0}
+.about-work-artwork img{width:100%;height:auto;max-height:50svh;object-fit:contain;object-position:left center}
+.about-work-artwork figcaption,.about-work-artwork>a{font-size:12px;line-height:1.45}
+.about-work-artwork figcaption{margin-top:6px;color:var(--muted)}
+.about-work-artwork>a{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:underline;text-underline-offset:4px}

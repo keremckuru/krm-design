@@ -2,25 +2,40 @@
 import { approvedTermsText, termsMarker, inquiryServiceLabel } from '@/lib/studio-content';
 import PaletteEditor from './creative/palette-editor';
 import ProjectContentEditor from './project-content-editor';
+import {useDraftRecovery} from './use-draft-recovery';
+import {restoreRecovery} from '../lib/draft-recovery';
+import TranslationCoverage from './translation-coverage';
+import {designYear,validDesignDate} from '../lib/design-date';
+import ProjectDescription from './project-description';
+import AdminAnalytics from './admin-analytics';
+import HomepageHeroSettings from './homepage-hero-settings';
+import {ArchiveStatistics,ProjectStorageInfo,useArchiveStatistics} from './archive-statistics';
 import {instagramPostUrl,projectImageSources} from '../../backend/src/project-content';
 import {validHex} from '@/lib/creative';
 import './creative/creative.css';
 import { uploadArtwork, downloadOriginal } from '../lib/transfers.js';
-import { optimizeArtwork, artworkSize } from '../lib/optimize-artwork.js';
+import { optimizeArtwork } from '../lib/optimize-artwork.js';
 import Image from 'next/image';
 import { mediaThumbnailUrl } from '@/lib/media';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {sortLabels} from '@/lib/portfolio-discovery';
+import { archiveProjects } from '../lib/admin-archive';
 import { PreferenceControls, T, usePreferences } from './preferences';
 async function readResponse(r) { const data = await r.json(); if (!r.ok) throw new Error(data.error || 'Request failed.'); return data; }
 const fingerprint = value => JSON.stringify(Object.fromEntries(Object.entries(value).filter(([key]) => !['order', 'updated', 'revision'].includes(key))));
 const blank = { slug: '', title: '', team: '', country: 'Türkiye', kind: 'Club', brand: '', year: '2026', description: '', images: [], status: 'Concept', published: false, featured: false };
-export function AdminPanel() {
-    const { t } = usePreferences();
+export function AdminPanel({identity}) {
+    const statistics=useArchiveStatistics();
+    const saveLock = useRef(false), uploadLock = useRef(false), uploadedFiles = useRef(new Map()), revealSlug = useRef('');
+    const sidebarRef = useRef(null), sidebarScroll = useRef(0);
+    const [sort, setSort] = useState('Portfolio order'), [collapsed, setCollapsed] = useState(false), [saving, setSaving] = useState(false), [saveState, setSaveState] = useState('');
+    const [uploadState, setUploadState] = useState(null), [failedUploads, setFailedUploads] = useState(null);
+    const { t,locale } = usePreferences();
     const imageDrag = useRef(null);
     const [saved, setSaved] = useState(fingerprint({ ...blank })), [trash, setTrash] = useState([]), [orderRevision, setOrderRevision] = useState(1), [settingsReady, setSettingsReady] = useState(false), [savedSettings, setSavedSettings] = useState('');
-    function choose(item) { if (fingerprint(p) !== saved && !window.confirm(t('Discard unsaved changes?'))) return; setP({ ...item }); setOriginal(item.slug || ''); setSaved(fingerprint(item)); }
+    function choose(item) { if (busy || saveLock.current || uploadLock.current || (fingerprint(p) !== saved && !window.confirm(t('Leave these changes in this browser for recovery?')))) return; recovery.persist(); setP({ ...item }); setOriginal(item.slug || ''); setSaved(fingerprint(item)); setSaveState(''); uploadedFiles.current.clear(); setFailedUploads(null); setUploadState(null); return true; }
     async function loadTrash() { try { setTrash(await readResponse(await fetch('/api/projects?trash=1'))); } catch (error) { setMsg(error.message); } }
     const projectDrag = useRef(null);
     const [original, setOriginal] = useState('');
@@ -34,7 +49,7 @@ export function AdminPanel() {
             const r = await fetch('/api/projects');
             if (!r.ok)
                 throw new Error();
-            setOrderRevision(Number(r.headers.get('X-Order-Revision'))); setList(await r.json());
+            setOrderRevision(Number(r.headers.get('X-Order-Revision'))); const items=await r.json();setList(items);return items;
         }
         catch {
             setMsg('Could not load projects. Please refresh.');
@@ -42,7 +57,27 @@ export function AdminPanel() {
     }
     useEffect(() => { load(); loadTrash(); fetch('/api/inquiries').then(readResponse).then(setInbox).catch(error => setMsg(error.message)); fetch('/api/settings').then(readResponse).then(s => { setSettings(s); setSavedSettings(JSON.stringify(s)); setSettingsReady(true); }).catch(() => setMsg('Could not load settings. Please refresh before editing.')); }, []);
     const dirty = fingerprint(p) !== saved || (settingsReady && JSON.stringify(settings) !== savedSettings);
-    useEffect(() => { if (!dirty) return; const leave = event => { event.preventDefault(); event.returnValue = ''; }; const click = event => { const link = event.target.closest('a[href]'); if (link && link.target !== '_blank' && !window.confirm(t('Discard unsaved changes?'))) { event.preventDefault(); event.stopPropagation(); } }; window.addEventListener('beforeunload', leave); document.addEventListener('click', click, true); return () => { window.removeEventListener('beforeunload', leave); document.removeEventListener('click', click, true); }; }, [dirty, t]);
+    const projectDirty = fingerprint(p) !== saved;
+    const recovery = useDraftRecovery(identity, original, p, projectDirty);
+    const [dateFilter,setDateFilter]=useState(''),[bulkYear,setBulkYear]=useState('');
+    const visibleProjects = useMemo(()=>archiveProjects(list,searchQ,filterCategory,filterStatus,sort).filter(item=>!dateFilter||(designYear(item.designDate)||'unknown')===dateFilter),[list,searchQ,filterCategory,filterStatus,sort,dateFilter]);
+    useEffect(()=>{
+        if(sidebarRef.current)sidebarRef.current.scrollTop=sidebarScroll.current;
+        if(revealSlug.current && sidebarRef.current){
+            const row=Array.from(sidebarRef.current.querySelectorAll('[data-project]')).find(el=>el.dataset.project===revealSlug.current);
+            if(row){row.scrollIntoView({block:'nearest'}); revealSlug.current='';}
+        }
+    },[list,collapsed,tab,searchQ,filterCategory,filterStatus,sort]);
+    function reveal(slug){revealSlug.current=slug;setSearchQ('');setFilterCategory('All');setFilterStatus('All');setDateFilter('');setCollapsed(false);}
+    async function duplicate(){
+        if(busy||saveLock.current||!original)return;
+        if(projectDirty&&!window.confirm(t('Leave these changes in this browser for recovery?')))return;
+        recovery.persist();
+        saveLock.current=true;setBusy(true);
+        try{const result=await readResponse(await fetch('/api/projects/duplicate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:original,revision:p.revision})}));setP(result);setOriginal(result.slug);setSaved(fingerprint(result));setSaveState('');uploadedFiles.current.clear();setFailedUploads(null);setUploadState(null);reveal(result.slug);await load();setMsg('Duplicated as an unpublished draft. Images are safely shared.');}
+        catch(error){setMsg(error.message);}finally{saveLock.current=false;setBusy(false);}
+    }
+    useEffect(() => { if (!dirty && !busy) return; const leave = event => { event.preventDefault(); event.returnValue = ''; }; const click = event => { const link = event.target.closest('a[href]'); if (link && link.target !== '_blank' && !window.confirm(t('Discard unsaved changes?'))) { event.preventDefault(); event.stopPropagation(); } }; window.addEventListener('beforeunload', leave); document.addEventListener('click', click, true); return () => { window.removeEventListener('beforeunload', leave); document.removeEventListener('click', click, true); }; }, [dirty, busy, t]);
     async function reorder(from, to) {
         if (busy || from === to)
             return; const ordered = [...list]; ordered.splice(to, 0, ordered.splice(from, 1)[0]); setBusy(true); try {
@@ -79,20 +114,25 @@ export function AdminPanel() {
         }
     }
     async function save() {
+        if(busy||saveLock.current||uploadLock.current)return;
+        if(p.designDate && !validDesignDate(p.designDate)){setMsg('Enter a real date using YYYY, YYYY-MM or YYYY-MM-DD.');return;}
         if(p.instagramUrl&&!instagramPostUrl(p.instagramUrl)){setMsg(t('Use an HTTPS Instagram post, reel or share URL.'));return;}
         if((p.contentBlocks||[]).some(block=>!block.images.length)){setMsg(t('Choose at least one image.'));return;}
         if(['primary','secondary'].some(key=>p.palette?.[key]&&!validHex(p.palette[key]))){setMsg(t('Use #RRGGBB.'));return;}
-        setBusy(true); try {
+        saveLock.current=true;setSaving(true);setSaveState('');setBusy(true); try {
             const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p,imageDimensions:p.imageDimensions?Object.fromEntries(Object.entries(p.imageDimensions).filter(([src])=>projectImageSources(p).includes(src))):undefined, originalSlug: original }) });
-            const result = await readResponse(r); setP(result); setSaved(fingerprint(result));
+            const result = await readResponse(r); recovery.discard(); setP(result); setSaved(fingerprint(result));
+            setSaveState('Saved'); if(!original)reveal(result.slug);
             setOriginal(p.slug);
             setMsg(p.published ? 'Project published.' : 'Draft saved.');
             await load();
         }
         catch (error) {
+            setSaveState('Save failed — '+error.message);
             setMsg(t('Save failed or unconfirmed.') + ' ' + t(error.message) + ' ' + t('Your edits remain in this form. Check the project before retrying an interrupted request.'));
         }
         finally {
+            saveLock.current=false;setSaving(false);
             setBusy(false);
         }
     }
@@ -106,9 +146,7 @@ export function AdminPanel() {
             }
             if (e.key === 'Escape') {
                 if (tab === 'Projects' && !busy && original) {
-                    if (dirty && !window.confirm(t('Discard unsaved changes?'))) return;
                     choose({ ...blank, images: [], order: list.length, homepage: true });
-                    setOriginal('');
                 }
             }
         };
@@ -116,7 +154,27 @@ export function AdminPanel() {
         return () => window.removeEventListener('keydown', handleKeys);
     }, [save, busy, tab, original, dirty, t]);
 
-    async function bulkAction(type) {
+    async function assignYear() {
+        if (busy || saveLock.current || uploadLock.current || projectDirty) { setMsg('Save or set aside the current edits before assigning dates.'); return; }
+        const items = list.filter(item=>selected.has(item.slug));
+        if (!/^[1-9]\d{3}$/.test(bulkYear) || !items.length || items.length>100) { setMsg('Enter a four-digit year and select 1–100 projects.'); return; }
+        const precise = items.filter(item=>item.designDate?.length>4).length;
+        if (!window.confirm(
+          `Assign ${bulkYear} to ${items.length} selected projects?${precise ? ` This replaces ${precise} month or exact dates.` : ''}`
+        )) return;
+        saveLock.current=true;setBusy(true);
+        try {
+            const result = await readResponse(await fetch('/api/projects/design-year',{method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({year:bulkYear,overwritePrecise:precise>0,projects:items.map(({slug,revision})=>({slug,revision}))})}));
+            setSelected(new Set());
+            const updated = await load();
+            const current = updated?.find(item=>item.slug===original);
+            if (current && items.some(item=>item.slug===original)) { setP(current);setSaved(fingerprint(current)); }
+            setMsg(result.updated+' design dates updated.');
+        } catch (error) { setMsg(error.message); }
+        finally { saveLock.current=false;setBusy(false); }
+    }
+    async function bulkAction(type) { if(projectDirty){setMsg('Save or discard the current project edits before bulk actions.');return;}
         if (!window.confirm(t({publish:'Confirm publishing {count} projects?',draft:'Confirm moving {count} projects to drafts?',delete:'Confirm deleting {count} projects?'}[type],{count:selected.size}))) return;
         setBusy(true);
         try {
@@ -125,16 +183,20 @@ export function AdminPanel() {
                 const item = list.find(l => l.slug === slug);
                 if (!item) return;
                 if (type === 'delete') {
-                    return fetch('/api/projects', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, revision: item.revision }) });
+                    return readResponse(await fetch('/api/projects', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, revision: item.revision }) }));
                 } else if (type === 'publish' || type === 'draft') {
                     // Since catalog is monolithic again, item is the full object
-                    return fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...item, published: type === 'publish', originalSlug: slug }) });
+                    return readResponse(await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...item, published: type === 'publish', originalSlug: slug }) }));
                 }
             }));
             const opMap = {publish:'Published {count} projects.',draft:'Moved {count} projects to drafts.',delete:'Deleted {count} projects.'};
             setMsg(t(opMap[type],{count:selected.size}));
             setSelected(new Set());
-            await load();
+            const refreshed=await load();
+            if(refreshed&&selected.has(original)){
+                const current=refreshed.find(item=>item.slug===original)||{...blank,images:[]};
+                setP(current);setOriginal(current.slug);setSaved(fingerprint(current));
+            }
             if (type === 'delete') await loadTrash();
         } catch (e) {
             setMsg(e.message);
@@ -144,38 +206,41 @@ export function AdminPanel() {
     }
     const publishedProject = list.find(item => item.slug === original && item.published);
     async function upload(files, blockIndex=null) {
-        if (!files) return;
-        let sourceBytes = 0, optimizedBytes = 0;
-        setBusy(true);
-        setMsg('Optimizing and uploading…');
+        if(!files?.length||busy||uploadLock.current)return;
+        const queue=Array.from(files), seen=new Set();let completed=0,index=0;
+        uploadLock.current=true;setBusy(true);setFailedUploads(null);
+        setUploadState({total:queue.length,completed:0,percent:0,name:''});
         try {
-            if (blockIndex===null&&p.images.length + files.length > 30) throw new Error('A project can contain up to 30 images.');
-            if(blockIndex!==null&&(!p.contentBlocks?.[blockIndex]||p.contentBlocks[blockIndex].images.length+files.length>12))throw new Error('A content block can contain up to 12 images.');
-            for (const [index, file] of Array.from(files).entries()) {
-                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose JPG, PNG or WebP images.');
-
-                if (file.size > 12 * 1024 * 1024) throw new Error('Choose JPG, PNG or WebP images under 12 MB.');
-
-                setMsg(`${index + 1}/${files.length}: ${file.name} — ${t('Optimizing…')}`);
-                const optimized = await optimizeArtwork(file);
-                sourceBytes += file.size; optimizedBytes += optimized.size;
-                const sizes = `${artworkSize(file.size)} → ${artworkSize(optimized.size)}`;
-                const result = await uploadArtwork(optimized, percent => setMsg(
-                    `${index + 1}/${files.length}: ${sizes} — ${percent}%${percent === 100 ? ' · ' + t('Processing…') : ''}`
-                ));
-                setP(value => ({ ...value,imageDimensions:{...value.imageDimensions,...(result.width&&result.height?{[result.url]:{width:result.width,height:result.height}}:{})}, ...(blockIndex===null?{images:[...value.images,result.url]}:{contentBlocks:value.contentBlocks.map((block,i)=>i===blockIndex?{...block,images:[...block.images,{src:result.url,alt:value.title}]}:block)}) }));
+            const current=blockIndex===null?p.images:p.contentBlocks?.[blockIndex]?.images;
+            if(!current||current.length+queue.length>(blockIndex===null?30:12))throw new Error('Too many images for this gallery or content block.');
+            for(;index<queue.length;index++){
+                const file=queue[index];
+                if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw new Error('Choose JPG, PNG or WebP images under 12 MB.');
+                // Content digest catches repeated files even if renamed. Cache only confirmed uploads.
+                const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+                const target=blockIndex===null?'gallery':'block:'+blockIndex;
+                const identity=target+':'+digest;
+                if(seen.has(identity)){completed++;setUploadState({total:queue.length,completed,percent:100,name:file.name+' — duplicate skipped'});continue;} seen.add(identity);
+                setUploadState({total:queue.length,completed,percent:0,name:file.name+' — optimizing'});
+                let result=uploadedFiles.current.get(digest);
+                if(!result){
+                    const optimized=await optimizeArtwork(file);
+                    result=await uploadArtwork(optimized,percent=>setUploadState({total:queue.length,completed,percent,name:file.name}));
+                    uploadedFiles.current.set(digest,result);
+                }
+                setP(value=>({...value,imageDimensions:{...value.imageDimensions,...(result.width&&result.height?{[result.url]:{width:result.width,height:result.height}}:{})},...(blockIndex===null?{images:value.images.includes(result.url)?value.images:[...value.images,result.url]}:{contentBlocks:value.contentBlocks.map((block,i)=>i===blockIndex?{...block,images:block.images.some(img=>img.src===result.url)?block.images:[...block.images,{src:result.url,alt:value.title}]}:block)})}));
+                completed++;setUploadState({total:queue.length,completed,percent:100,name:file.name});
             }
-            setMsg(`${artworkSize(sourceBytes)} ? ${artworkSize(optimizedBytes)} → ${t('Images ready. Save the project to keep this order.')}`);
-        } catch (error) {
-            setMsg(t(error.message) + ' ' + t('Successfully uploaded images remain in this draft. Save to keep them.'));
-        } finally {
-            setBusy(false);
-        }
+            setMsg('Images ready. Save the project to keep this order.');
+        }catch(error){setFailedUploads({files:queue.slice(index),blockIndex});setMsg(error.message+' Confirmed uploads remain in this draft. Retry only failed / remaining files. An interrupted transfer may leave an unattached upload.');}
+        finally{uploadLock.current=false;setBusy(false);}
     }
-    return <main className="admin"><header><a href="/"><Image src="/krmIconDarkMode.png" alt="KRM Design" width={110} height={40} className="logo-dark"  /><Image src="/krmIconLightMode.png" alt="KRM Design" width={110} height={40} className="logo-light"  /></a><span><T>{"Studio management"}</T></span><PreferenceControls /><button disabled={busy} onClick={async () => { if (dirty && !window.confirm(t('Discard unsaved changes?'))) return; try { await readResponse(await fetch('/api/auth/logout', { method: 'POST' })); location.assign('/admin/login'); } catch (error) { setMsg(error.message); } }}><T>Sign out</T></button></header><div className="admin-tabs">{['Projects', 'Inquiries', 'Settings'].map(t => <button disabled={busy} aria-pressed={t === tab} key={t} onClick={() => setTab(t)}><T>{t}</T></button>)}</div><p role="status"><T>{msg}</T>{dirty && <span className="unsaved-indicator"> · <T>Unsaved changes</T></span>}</p>{tab === 'Projects' && <div className="admin-layout"><aside><button className="solid-button" disabled={busy} onClick={() => choose({ ...blank, images: [], order: list.length, homepage: true })}><T>{"+ New project"}</T></button><p className="admin-hint"><T>{"Drag to reorder projects or use the arrows. Unfiltered state required to reorder."}</T></p>
+    return <main className="admin"><header><a href="/"><Image src="/krmIconDarkMode.png" alt="KRM Design" width={110} height={40} className="logo-dark"  /><Image src="/krmIconLightMode.png" alt="KRM Design" width={110} height={40} className="logo-light"  /></a><span><T>{"Studio management"}</T></span><PreferenceControls /><button disabled={busy} onClick={async () => { if (dirty && !window.confirm(t('Discard unsaved changes?'))) return; try { await readResponse(await fetch('/api/auth/logout', { method: 'POST' })); recovery.clear(); location.assign('/admin/login'); } catch (error) { setMsg(error.message); } }}><T>Sign out</T></button></header><div className="admin-tabs">{['Projects', 'Inquiries', 'Settings', 'Statistics', 'Analytics', 'Translations'].map(t => <button disabled={busy} aria-pressed={t === tab} key={t} onClick={() => {if(dirty&&t!==tab&&!window.confirm("There are unsaved changes. Switch tabs and keep these drafts?"))return;setTab(t);}}><T>{t}</T></button>)}</div><p role="status"><T>{msg}</T>{dirty && <span className="unsaved-indicator"> · <T>Unsaved changes</T></span>}</p>{tab === 'Translations' && <TranslationCoverage projects={list} onChoose={item=>{if(choose(item))setTab('Projects');}}/>}{tab === 'Analytics' && <AdminAnalytics/>}{tab === 'Statistics' && <ArchiveStatistics state={statistics} onChoose={slug=>{const item=list.find(p=>p.slug===slug);if(!item){setMsg('Project list changed. Reload the admin before opening this project.');return;}if(choose(item))setTab('Projects');}}/>}{tab === 'Projects' && <><div className="editor-action-bar" role="region" aria-label="Project actions"><button aria-expanded={!collapsed} aria-controls="project-sidebar" onClick={()=>setCollapsed(v=>!v)}>{collapsed?'Show archive':'Hide archive'}</button><div className="editor-action-title"><strong>{p.title||t('New project')}</strong><small role="status">{saving?'Saving…':projectDirty?'Unsaved changes':saveState||'No unsaved changes'} · {p.updated?<><span>Last modified </span><time dateTime={p.updated}>{new Date(p.updated).toLocaleString()}</time></>:'Not saved yet'}</small></div><button className="solid-button" disabled={busy} onClick={save}>{saving?'Saving…':'Save project'}</button>{publishedProject&&<><a href={'/projects/'+original} target="_blank" rel="noopener noreferrer">View Live Project ↗</a><button onClick={async()=>{try{await navigator.clipboard.writeText(new URL('/projects/'+original,location.origin).href);setMsg('Project URL copied.');}catch{setMsg('Could not copy URL. Use View Live Project to copy it manually.');}}}>Copy Project URL</button></>}{msg&&<p className="action-feedback" role="status">{msg}</p>}</div>{(recovery.candidate || recovery.status)&&<aside className="draft-recovery" aria-label="Draft recovery">
+      {recovery.candidate?<><p>A local editing draft is available for this project. {recovery.candidate.revision!==(p.revision??null)&&'The server revision is newer or different. Review recovered text manually; Save will not overwrite the newer version.'}</p><button disabled={busy} onClick={()=>{if(projectDirty&&!window.confirm('Replace the changes currently in the editor?'))return;setP(restoreRecovery(p,recovery.candidate));recovery.dismiss();}}>Restore local changes</button> <button disabled={busy} onClick={recovery.discard}>Discard local draft</button></>:<small role="status">{recovery.status}</small>}
+    </aside>}<div className={'admin-layout'+(collapsed?' sidebar-collapsed':'')}><aside id="project-sidebar" hidden={collapsed} ref={sidebarRef} onScroll={e=>sidebarScroll.current=e.currentTarget.scrollTop}><button className="solid-button" disabled={busy} onClick={() => choose({ ...blank, images: [], order: list.length, homepage: true })}><T>{"+ New project"}</T></button><p className="admin-hint"><T>{"Drag to reorder projects or use the arrows. Portfolio order and unfiltered state required to reorder."}</T></p>
 
         <div className="filter-bar" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '0 0 12px' }}>
-            <input className="admin-search-input" style={{ margin: 0 }} placeholder={t('Search projects...')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+            <input className="admin-search-input" style={{ margin: 0 }} aria-label="Search by project, team, country or brand" placeholder="Search project, team, country, brand" value={searchQ} onChange={e => setSearchQ(e.target.value)} />
             <div style={{ display: 'flex', gap: '8px' }}>
                 <Select value={filterCategory} onValueChange={setFilterCategory}>
                     <SelectTrigger>
@@ -200,31 +265,32 @@ export function AdminPanel() {
             </div>
         </div>
 
-        {list.map((item, index) => {
+        {selected.size>0&&<div className="design-year-assignment"><label>Design year<input inputMode="numeric" maxLength={4} placeholder="YYYY" value={bulkYear} onChange={e=>setBulkYear(e.target.value)}/></label><button disabled={busy} onClick={assignYear}>Assign year · {selected.size}</button></div>}<label className="archive-sort">Design year<select value={dateFilter} onChange={event=>setDateFilter(event.target.value)}><option value="">All design dates</option><option value="unknown">Undated</option>{[...new Set(list.map(item=>designYear(item.designDate)).filter(Boolean))].sort().reverse().map(year=><option key={year}>{year}</option>)}</select></label>
+        <label className="archive-sort">Sort archive<select value={sort} onChange={e=>setSort(e.target.value)}>{['Portfolio order','Newest','Oldest','A–Z','Z–A'].map(v=><option key={v}>{v}</option>)}</select></label><p className="admin-hint" role="status">{visibleProjects.length} results / {list.length} projects</p>{(sort==='Newest'||sort==='Oldest')&&<p className="admin-hint">Projects without a recorded creation date appear last.</p>}{visibleProjects.map(item => { const index=list.indexOf(item);
             let hidden = false;
-            if (searchQ && !item.title.toLowerCase().includes(searchQ.toLowerCase())) hidden = true;
+
             if (filterCategory !== 'All' && item.kind !== filterCategory) hidden = true;
             if (filterStatus === 'Published' && !item.published) hidden = true;
             if (filterStatus === 'Draft' && item.published) hidden = true;
             if (hidden) return null;
 
-            const canDrag = !searchQ && filterCategory === 'All' && filterStatus === 'All' && !busy;
+            const canDrag = sort === 'Portfolio order' && !searchQ && filterCategory === 'All' && filterStatus === 'All' && !dateFilter && !busy;
 
-            return <div className="admin-project-row" key={item.slug} draggable={canDrag} onDragStart={() => projectDrag.current = index} onDragOver={e => e.preventDefault()} onDrop={e => {
+            return <div className="admin-project-row" data-project={item.slug} key={item.slug} draggable={canDrag} onDragStart={() => projectDrag.current = index} onDragEnd={()=>projectDrag.current=null} onDragOver={e => e.preventDefault()} onDrop={e => {
                 e.preventDefault(); if (projectDrag.current !== null && canDrag)
                     reorder(projectDrag.current, index); projectDrag.current = null;
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', marginRight: '6px' }}>
-                    <input type="checkbox" className="modern-toggle" style={{ width: '16px', height: '16px' }} checked={selected.has(item.slug)} onChange={e => {
+                    <input type="checkbox" aria-label={"Select "+item.title} className="modern-toggle" style={{ width: '16px', height: '16px' }} checked={selected.has(item.slug)} onChange={e => {
                         const s = new Set(selected);
                         if (e.target.checked) s.add(item.slug); else s.delete(item.slug);
                         setSelected(s);
                     }} />
                 </div>
                 <button disabled={busy} className="admin-project" aria-current={original === item.slug ? 'true' : undefined} onClick={() => choose(item)}>
-                    <span aria-hidden="true">⠿ </span>{item.title}
+                    {item.images[0]&&<Image className="archive-thumbnail" src={mediaThumbnailUrl(item.images[0])} alt="" width={40} height={48} sizes="40px" unoptimized={item.images[0].startsWith('/api/media/')} loading="lazy"/>}<span>{item.title}</span>
                     <small><T>{item.published ? 'Published' : 'Draft'}</T> {item.homepage !== false ? '· ⌂' : ''} {item.featured ? '· ★' : ''}</small>
-                </button>
+                {recovery.keys.includes(item.slug)&&<small>Local draft</small>}</button>
                 <div className="order-buttons" style={{ opacity: canDrag ? 1 : 0.3, pointerEvents: canDrag ? 'auto' : 'none' }}>
                     <button disabled={!canDrag || index === 0} aria-label={t('Move to top')} onClick={() => reorder(index, 0)}>⇈</button>
                     <button disabled={!canDrag || index === 0} aria-label={t('Move project earlier')} onClick={() => reorder(index, index - 1)}>↑</button>
@@ -242,7 +308,7 @@ export function AdminPanel() {
             </div>
         )}
 
-        <details className="trash-panel"><summary><T>Trash</T> ({trash.length})</summary>{trash.map(item => <div className="admin-project-row" key={item.slug}><span>{item.title}</span><button disabled={busy} onClick={async () => { setBusy(true); try { await readResponse(await fetch('/api/projects/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: item.slug, revision: item.revision }) })); await load(); await loadTrash(); setMsg('Restored as draft.'); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>Restore</T></button></div>)}</details></aside><section><h1>{p.title || t('New project')}</h1><datalist id="country-suggestions">{[...new Set(list.map(i => i.country).filter(Boolean))].map(c => <option key={c} value={c} />)}</datalist><datalist id="brand-suggestions">{[...new Set(list.map(i => i.brand).filter(Boolean))].map(b => <option key={b} value={b} />)}</datalist><fieldset className="inquiry-form" disabled={busy}>{['title', 'slug', 'team', 'country', 'brand', 'year'].map(key => <label key={key}><T>{key}</T><input disabled={busy || (key === 'slug' && !!original)} value={p[key]} onChange={e => setP({ ...p, [key]: e.target.value })} list={key === 'country' ? 'country-suggestions' : key === 'brand' ? 'brand-suggestions' : undefined} /></label>)}
+        <details className="trash-panel"><summary><T>Trash</T> ({trash.length})</summary>{trash.map(item => <div className="admin-project-row" key={item.slug}><span>{item.title}</span><button disabled={busy} onClick={async () => { setBusy(true); try { await readResponse(await fetch('/api/projects/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: item.slug, revision: item.revision }) })); await load(); await loadTrash(); setMsg('Restored as draft.'); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>Restore</T></button></div>)}</details></aside><section><h1>{p.title || t('New project')}</h1><datalist id="country-suggestions">{sortLabels([...new Set(list.map(i => i.country).filter(Boolean))],locale,t).map(c => <option key={c} value={c} />)}</datalist><datalist id="brand-suggestions">{sortLabels([...new Set(list.map(i => i.brand).filter(Boolean))],locale,t).map(b => <option key={b} value={b} />)}</datalist><fieldset className="inquiry-form" disabled={busy}><legend className="wide">Project details</legend>{['title', 'slug', 'team', 'country', 'brand', 'year'].map(key => <label key={key}><T>{key}</T><input disabled={busy || (key === 'slug' && !!original)} value={p[key]} onChange={e => setP({ ...p, [key]: e.target.value })} list={key === 'country' ? 'country-suggestions' : key === 'brand' ? 'brand-suggestions' : undefined} /></label>)}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--admin-muted)' }}><T>{"Type"}</T></span>
@@ -271,9 +337,12 @@ export function AdminPanel() {
                 </Select>
             </div>
 
+            <label className="wide">Original design date<input value={p.designDate??''} placeholder="YYYY, YYYY-MM or YYYY-MM-DD" maxLength={10} onChange={e=>setP({...p,designDate:e.target.value||null})}/><small>Blank means unknown. This is not the season or archive creation date.</small></label>
             <label className="wide"><T>{"Description"}</T><textarea rows={5} value={p.description} onChange={e => setP({ ...p, description: e.target.value })} /></label>
-            <PaletteEditor project={p} disabled={busy} onChange={palette=>setP(value=>({...value,palette}))}/>
-            <ProjectContentEditor onUpload={(index,files)=>upload(files,index)} project={p} disabled={busy} onChange={change=>setP(value=>({...value,...change}))}/>
+            <div className="wide editorial-options">{[['lead','Emphasize opening paragraph'],['closing','Emphasize closing paragraph']].map(([key,label])=><label key={key}><input type="checkbox" checked={Boolean(p.descriptionEmphasis?.[key])} onChange={event=>setP({...p,descriptionEmphasis:{lead:false,closing:false,...p.descriptionEmphasis,[key]:event.target.checked}})}/> {label}</label>)}
+            {(p.descriptionEmphasis?.lead||p.descriptionEmphasis?.closing)&&<details><summary>Preview typography</summary><ProjectDescription text={p.description} {...p.descriptionEmphasis}/></details>}</div>
+            <details className="editor-section wide"><summary>Project colors</summary><PaletteEditor project={p} disabled={busy} onChange={palette=>setP(value=>({...value,palette}))}/></details>
+            <details className="editor-section wide"><summary>Additional content & inspiration</summary><ProjectContentEditor onUpload={(index,files)=>upload(files,index)} project={p} disabled={busy} onChange={change=>setP(value=>({...value,...change}))}/></details>
 
             <div className="visibility-card wide">
                 <h3><T>{"Visibility & Homepage Strategy"}</T></h3>
@@ -294,19 +363,19 @@ export function AdminPanel() {
                     </label>
                     <label className="toggle-label hero-candidate-label">
                         <div className="toggle-text">
-                            <strong><T>{"Set as Hero candidate"}</T></strong>
-                            <span><T>{"Pin this as the massive cover on the homepage. (The first one sorted takes priority)"}</T></span>
+                            <strong><T>{"Legacy featured flag"}</T></strong>
+                            <span><T>{"Preserved metadata. Homepage Hero is selected independently in Settings."}</T></span>
                         </div>
                         <input type="checkbox" className="modern-toggle" checked={p.featured} onChange={e => setP({ ...p, featured: e.target.checked })} />
                     </label>
                 </div>
             </div>
 
-            <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => upload(e.target.files)} /><small><T>{"Automatically optimized to WebP. The first image is your cover."}</T></small></label></fieldset><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragOver={e => e.preventDefault()} onDrop={e => {
+            <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => {upload(e.target.files);e.target.value='';}} /><small><T>{"Automatically optimized to WebP. The first image is your cover."}</T></small></label></fieldset>{uploadState&&<div className="upload-progress" role="status"><p>{uploadState.completed} completed · {uploadState.total-uploadState.completed} remaining / failed</p><progress max="100" value={uploadState.percent}/><span>{uploadState.name} · {uploadState.percent}%</span></div>}{failedUploads&&<button disabled={busy} onClick={()=>upload(failedUploads.files,failedUploads.blockIndex)}>Retry {failedUploads.files.length} failed / remaining uploads</button>}<label className="design-count-field">Distinct jersey/apparel designs<input type="number" min="0" max="10000" step="1" value={p.designCount??''} disabled={busy} onChange={event=>setP({...p,designCount:event.target.value===''?null:event.target.valueAsNumber})}/><small>Blank = unknown. Use zero if this project adds no distinct designs. Assign a design shared by multiple projects to one project only.</small></label><ProjectStorageInfo slug={original} dirty={projectDirty} state={statistics}/><details open className="editor-section"><summary>Gallery · {p.images.length} images</summary><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragEnd={()=>imageDrag.current=null} onDragOver={e => e.preventDefault()} onDrop={e => {
                 e.preventDefault(); if (imageDrag.current !== null)
                     moveImage(imageDrag.current, i); imageDrag.current = null;
-            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div><div className="project-actions"><button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</div></section></div>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1>
-    <p className="admin-hint"><T>Services are always displayed. Legacy working terms stay stored but are not published until explicitly reviewed for the current policy.</T></p>
+            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div></details><div className="project-actions">{original&&<button disabled={busy} onClick={duplicate}>Duplicate project</button>}<button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</div></section></div></>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{tab === 'Settings' && <section className="settings-form"><h1><T>{"Studio settings"}</T></h1>
+    <HomepageHeroSettings settings={settings} onChange={setSettings} ready={settingsReady} disabled={busy} projects={list} savedSettings={savedSettings}/><p className="admin-hint"><T>Services are always displayed. Legacy working terms stay stored but are not published until explicitly reviewed for the current policy.</T></p>
     <p className="admin-hint"><T>To publish custom terms, start with KRM-INFO-V2 on its own line, then a blank line. Use a heading and body for each section, separated by blank lines.</T></p>
     {settings.terms && !settings.terms.startsWith(termsMarker+'\n\n') && <p role="status"><T>Legacy terms detected. The approved working terms are currently displayed.</T></p>}
     <button type="button" disabled={!settingsReady || busy} onClick={() => setSettings({...settings,terms:approvedTermsText})}><T>Use approved terms in this draft</T></button><label><T>{"Public contact email"}</T><input disabled={!settingsReady || busy} type="email" value={settings.email} onChange={e => setSettings({ ...settings, email: e.target.value })} /></label><label><T>{"Working together"}</T><textarea disabled={!settingsReady || busy} rows={15} placeholder={t("Section title, then body. Separate sections with a blank line.")} value={settings.terms} onChange={e => setSettings({ ...settings, terms: e.target.value })} /></label><p><T>{"Inquiries are saved in your inbox. Automatic email notifications require a sending service to be connected."}</T></p><button className="solid-button" disabled={!settingsReady || busy} onClick={async () => {

@@ -1,0 +1,6 @@
+.case-description .project-description-prose{max-width:70ch;min-width:0}
+.case-description .project-description-prose p{font-size:clamp(17px,1.4vw,20px);line-height:1.6;letter-spacing:0;white-space:break-spaces;overflow-wrap:anywhere;text-transform:none;margin:0}
+.case-description .project-description-prose .is-lead{font-size:clamp(22px,2vw,28px);line-height:1.5;letter-spacing:-.02em}
+.case-description .project-description-prose .is-closing{font-style:italic}
+.case-description small{display:block;max-width:70ch;margin-top:24px}
+@media(max-width:767px){.case-description{grid-template-columns:1fr;gap:18px}.case-description .project-description-prose p{font-size:17px}}

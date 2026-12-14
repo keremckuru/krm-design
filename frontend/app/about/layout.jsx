@@ -1,3 +1,4 @@
 import { pageMetadata } from '@/lib/page-metadata';
-export const generateMetadata = () => pageMetadata('/about','About','Studio / About');
+import {aboutMaster} from '@/lib/about-content';
+export const generateMetadata = () => pageMetadata('/about','About',aboutMaster.introduction);
 export default function AboutLayout({children}) { return children; }

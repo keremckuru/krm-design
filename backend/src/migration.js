@@ -10,7 +10,8 @@ import { digest } from './r2-storage.js';
 import {projectImageSources} from './project-content.js';
 
 export const tables = ['projects', 'media', 'project_media', 'revisions', 'settings', 'meta', 'users', 'sessions', 'inquiries', 'rate_limits'];
-const extraTables = ['transfers', 'storage_objects', 'storage_reservations'];
+const persistentOptionalTables = ['project_identifiers', 'analytics_days'];
+const extraTables = ['transfers', 'storage_objects', 'storage_reservations', ...persistentOptionalTables];
 const normalized = sql => sql.toLowerCase().replace(/if\s+not\s+exists/g, '').replace(/\s+/g, '');
 const hashRows = rows => digest(Buffer.from(JSON.stringify(rows.map(row => Object.fromEntries(Object.entries(row).sort())).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))))));
 const identifier = name => '"' + name.replaceAll('"', '""') + '"';
@@ -142,6 +143,7 @@ export function databasePlan(source) {
 
 export async function importDatabase(source, destination, { invalidateSessions = true, manifest } = {}) {
   const plan = databasePlan(source);
+  const copyTables = [...tables, ...persistentOptionalTables.filter(table => plan.rows[table])];
   if (manifest && JSON.stringify(plan.hashes) !== JSON.stringify(manifest.rowHashes)) throw new Error('Inventory does not match the source snapshot.');
   if ((await destination.prepare('PRAGMA foreign_keys').get()).foreign_keys !== 1) throw new Error('Enable foreign keys on the destination before importing.');
   // One atomic import. Reject any user schema, even if its tables appear empty.
@@ -150,7 +152,7 @@ export async function importDatabase(source, destination, { invalidateSessions =
     const statements = [];
     const enqueue = (sql, args = []) => statements.push({ sql, args });
     for (const entry of plan.schema.filter(e => e.type === 'table')) enqueue(entry.sql);
-    for (const table of tables) {
+    for (const table of copyTables) {
       if (table === 'sessions' && invalidateSessions) continue;
       for (const row of plan.rows[table]) {
         const columns = Object.keys(row);
@@ -166,18 +168,18 @@ export async function importDatabase(source, destination, { invalidateSessions =
       for (const object of [...manifest.objects, ...manifest.orphans]) enqueue('INSERT INTO storage_objects VALUES(?,?,?,?)', [object.key, object.size, object.sha256, object.variant || 'orphan']);
       enqueue("INSERT OR REPLACE INTO meta VALUES('storageInventoryVerified','1')");
     }
-    const result = await destination.batch([...statements, { sql: 'PRAGMA foreign_key_check' }, ...tables.map(t => ({ sql: `SELECT * FROM ${identifier(t)}` }))]);
+    const result = await destination.batch([...statements, { sql: 'PRAGMA foreign_key_check' }, ...copyTables.map(t => ({ sql: `SELECT * FROM ${identifier(t)}` }))]);
     if (result[statements.length].rows.length) throw new Error('Imported relationships failed verification.');
-    for (const table of tables) {
+    for (const table of copyTables) {
       const expected = table === 'sessions' && invalidateSessions ? [] : plan.rows[table];
-      const actual = result[statements.length + 1 + tables.indexOf(table)].rows;
+      const actual = result[statements.length + 1 + copyTables.indexOf(table)].rows;
       // New cloud metadata is an explicitly reported schema/budget addition.
       const compare = table === 'meta' ? actual.filter(row => !['cloudSchema', 'storageInventoryVerified'].includes(row.key)) : actual;
       const original = table === 'meta' ? expected.filter(row => !['cloudSchema', 'storageInventoryVerified'].includes(row.key)) : expected;
       if (hashRows(compare) !== hashRows(original)) throw new Error('Imported row parity failed.');
     }
   });
-  return { tablesVerified: tables.length, sessionsInvalidated: invalidateSessions, sourceDeleted: false };
+  return { tablesVerified: copyTables.length, sessionsInvalidated: invalidateSessions, sourceDeleted: false };
 }
 
 // No delete is used, including on interruption. Re-read and hash every claimed

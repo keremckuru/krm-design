@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import { initialProjects } from './catalog.js';
 import { backendBase, cloudEnvironment } from './backend.js';
+import {discoveryMetadata} from './portfolio-discovery.js';
 
 function getBackendBase() {
     return backendBase();
@@ -40,15 +41,25 @@ export async function siteSettings() {
     }
 }
 
-export async function isAdmin() {
+export async function homepageHero() {
     await connection();
-    try {
-        await get('auth/me', true);
-        return true;
-    } catch {
-        return false;
+    try { return await get('homepage-hero'); }
+    catch {
+        if (cloudEnvironment()) throw new Error('Portfolio service unavailable');
+        return {mode:'manual',project:initialProjects.find(p=>p.featured)||null};
     }
 }
+
+export async function adminAccount() {
+    await connection();
+    try {
+        return await get('auth/me', true);
+    } catch {
+        return null;
+    }
+}
+
+export async function isAdmin() { return Boolean(await adminAccount()); }
 
 export function sliceForClient(projects) {
     return projects.map(p => {
@@ -56,4 +67,9 @@ export function sliceForClient(projects) {
         const selected=images?.length?[images[0]]:[];
         return { ...rest, images:selected,...(imageDimensions?{imageDimensions:Object.fromEntries(selected.filter(src=>imageDimensions[src]).map(src=>[src,imageDimensions[src]]))}:{}) };
     });
+}
+
+export function sliceForDiscovery(projects) {
+    const compact=sliceForClient(projects);
+    return compact.map((p,index)=>({...p,discovery:discoveryMetadata(projects[index])}));
 }

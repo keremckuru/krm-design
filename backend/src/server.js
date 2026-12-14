@@ -1,3 +1,4 @@
+import {providerConfiguration} from './provider-usage.js';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { config } from './config.js';
@@ -17,7 +18,7 @@ const app = createApp({
   origin: config.origin,
   allowedOrigins: config.allowedOrigins,
   storage,
-  config,
+  config: {...config,analyticsEnabled:process.env.ANALYTICS_ENABLED==='true',providerUsage:providerConfiguration(process.env)},
 });
 
 const server = createServer(async (req, res) => {
@@ -70,6 +71,7 @@ server.listen(config.port, config.host, () =>
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () =>
     server.close(() => {
+      app.analytics.close();
       db.close();
       storage?.close();
       process.exit(0);

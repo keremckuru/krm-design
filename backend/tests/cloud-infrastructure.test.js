@@ -283,7 +283,8 @@ for (const mode of ['local', 'libsql-memory']) test(`${mode}: atomic database im
   await db.prepare('PRAGMA foreign_keys=ON').run();
   t.after(() => db.close());
   const result = await importDatabase(join(f.source, 'portfolio.sqlite'), db, { manifest });
-  assert.equal(result.tablesVerified, 10);
+  // Ten core tables plus the persistent archive identity and analytics tables.
+  assert.equal(result.tablesVerified, 12);
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM sessions').get()).n, 0);
   assert.equal((await db.prepare('SELECT id FROM revisions').get()).id, 72);
   assert.equal((await db.prepare('SELECT password FROM users').get()).password, 'synthetic-security-hash');

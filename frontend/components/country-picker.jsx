@@ -1,0 +1,10 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {usePreferences} from './preferences';
+export default function CountryPicker({countries,selected,choose,search}){
+ const {t}=usePreferences(),list=useRef(null),[expanded,setExpanded]=useState(false),[measure,setMeasure]=useState({height:144,fullHeight:144,overflow:false});
+ useEffect(()=>{const el=list.current;if(!el)return;const update=()=>{const buttons=[...el.children];const top=buttons[0]?.offsetTop||0;const rows=[...new Set(buttons.map(b=>b.offsetTop))].sort((a,b)=>a-b);const height=rows.length>3?Math.max(...buttons.filter(b=>b.offsetTop===rows[2]).map(b=>b.offsetTop+b.offsetHeight))-top:el.scrollHeight;setMeasure({height,fullHeight:el.scrollHeight,overflow:rows.length>3});};update();const observer=new ResizeObserver(update);observer.observe(el);return()=>observer.disconnect();},[countries,search,t]);
+ const showing=expanded||!!search||!measure.overflow;
+ useEffect(()=>{const el=list.current;if(!el)return;if(showing){el.scrollTop=0;return;}const button=el.querySelector('[aria-pressed=true]');const reveal=()=>{if(button)el.scrollTop=Math.max(0,button.offsetTop-el.firstElementChild.offsetTop-measure.height+button.offsetHeight);};reveal();const timer=setTimeout(reveal,220);return()=>clearTimeout(timer);},[selected,showing,measure.height]);
+ return <><div id="world-country-list" ref={list} className="country-buttons country-disclosure-list" style={{maxHeight:showing?measure.fullHeight:measure.height}} onFocusCapture={()=>setExpanded(true)}>{countries.filter(c=>(c+' '+t(c)).toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(c=><button key={c} aria-pressed={selected===c} onClick={()=>choose(c)}>{t(c)}</button>)}</div>{measure.overflow&&!search&&<button className="country-disclosure-toggle" aria-expanded={expanded} aria-controls="world-country-list" onClick={()=>setExpanded(v=>!v)}>{t(expanded?'Show less':'Show all countries')} <span aria-hidden="true">{expanded?'⌃':'⌄'}</span></button>}</>;
+}

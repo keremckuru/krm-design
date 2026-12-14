@@ -8,41 +8,40 @@ const source = await readFile(new URL('../../frontend/components/admin-panel.jsx
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 // Execute the actual component handler: a helper-only test missed its free-variable
 // regression. No JSX transpiler or duplicate implementation is needed here.
-const signature='    async function upload(files, blockIndex=null) {';
-assert(source.includes(signature),'Upload handler signature must be found before executing its actual body');
-const uploadBody = source.slice(source.indexOf(signature) + signature.length, source.indexOf('    return <main'));
-const upload = new AsyncFunction('files','p','setBusy','setMsg','optimizeArtwork','artworkSize','uploadArtwork','setP','t','blockIndex=null',uploadBody.slice(0, uploadBody.lastIndexOf('}')));
-test('admin upload initializes totals per batch and reaches preview after optimization/progress', async () => {
-  let project={images:[]}, status='', uploads=0; const busy=[];
-  const files=[{name:'a.png',type:'image/png',size:100},{name:'b.png',type:'image/png',size:200}];
-  const run=files=>upload(files,project,x=>busy.push(x),x=>status=x,
-    async file=>({...file,size:file.size/2,type:'image/webp'}), bytes=>String(bytes),
-    async (file,progress)=>{assert.equal(file.type,'image/webp');progress(50);progress(100);return {url:'/api/media/'+(++uploads)+'.webp'};}, update=>project=update(project),t);
-  await run(files);
-  assert.equal(project.images.length,2); assert.match(status,/300.*150.*Images ready/);
-  await run([files[0]]);
-  assert.equal(project.images.length,3); assert.match(status,/100.*50.*Images ready/);
-  assert.deepEqual(busy,[true,false,true,false]);
+function handler(name) {
+  const signature='    async function '+name;
+  const start=source.indexOf(signature);assert(start>=0);
+  const bodyStart=source.indexOf('{',start)+1;
+  const end=name.startsWith('upload')?source.indexOf('    return <main',start):source.indexOf('    // Keyboard Shortcuts',start);
+  const body=source.slice(bodyStart,end);return new AsyncFunction('deps','with(deps){'+body.slice(0,body.lastIndexOf('}'))+'}');
+}
+const uploadHandler=handler('upload(files, blockIndex=null)');
+const file=(name,bytes=name)=>({name,type:'image/png',size:100,arrayBuffer:async()=>new TextEncoder().encode(bytes).buffer});
+function context(project={images:[]}) {
+ const state={p:project,busy:false,files:[],blockIndex:null,uploadLock:{current:false},uploadedFiles:{current:new Map()},failed:null,progress:null,message:'',count:0,
+ setBusy:v=>state.busy=v,setMsg:v=>state.message=v,setP:fn=>state.p=fn(state.p),setFailedUploads:v=>state.failed=v,setUploadState:v=>state.progress=v,
+ optimizeArtwork:async f=>f,uploadArtwork:async(f,progress)=>{state.count++;progress(50);return {url:'/api/media/'+state.count+'.webp',width:600,height:900};}};
+ return state;
+}
+test('uploads report completion and content-deduplicate across repeated and renamed selections',async()=>{
+ const state=context();state.files=[file('a'),file('b'),file('renamed','a')];await uploadHandler(state);
+ assert.equal(state.p.images.length,2);assert.equal(state.count,2);assert.equal(state.progress.completed,3);assert.equal(state.busy,false);
+ state.files=[file('a')];await uploadHandler(state);assert.equal(state.count,2);assert.equal(state.p.images.length,2);
 });
-test('failed upload retains prior previews, reports failure and releases busy state', async () => {
-  let project={images:['/api/media/old.webp']}, status='', busy;
-  await upload([{name:'a.png',type:'image/png',size:100}],project,x=>busy=x,x=>status=x,
-    async file=>file,String,async()=>{throw Error('Synthetic upload failure');},update=>project=update(project),t);
-  assert.deepEqual(project.images,['/api/media/old.webp']); assert.match(status,/Synthetic upload failure/);assert.equal(busy,false);
+test('partial upload failure retains previews and retries only remaining files',async()=>{
+ const state=context();let attempts=0;state.files=[file('a'),file('b')];state.uploadArtwork=async()=>{if(++attempts===2)throw Error('Synthetic failure');return {url:'/api/media/'+attempts+'.webp'};};await uploadHandler(state);
+ assert.equal(state.p.images.length,1);assert.equal(state.failed.files.length,1);assert.match(state.message,/Synthetic failure/);assert.equal(state.busy,false);assert.equal(state.uploadLock.current,false);
+ state.files=state.failed.files;await uploadHandler(state);assert.equal(state.p.images.length,2);assert.equal(state.failed,null);
 });
-test('independent block upload retains successes on failure without entering gallery or hero',async()=>{
- let project={title:'Fixture',images:['/images/cover.webp'],featured:true,contentBlocks:[{images:[]}]},status='',count=0;
- await upload([{name:'a.png',type:'image/png',size:100},{name:'b.png',type:'image/png',size:100}],project,()=>{},value=>status=value,async file=>file,String,async()=>{if(++count===2)throw Error('Interrupted');return {url:'/api/media/block.webp',width:600,height:900};},fn=>project=fn(project),t,0);
- assert.deepEqual(project.images,['/images/cover.webp']);assert.equal(project.featured,true);assert.equal(project.contentBlocks[0].images.length,1);assert.deepEqual(project.imageDimensions['/api/media/block.webp'],{width:600,height:900});assert.match(status,/Interrupted/);
+test('block uploads preserve gallery, hero metadata and completed dimensions on failure',async()=>{
+ const state=context({title:'Fixture',images:['/images/cover.webp'],featured:true,contentBlocks:[{images:[]}]});state.blockIndex=0;state.files=[file('a'),file('b')];let n=0;state.uploadArtwork=async()=>{if(++n===2)throw Error('Interrupted');return {url:'/api/media/block.webp',width:600,height:900};};await uploadHandler(state);
+ assert.deepEqual(state.p.images,['/images/cover.webp']);assert.equal(state.p.featured,true);assert.equal(state.p.contentBlocks[0].images.length,1);assert.deepEqual(state.p.imageDimensions['/api/media/block.webp'],{width:600,height:900});assert.equal(state.failed.blockIndex,0);
 });
-test('failed save cannot mark the form saved or announce publication', async () => {
-  const start=source.indexOf('    async function save() {')+'    async function save() {'.length;
-  const end=source.indexOf('\n    }',start);
-  const save=new AsyncFunction('p','original','fetch','readResponse','setBusy','setP','setSaved','fingerprint','setOriginal','setMsg','load','t',source.slice(start,end));
-  const messages=[], busy=[];
-  const forbidden=()=>assert.fail('Rejected save must not mutate confirmed state');
-  await save({slug:'new',published:true},'',async()=>({ok:false}),async()=>{throw Error('Check required fields.');},x=>busy.push(x),forbidden,forbidden,forbidden,forbidden,x=>messages.push(x),forbidden,t);
-  assert.match(messages[0],/Save failed or unconfirmed/);assert.match(messages[0],/Check required fields/);assert.deepEqual(busy,[true,false]);
+test('same-tick concurrent saves submit once and rejected saves retain confirmed state',async()=>{
+ const save=handler('save()');let requests=0;const forbidden=()=>assert.fail('Failed save mutated confirmed state');
+ const state={busy:false,saveLock:{current:false},uploadLock:{current:false},p:{slug:'new',images:[]},original:'',saving:false,setSaving:v=>state.saving=v,setSaveState:()=>{},setBusy:v=>state.busy=v,setMsg:v=>state.message=v,t,
+ fetch:async()=>{requests++;return {};},readResponse:async()=>{throw Error('Check required fields.');},setP:forbidden,setSaved:forbidden,setOriginal:forbidden,fingerprint:forbidden,load:forbidden};
+ await Promise.all([save(state),save(state)]);assert.equal(requests,1);assert.match(state.message,/Save failed or unconfirmed/);assert.equal(state.busy,false);assert.equal(state.saveLock.current,false);assert.equal(state.saving,false);
 });
 test('public preview link depends on confirmed published state, never the unsaved checkbox', () => {
   const expression=source.match(/const publishedProject = (.+);/)[1];

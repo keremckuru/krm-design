@@ -1,3 +1,6 @@
+import {createAdminArchiveTools} from './admin-archive-tools.js';
+import {createProviderUsage} from './provider-usage.js';
+import {createVisitorAnalytics} from './visitor-analytics.js';
 import { z } from 'zod';
 import { createAuthModule } from './routes/auth.js';
 import { createProjectsModule } from './routes/projects.js';
@@ -6,6 +9,7 @@ import { createInquiriesModule } from './routes/inquiries.js';
 import { createSettingsModule } from './routes/settings.js';
 import { localDatabase } from './database-adapter.js';
 import { createTransfers } from './routes/transfers.js';
+import { createArchiveStatistics } from './archive-statistics.js';
 
 /* ── Error & Response Helpers ───────────────────────────────── */
 
@@ -86,12 +90,19 @@ export function createApp({
   const inquiries = createInquiriesModule({ db, auth, json, parseBody });
   const settings = createSettingsModule({ db, auth, fail, json, parseBody });
   const transfers = createTransfers({ db, auth, media, config, fail, json, parseBody });
+  const statistics = createArchiveStatistics({db,auth,json,config,diagnostics:()=>media.usage.diagnostics()});
+
+  const analytics=createVisitorAnalytics({db,auth,json,parseBody,fail,enabled:config.analyticsEnabled===true});
+
+  const archiveTools = createAdminArchiveTools({db, auth, json, fail});
+  const providerUsage = createProviderUsage({config: config.providerUsage, thresholds: config.statisticsWarningPercentages});
 
   async function handle(req) {
     try {
       const url = new URL(req.url);
       const path = url.pathname;
       const method = req.method;
+      if(path.startsWith('/api/admin/statistics/')||(path==='/api/admin/statistics'&&method!=='GET'))await auth.requireAdmin(req);
 
       // Origin validation
       const requestOrigin = req.headers.get('origin');
@@ -105,7 +116,20 @@ export function createApp({
         await auth.requireAdmin(req);
       }
 
+      if(path==='/api/analytics/view'&&method==='POST'){if(req.headers.get('origin')!==origin)fail(403,'Request origin is not allowed.');return await analytics.collect(req);}
+      if(path==='/api/admin/analytics')return await analytics.report(req);
+
+      if (path === '/api/admin/archive/export' || path === '/api/admin/archive/media') return await archiveTools(req, path);
+      if (path === '/api/admin/provider-usage') {
+        await auth.requireAdmin(req);
+        if (method !== 'GET') fail(405, 'Method not allowed.');
+        const refresh = url.searchParams.get('refresh');
+        if (refresh !== null && refresh !== '1') fail(400, 'Invalid refresh value.');
+        return json(await providerUsage(refresh === '1'));
+      }
+
       // Health
+      if(path==='/api/admin/statistics'&&method==='GET')return await statistics.get(req);
       if (path === '/api/health' && method === 'GET') {
         await db.prepare('SELECT 1').get();
         return json({ ok: true });
@@ -119,6 +143,7 @@ export function createApp({
       // Public Catalog & Settings
       if (path === '/api/catalog' && method === 'GET') return await projects.catalog();
       if (path === '/api/public-settings' && method === 'GET') return await settings.publicSettings();
+      if (path === '/api/homepage-hero' && method === 'GET') return await settings.hero();
 
       // Projects (Admin)
       if (path === '/api/projects') {
@@ -127,6 +152,8 @@ export function createApp({
         if (method === 'PATCH') return await projects.reorder(req);
         if (method === 'DELETE') return await projects.remove(req);
       }
+      if (path === '/api/projects/design-year' && method === 'POST') return await projects.assignDesignYear(req);
+      if (path === '/api/projects/duplicate' && method === 'POST') return await projects.duplicate(req);
       if (path === '/api/projects/restore' && method === 'POST') {
         return await projects.restore(req);
       }
@@ -197,5 +224,6 @@ export function createApp({
   };
   // HTTP adapter can reject an unauthorized body before buffering its bytes.
   app.checkTransfer = transfers.check;
+  app.analytics=analytics;
   return app;
 }

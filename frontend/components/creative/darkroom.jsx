@@ -4,7 +4,7 @@ import { Artwork, Credit, Empty, useStageKeys, useDimensions } from './shared';
 import {usePreferences} from '@/components/preferences';
 import { containRect, wrap } from '@/lib/creative';
 
-export default function Darkroom({projects,initialIndex=0,onClose}) {
+export default function Darkroom({projects,initialIndex=0,onClose,onIndexChange}) {
   const {t}=usePreferences();
   const [index,setIndex]=useState(initialIndex),[open,setOpen]=useState(true),[view,setView]=useState({z:1,x:0,y:0}),[size,setSize]=useState({width:1000,height:680});
   const ref=useRef(null),viewport=useRef(null),pan=useRef(null),zoomLabel=useRef(null),reopen=useRef(null),thumbs=useRef([]),pointers=useRef(new Map()),gesture=useRef(null),lastTap=useRef(0),pointerType=useRef('mouse'),moved=useRef(false),live=useRef(view),p=projects[index];
@@ -19,7 +19,8 @@ export default function Darkroom({projects,initialIndex=0,onClose}) {
   };
   const select=useCallback(i=>{setIndex(i);setView({z:1,x:0,y:0});live.current={z:1,x:0,y:0};pointers.current.clear();gesture.current=null;},[]);
   const previous=useCallback(()=>select(wrap(index-1,projects.length)),[index,projects.length,select]),next=useCallback(()=>select(wrap(index+1,projects.length)),[index,projects.length,select]);
-  useStageKeys(ref,previous,next);
+  useStageKeys(ref,previous,next,true,{horizontalOnly:true,ignoreControls:true});
+  useEffect(()=>{onIndexChange?.(index);},[index,onIndexChange]);
   useEffect(()=>{if(open)ref.current?.focus({preventScroll:true});else reopen.current?.focus({preventScroll:true});},[open]);
   useEffect(()=>{if(!viewport.current)return;const ro=new ResizeObserver(([entry])=>{setSize({width:entry.contentRect.width,height:entry.contentRect.height});setView({z:1,x:0,y:0});live.current={z:1,x:0,y:0};});ro.observe(viewport.current);return()=>ro.disconnect();},[open,!!p]);
   useEffect(()=>{thumbs.current[index]?.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});},[index]);

@@ -1,11 +1,11 @@
 export const dynamic = 'force-dynamic';
 import { catalog } from '@/lib/store';
 import { redirect } from 'next/navigation';
+import { chooseRandomProject } from '@/lib/portfolio-discovery';
 
-export async function GET() {
+export async function GET(request) {
     const projects = await catalog();
-    const published = projects.filter(p => p.homepage !== false || p.featured);
-    const fallback = published.length > 0 ? published : projects;
-    const project = fallback[Math.floor(Math.random() * fallback.length)];
-    redirect('/projects/' + project.slug);
+    const current=new URL(request.url).searchParams.get('exclude')||'';
+    const project=chooseRandomProject(projects,{current});
+    redirect(project?'/projects/'+project.slug:'/projects');
 }

@@ -1,10 +1,4 @@
 // Owner-approved English master. No prices; package IDs are separate from labels.
-export const aboutCopy = [
-    'KRM Design is the independent creative practice of Kerem Can Kuru, exploring the intersection of football, fashion and visual culture.',
-    'Since 2021, my work has reimagined football kits through cultural references, club heritage and contemporary design. From independent concepts to commissioned projects, each design is an exploration of identity beyond the pitch.',
-    'My work has reached a community of approximately 29,000 followers, with selected designs brought into production for clubs including Adana Demirspor and FK Skopje.',
-    'Based in Edirne, Türkiye. Available for international collaborations.'
-];
 export const services = [
     {id:'Kit design',name:'Kit Design',items:['Original football jersey design','Custom graphics, patterns and colorways','CLO 3D front and back renders','High-resolution design presentation','Two revision rounds']},
     {id:'Production Edition',name:'Production Edition',intro:'Everything in Kit Design, plus:',items:['Production-ready graphic artwork','Pattern artwork and color references','Logo and graphic placement',"Files adapted to the manufacturer's agreed technical requirements"],note:'Garment sewing patterns, factory engineering and manufacturing services are not included unless specifically agreed.'},

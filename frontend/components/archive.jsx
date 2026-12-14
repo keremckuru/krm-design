@@ -1,11 +1,14 @@
 'use client';
 import { T, usePreferences } from '@/components/preferences';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {filterPortfolio,portfolioDefaults,portfolioOptions,portfolioQuery,readPortfolioState,sortLabels} from '@/lib/portfolio-discovery';
+import {archiveReturnKey,safeRead,safeWrite,validArchiveReturn} from '@/lib/portfolio-session';
+import {designSort,designYear} from '@/lib/design-date';
 import dynamic from 'next/dynamic';
-import { useSearchParams } from 'next/navigation';
 import Link from '@/components/site-link';
 import { Gallery } from './gallery';
 import './creative/creative.css';
+import './portfolio-discovery.css';
 const Explore=dynamic(()=>import('./creative/archive-explore'));
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 export function ProjectCards({ projects, groupByCountry = false }) {
@@ -29,59 +32,52 @@ export function ProjectCards({ projects, groupByCountry = false }) {
     }
     return <div className="portfolio-grid">{projects.map(p => <article className="portfolio-card" key={p.slug}><Gallery imageDimensions={p.imageDimensions} images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span></Link></article>)}</div>;
 }
-export function Archive({ projects, team = '' }) {
-    const { t } = usePreferences();
-    const params = useSearchParams();
-    const [q, setQ] = useState(params.get('q') || team);
-    const [kind, setKind] = useState(params.get('kind') || 'All');
-    const [country, setCountry] = useState(params.get('country') || 'All countries');
-    const [sort, setSort] = useState(params.get('sort') || 'default');
-    const [mode,setMode]=useState('grid'),[gridPage,setGridPage]=useState(0),exploreButton=useRef(null);
-    const exitExplore=()=>{setMode('grid');requestAnimationFrame(()=>exploreButton.current?.focus({preventScroll:true}));};
-    useEffect(()=>setGridPage(0),[q,kind,country,sort]);
-
-    useEffect(() => {
-        const url = new URL(window.location.href);
-        url.searchParams.delete('team');
-        for (const [key, value, empty] of [['q', q, ''], ['kind', kind, 'All'], ['country', country, 'All countries'], ['sort', sort, 'default']]) {
-            if (value !== empty) url.searchParams.set(key, value);
-            else url.searchParams.delete(key);
-        }
-        window.history.replaceState(null, '', url);
-    }, [q, kind, country, sort]);
-
-    let shown = projects.filter(p => (kind === 'All' || p.kind === kind) && (country === 'All countries' || p.country === country) && (p.title + ' ' + p.team + ' ' + p.brand + ' ' + p.country).toLowerCase().includes(q.toLowerCase()));
-
-    if (sort === 'a-z') shown.sort((a, b) => a.title.localeCompare(b.title));
-    else if (sort === 'z-a') shown.sort((a, b) => b.title.localeCompare(a.title));
-    else if (sort === 'newest') shown.sort((a, b) => b.year - a.year);
-    else if (sort === 'country') shown.sort((a, b) => a.country.localeCompare(b.country) || b.year - a.year);
-
-    return <>
-        <div className="filter-bar">
-            <input aria-label={t("Search projects")} placeholder={t("Search team, project, brand…")} value={q} onChange={e => setQ(e.target.value)} />
-            <div className="filter-tabs">
-                {['All', 'Club', 'National'].map(k => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{t(k)}</button>)}
-            </div>
-            <Select value={country} onValueChange={setCountry}>
-                <SelectTrigger aria-label={t("Filter by country")}><SelectValue placeholder={t("All countries")} /></SelectTrigger>
-                <SelectContent>
-                    {['All countries', ...new Set(projects.map(p => p.country))].map(c => <SelectItem key={c} value={c}>{t(c)}</SelectItem>)}
-                </SelectContent>
-            </Select>
-            <Select value={sort} onValueChange={setSort}>
-                <SelectTrigger aria-label={t("Sort projects")}><SelectValue placeholder={t("Default sorting")} /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="default"><T>{"Default sorting"}</T></SelectItem>
-                    <SelectItem value="country"><T>{"Group by country"}</T></SelectItem>
-                    <SelectItem value="newest"><T>{"Newest first"}</T></SelectItem>
-                    <SelectItem value="a-z"><T>{"A to Z"}</T></SelectItem>
-                    <SelectItem value="z-a"><T>{"Z to A"}</T></SelectItem>
-                </SelectContent>
-            </Select>
-            {(q !== team || kind !== 'All' || country !== 'All countries' || sort !== 'default') && <button className="clear-filters" onClick={() => { setQ(''); setKind('All'); setCountry('All countries'); setSort('default'); }}><T>{"Clear filters ✕"}</T></button>}
-        </div>
-        <div className="creative-mode-bar" role="group" aria-label={t('Image gallery')}><button aria-pressed={mode==='grid'} onClick={()=>setMode('grid')}>{t('Grid View')}</button><button ref={exploreButton} aria-pressed={mode==='explore'} onClick={()=>setMode('explore')}>{t('Explore')}</button><a href="/world">{t('World Index')} ↗</a></div>
-        {shown.length ? mode==='explore'?<Explore key={`${q}-${kind}-${country}-${sort}`} projects={shown} onExit={exitExplore}/>:<><ProjectCards projects={shown.slice(gridPage*36,gridPage*36+36)} groupByCountry={sort === 'country'} />{shown.length>36&&<div className="creative-controls"><button aria-label={t('Previous page')} disabled={!gridPage} onClick={()=>setGridPage(i=>i-1)}>←</button><span>{gridPage+1} / {Math.ceil(shown.length/36)}</span><button aria-label={t('Next page')} disabled={(gridPage+1)*36>=shown.length} onClick={()=>setGridPage(i=>i+1)}>→</button></div>}</> : <div className="empty-state"><T>{"No projects match these filters."}</T></div>}
-    </>;
+export function Archive({projects,initialParams={}}) {
+ const {t,locale}=usePreferences(),[state,setState]=useState(()=>readPortfolioState(initialParams,projects)),[density,setDensity]=useState('standard'),exploreButton=useRef(null),current=useRef(state);
+ current.current=state;
+ const options=useMemo(()=>portfolioOptions(projects),[projects]);
+ const shown=useMemo(()=>filterPortfolio(projects,state,locale,t),[projects,state,locale]);
+ const pageCount=Math.max(1,Math.ceil(shown.length/(state.view==='explore'?20:36))),page=Math.min(state.page,pageCount);
+ const saveScroll=()=>{try{safeWrite(sessionStorage,archiveReturnKey,{url:location.pathname+location.search,y:window.scrollY});history.replaceState({...history.state,krmArchiveScroll:window.scrollY},'',location.href);}catch{}};
+ function write(next,replace=false){
+   const query=portfolioQuery(next),url='/projects'+(query?'?'+query:'');
+   if(location.pathname+location.search!==url){if(!replace)saveScroll();window.history[replace?'replaceState':'pushState']({...window.history.state,krmArchiveScroll:0},'',url);}
+ }
+ function update(change,replace=false){const next={...current.current,...change,...(!Object.hasOwn(change,'page')?{page:1}:{})};setState(next);current.current=next;write(next,replace);}
+ useLayoutEffect(()=>{
+   try{const saved=safeRead(localStorage,'krm-grid-density');if(['comfortable','standard','compact'].includes(saved))setDensity(saved);
+     const restore=validArchiveReturn(safeRead(sessionStorage,archiveReturnKey));
+     if(restore?.url===location.pathname+location.search)requestAnimationFrame(()=>window.scrollTo({top:restore.y,behavior:'instant'}));
+   }catch{}
+   const pop=()=>{setState(readPortfolioState(new URLSearchParams(location.search),projects));const y=history.state?.krmArchiveScroll;if(Number.isFinite(y))requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}));};
+   const click=event=>{const link=event.target.closest('a[href]');if(link&&/^\/projects\/[a-z0-9-]+(?:[?#]|$)/.test(link.getAttribute('href')||''))saveScroll();};
+   window.addEventListener('popstate',pop);window.addEventListener('pagehide',saveScroll);document.addEventListener('click',click,true);
+   return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('pagehide',saveScroll);document.removeEventListener('click',click,true);};
+ },[projects]);
+ useEffect(()=>{const next={...state,page};if(page!==state.page)setState(next);write(next,true);},[page,state]);
+ const pageProjects=shown.slice((page-1)*36,page*36);
+ const yearGroups=designSort(state.sort)?Map.groupBy(pageProjects,p=>designYear(p.designDate)):null;
+ const active=Object.entries(state).filter(([key,value])=>['q','kind','country','team','brand','category'].includes(key)&&value!==portfolioDefaults[key]);
+ const reset=()=>update({...portfolioDefaults,view:state.view});
+ const exitExplore=()=>{update({view:'grid',page});requestAnimationFrame(()=>exploreButton.current?.focus({preventScroll:true}));};
+ return <div className="portfolio-discovery" data-density={density}>
+  <div className="filter-bar">
+   <input aria-label={t('Search projects')} placeholder={t('Search team, project, brand…')} value={state.q} onChange={e=>update({q:e.target.value},true)}/>
+   <div className="filter-tabs">{['All','Club','National'].map(kind=><button key={kind} aria-pressed={state.kind===kind} onClick={()=>update({kind})}>{t(kind)}</button>)}</div>
+   {['country','team','brand','category'].map(key=><Select key={key} value={state[key]||'__all'} onValueChange={value=>update({[key]:value==='__all'?portfolioDefaults[key]:value})}>
+    <SelectTrigger aria-label={t({country:'Filter by country',team:'Team',brand:'Brand',category:'Category'}[key])}><SelectValue/></SelectTrigger><SelectContent>
+     <SelectItem value={key==='country'?'All countries':'__all'}>{t({country:'All countries',team:'All teams',brand:'All brands',category:'All categories'}[key])}</SelectItem>
+     {sortLabels(options[key],locale,key==='country'||key==='category'?t:undefined).map(value=><SelectItem key={value} value={value}>{key==='team'||key==='brand'?value:t(value)}</SelectItem>)}
+    </SelectContent></Select>)}
+   <Select value={state.sort} onValueChange={sort=>update({sort})}><SelectTrigger aria-label={t('Sort projects')}><SelectValue/></SelectTrigger><SelectContent>
+    {[['default','Default Order'],['design-newest','Newest Designs'],['design-oldest','Oldest Designs'],['newest','Recently Added'],...(state.sort==='oldest'?[['oldest','Earliest Added']]:[]),['a-z','A to Z'],['z-a','Z to A'],['country','Group by country']].map(([value,label])=><SelectItem key={value} value={value}>{t(label)}</SelectItem>)}
+   </SelectContent></Select>
+  </div>
+  <div className="portfolio-filter-summary"><p role="status">{t('Results: {shown} of {total}',{shown:shown.length,total:projects.length})} · {t('Active filters: {count}',{count:active.length})}</p>{active.map(([key,value])=><button key={key} onClick={()=>update({[key]:portfolioDefaults[key]})} aria-label={t('Remove filter')+': '+t(value)}>{key==='team'||key==='brand'||key==='q'?value:t(value)} ×</button>)}{(active.length>0||state.sort!=='default')&&<button onClick={reset}>{t('Clear filters ✕')}</button>}</div>
+  {['newest','oldest'].includes(state.sort)&&<p className="portfolio-sort-note">{t('Projects without a recorded creation date appear last.')}</p>}
+  <div className="creative-mode-bar" role="group" aria-label={t('Image gallery')}><button aria-pressed={state.view==='grid'} onClick={()=>update({view:'grid',page})}>{t('Grid View')}</button><button ref={exploreButton} aria-pressed={state.view==='explore'} onClick={()=>update({view:'explore',page})}>{t('Explore')}</button><a href="/world">{t('World Index')} ↗</a>
+   {state.view==='grid'&&<div className="density-controls" role="group" aria-label={t('Grid density')}>{[['comfortable','Comfortable'],['standard','Standard'],['compact','Compact']].map(([value,label])=><button key={value} aria-pressed={density===value} onClick={()=>{setDensity(value);try{safeWrite(localStorage,'krm-grid-density',value);}catch{}}}>{t(label)}</button>)}</div>}
+  </div>
+  {shown.length?state.view==='explore'?<Explore key={portfolioQuery({...state,page:1})} projects={shown} initialPage={page} onPage={page=>update({page})} onExit={exitExplore}/>:<>{yearGroups?[...yearGroups].map(([year,items])=><section className="design-year-group" key={year}><h2>{year?Number(year).toLocaleString(locale,{useGrouping:false}):t('Undated')}</h2><ProjectCards projects={items}/></section>):<ProjectCards projects={pageProjects} groupByCountry={state.sort==='country'}/>}{shown.length>36&&<nav className="creative-controls" aria-label={t('Pagination')}><button aria-label={t('Previous page')} disabled={page===1} onClick={()=>update({page:page-1})}>←</button><span>{page} / {pageCount}</span><button aria-label={t('Next page')} disabled={page===pageCount} onClick={()=>update({page:page+1})}>→</button></nav>}</>:<div className="empty-state"><p>{t('No projects match these filters.')}</p><button onClick={reset}>{t('Clear filters ✕')}</button></div>}
+ </div>;
 }

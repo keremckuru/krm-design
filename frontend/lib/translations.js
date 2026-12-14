@@ -1,9 +1,14 @@
+import {chronologyCopy} from './chronology-copy.js';
+import {task09Copy,task09Locales} from './task09-copy.js';
 import {locales,legacyLocales} from './locale-registry.js';
 export {locales} from './locale-registry.js';
 import dictionaries from './locale-dictionaries.js';
 import {creativeCopy,creativeLocales} from './creative-translations.js';
 import {polishCopy,polishLocales} from './polish-translations.js';
-import {countryIso} from './country-data.js';
+import {countryDisplayName} from './country-localization.js';
+import {launchCopy,launchLocales} from './launch-copy.js';
+import {randomProjectLabel} from './discovery-copy.js';
+import {aboutCopy as aboutTranslations,aboutLocales} from './about-translations.js';
 // English source copy is the key. Brand, team and project names remain unchanged.
 export const copy = {
     "Password": ["Şifre", "Contraseña", "Passwort", "Mot de passe", "Passord", "Password", "Senha"],
@@ -1091,16 +1096,22 @@ Object.assign(copy, extra, content, countriesDict, polish);
 for (const [key,value] of Object.entries(portugueseInterface)) {
     if (copy[key]?.length === 6) copy[key] = [...copy[key],value];
 }
-export function translationFor(source, locale) {
+function dictionaryEntry(source, locale) {
     if (locale === 'en') return source;
-    if(polishCopy[source])return polishCopy[source][polishLocales.indexOf(locale)];
-    if(creativeCopy[source])return creativeCopy[source][creativeLocales.indexOf(locale)];
-    if (dictionaries[locale]?.[source]) return dictionaries[locale][source];
-    const legacy = copy[source]?.[legacyLocales.indexOf(locale)];
-    if (legacy) return legacy;
-    const iso=countryIso[source];
-    if (iso?.length===2 && locales.some(([code])=>code===locale)) return new Intl.DisplayNames([locale],{type:'region'}).of(iso.toUpperCase());
-    return undefined;
+    if(source==='Random Project'||source==='Random project')return randomProjectLabel(locale);
+    if(source==='reframed.'&&locale==='pl')return 'w nowej odsłonie.';
+    return chronologyCopy[source]?.split('|')[task09Locales.indexOf(locale)]
+        || task09Copy[source]?.[task09Locales.indexOf(locale)]
+        || aboutTranslations[source]?.[aboutLocales.indexOf(locale)]
+        || launchCopy[source]?.[launchLocales.indexOf(locale)]
+        || polishCopy[source]?.[polishLocales.indexOf(locale)]
+        || creativeCopy[source]?.[creativeLocales.indexOf(locale)]
+        || dictionaries[locale]?.[source]
+        || copy[source]?.[legacyLocales.indexOf(locale)];
+}
+export const explicitCopyFor = dictionaryEntry;
+export function translationFor(source, locale) {
+    return countryDisplayName(source,locale,dictionaryEntry)||dictionaryEntry(source,locale);
 }
 export function translate(source, locale, values = {}) {
     const key = source.trim();
@@ -1109,6 +1120,6 @@ export function translate(source, locale, values = {}) {
     const exact = translationFor(key,locale);
     const entry = exact || translationFor(plain,locale);
     // Protected/user-authored content without a translation stays intact, not undefined.
-    const result = locale !== 'en' && entry ? source.replace(key,entry + (exact ? '' : suffix)) : source;
-    return result.replace(/\{(\w+)\}/g,(match,name) => Object.hasOwn(values,name) ? String(values[name]) : match);
+    const result = entry ? source.replace(key,entry + (exact ? '' : suffix)) : source;
+    return result.replace(/\{(\w+)\}/g,(match,name) => Object.hasOwn(values,name) ? (typeof values[name]==='number'?values[name].toLocaleString(locale):String(values[name])) : match);
 }

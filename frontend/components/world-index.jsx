@@ -1,18 +1,24 @@
 'use client';
+import CountryPicker from './country-picker';
 import { useAutonomousMotion } from './motion-preferences';
 import {useSecretClub} from './secret-club-provider';
 import { CountryFlag } from './country-flag';
 import { T, usePreferences } from '@/components/preferences';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import Link from '@/components/site-link';
-import { countryIso } from '@/lib/country-data';
+import { countryIdentifier } from '@/lib/country-localization';
+import {sortLabels} from '@/lib/portfolio-discovery';
+import './portfolio-discovery.css';
 import { publicMediaThumbnailUrl } from '@/lib/media';
 
 const names = { 'Turkey': 'Türkiye' };
-const geography = country => ['England', 'Scotland', 'Wales', 'Northern Ireland'].includes(country) ? 'United Kingdom' : country;
+const geography = country => {
+    const identifier=countryIdentifier(country);
+    return identifier?.startsWith('gb-')?'gb':identifier||country;
+};
 
 export function WorldIndex({ projects }) {
-    const { t } = usePreferences();
+    const { t, locale } = usePreferences();
     const club=useSecretClub(),spaceMode=club?.active==='space', [interactive,setInteractive]=useState(false),points=useRef(new Map()),pinch=useRef(null);
     useEffect(()=>{if(!interactive){points.current.clear();pinch.current=null;drag.current=null;return;}const escape=e=>{if(e.key==='Escape')setInteractive(false);};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[interactive]);
     const [themeColors, setThemeColors] = useState({ paper: '#111311', ink: '#fdfce1', acid: '#e8ff00', line: 'rgba(255,255,255,0.1)', isLight: false });
@@ -51,6 +57,7 @@ export function WorldIndex({ projects }) {
     const [mode, setMode] = useState('globe');
     const running = useAutonomousMotion(canvas, mode === 'globe');
     const [search, setSearch] = useState('');
+
     const drag = useRef(null);
     useEffect(()=>{if(spaceMode&&features.length){setMode('globe');club.mark('space');canvas.current?.scrollIntoView({block:'center',behavior:'instant'});}},[spaceMode,features.length]);
     const paths = useRef([]);
@@ -101,7 +108,7 @@ export function WorldIndex({ projects }) {
         return () => cancelAnimationFrame(frameId);
     }, [running, mode]);
 
-    const countries = useMemo(() => [...new Set(projects.map(p => p.country))], [projects]);
+    const countries = useMemo(() => sortLabels([...new Set(projects.map(p => p.country))],locale,t), [projects,locale]);
     useEffect(() => {
         fetch('/countries.json').then(r => {
             if (!r.ok) throw new Error('Map unavailable'); return r.json();
@@ -165,13 +172,14 @@ export function WorldIndex({ projects }) {
             const fillHasProj = hexToRgba(themeColors.ink, 0.50);
             const fillHov = hexToRgba(themeColors.ink, 0.90);
 
-            ctx.fillStyle = name === geography(selected) ? themeColors.acid : name === hover ? fillHov : countries.some(country => geography(country) === name) ? fillHasProj : fillEmpty;
+            ctx.fillStyle = geography(name) === geography(selected) ? themeColors.acid : name === hover ? fillHov : countries.some(country => geography(country) === geography(name)) ? fillHasProj : fillEmpty;
             ctx.strokeStyle = hexToRgba(themeColors.paper, 0.6);
             ctx.lineWidth = 0.5;
             ctx.fill(path);
             ctx.stroke(path);
         }
     }, [angle, latitude, zoom, features, selected, hover, countries, mode, themeColors]);
+
 
     function hit(e) {
         const c = canvas.current; const b = c.getBoundingClientRect(), ctx = c.getContext('2d');
@@ -180,7 +188,7 @@ export function WorldIndex({ projects }) {
 
     function choose(country) {
         setSelected(country);
-        const feature = features.find(f => (names[f.properties.name] || f.properties.name) === geography(country));
+        const feature = features.find(f => geography(names[f.properties.name] || f.properties.name) === geography(country));
         if (!feature) return;
         const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
         const ring = [...polygons].sort((a, b) => b[0].length - a[0].length)[0]?.[0]; if (!ring?.length) return;
@@ -197,7 +205,7 @@ export function WorldIndex({ projects }) {
             {mode === 'globe' && (
                 <div className="globe-wrap" onMouseEnter={() => isHovering.current = true} onMouseLeave={() => isHovering.current = false} style={{ background: spaceMode ? 'transparent' : '' }}>
                     <div className="eyebrow globe-caption" style={{ color: 'var(--ink)' }}>
-                        {t(interactive?'Drag or pinch. Escape exits.':'Scroll the page. Use controls to zoom.')}
+                        {t(interactive?'Drag or pinch. Escape exits.':'Swipe sideways to rotate. Scroll vertically. Use controls to zoom.')}
                     </div>
                     {!features.length && !failed && (
                         <p className="globe-status" role="status"><T>{"Loading world map…"}</T></p>
@@ -208,15 +216,15 @@ export function WorldIndex({ projects }) {
                         <canvas ref={canvas} width={800} height={800} tabIndex={0}
                             aria-label={t('Rotatable world map. Use country buttons for keyboard navigation.')}
                             data-interactive={interactive} style={{touchAction:interactive?'none':'pan-y pinch-zoom'}}
-                            onPointerDown={e=>{if(e.pointerType==='touch'&&!interactive)return;points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,moved:false};if(points.current.size===2){const [a,b]=[...points.current.values()];pinch.current={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom};drag.current.moved=true;}}}
-                            onPointerMove={e=>{if(!points.current.has(e.pointerId)){if(e.pointerType!=='touch')setHover(hit(e));return;}const previous=points.current.get(e.pointerId);points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.current.size===2&&pinch.current){const [a,b]=[...points.current.values()];setZoom(Math.max(1,Math.min(2.5,pinch.current.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.current.distance)));if(drag.current)drag.current.moved=true;return;}const dx=e.clientX-previous.x,dy=e.clientY-previous.y;if(drag.current&&Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y)>5)drag.current.moved=true;setAngle(a=>a-dx*.4/zoom);setLatitude(a=>Math.max(-65,Math.min(65,a+dy*.3/zoom)));physics.current={vA:0,vT:0};}}
-                            onPointerUp={e=>{if(points.current.has(e.pointerId)&&drag.current&&!drag.current.moved){const name=hit(e),country=countries.find(country=>geography(country)===name);if(country)choose(country);}points.current.delete(e.pointerId);pinch.current=null;drag.current=null;}}
+                            onPointerDown={e=>{points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(e.pointerType!=='touch'||interactive)e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,moved:false,naturalTouch:e.pointerType==='touch'&&!interactive};if(points.current.size===2&&interactive){const [a,b]=[...points.current.values()];pinch.current={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom};drag.current.moved=true;}}}
+                            onPointerMove={e=>{if(!points.current.has(e.pointerId)){if(e.pointerType!=='touch')setHover(hit(e));return;}if(drag.current?.naturalTouch){const horizontal=Math.abs(e.clientX-drag.current.x),vertical=Math.abs(e.clientY-drag.current.y);if(vertical>8&&vertical>horizontal){points.current.clear();drag.current=null;return;}if(horizontal<6)return;}const previous=points.current.get(e.pointerId);points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.current.size===2&&pinch.current){const [a,b]=[...points.current.values()];setZoom(Math.max(1,Math.min(2.5,pinch.current.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.current.distance)));if(drag.current)drag.current.moved=true;return;}const dx=e.clientX-previous.x,dy=e.clientY-previous.y;if(drag.current&&Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y)>5)drag.current.moved=true;setAngle(a=>a-dx*.4/zoom);if(!drag.current?.naturalTouch)setLatitude(a=>Math.max(-65,Math.min(65,a+dy*.3/zoom)));physics.current={vA:0,vT:0};}}
+                            onPointerUp={e=>{if(points.current.has(e.pointerId)&&drag.current&&!drag.current.moved){const name=hit(e),country=countries.find(country=>geography(country)===geography(name));if(country)choose(country);}points.current.delete(e.pointerId);pinch.current=null;drag.current=null;}}
                             onPointerCancel={()=>{points.current.clear();pinch.current=null;drag.current=null;}}
                             onLostPointerCapture={()=>{points.current.clear();pinch.current=null;drag.current=null;}}
                         />
                     )}
                     <p className="eyebrow" style={{ color: 'var(--ink)', textAlign: 'center' }}>{hover ? t(hover) : 'KRM DESIGN / THE ARCHIVE'}</p>
-                    <div className="globe-arrows"><button aria-pressed={interactive} onClick={()=>{points.current.clear();drag.current=null;setInteractive(v=>!v);}}>{t(interactive?'Exit interaction':'Interact with globe')}</button>
+                    <div className="globe-arrows"><button aria-pressed={interactive} onClick={()=>{points.current.clear();drag.current=null;setInteractive(v=>!v);}}><span className="globe-desktop-control">{t(interactive?'Exit interaction':'Interact with globe')}</span><span className="globe-touch-control">{t(interactive?'Scroll normally':'Full globe gestures')}</span></button>
                         <button aria-label={t("Zoom out")} disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom - .25))}>−</button>
                         <output>{Math.round(zoom * 100)}%</output>
                         <button aria-label={t("Zoom in")} disabled={zoom >= 2.5} onClick={() => setZoom(Math.min(2.5, zoom + .25))}>+</button>
@@ -230,18 +238,16 @@ export function WorldIndex({ projects }) {
                     <button onClick={() => setMode(mode === 'globe' ? 'list' : 'globe')}>{t(mode === 'globe' ? 'List view' : 'Globe view')}</button>
                 </div>
                 <input className="country-search" aria-label={t("Find a country")} placeholder={t("Find a country…")} value={search} onChange={e => setSearch(e.target.value)} />
-                <div className="country-buttons">
-                    {countries.filter(c => (c + ' ' + t(c)).toLowerCase().includes(search.toLowerCase())).map(c => <button key={c} aria-pressed={selected === c} onClick={() => choose(c)}>{t(c)}</button>)}
-                </div>
-                <h2>{t(selected)} {countryIso[selected] && <CountryFlag key={selected} iso={countryIso[selected]} />}</h2>
-                <p className="country-summary">{projects.filter(p => p.country === selected).length} <T>{"published projects"}</T></p>
+                <CountryPicker countries={countries} selected={selected} choose={choose} search={search}/>
+                <h2>{t(selected)} {countryIdentifier(selected) && <CountryFlag key={selected} iso={countryIdentifier(selected)} />}</h2>
+                <p className="country-summary">{t('Published projects: {count}',{count:projects.filter(p=>p.country===selected).length})}</p>
                 {['National', 'Club'].map(k => (
                     <section key={k}>
                         <p className="eyebrow">{t(k === 'National' ? 'National team' : 'Club teams')}</p>
-                        {[...new Set(projects.filter(p => p.country === selected && p.kind === k).map(p => p.team))].map(t => (
-                            <Link className="team-preview" key={t} href={'/projects?team=' + encodeURIComponent(t)}>
-                                <img alt="" loading="lazy" src={publicMediaThumbnailUrl(projects.find(p => p.team === t)?.images[0])} />
-                                <strong>{t}</strong><span>{projects.filter(p => p.team === t).length} ↗</span>
+                        {sortLabels([...new Set(projects.filter(p => p.country === selected && p.kind === k).map(p => p.team))],locale).map(t => (
+                            <Link className="team-preview" key={t} href={'/projects?team='+encodeURIComponent(t)+'&country='+encodeURIComponent(selected)+'&kind='+k}>
+                                <img alt="" loading="lazy" src={publicMediaThumbnailUrl(projects.find(p => p.team === t && p.country===selected && p.kind===k)?.images[0])} />
+                                <strong>{t}</strong><span>{projects.filter(p => p.team === t && p.country===selected && p.kind===k).length} ↗</span>
                             </Link>
                         ))}
                         {!projects.some(p => p.country === selected && p.kind === k) && <p className="muted"><T>{"No published projects yet."}</T></p>}

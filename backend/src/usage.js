@@ -8,6 +8,10 @@ export function createUsage({ db, storage, config, fail }) {
     return { rows, reserved, bytes: rows.reduce((n, r) => n + r.bytes, 0) };
   }
   return {
+    diagnostics() {
+      const numbers=(value,keys)=>value?Object.fromEntries(keys.filter(key=>Number.isFinite(value[key])).map(key=>[key,value[key]])):null;
+      return {database:numbers(db.usage,['statements','rowsReturned','rowsAffected']),storage:numbers(storage.usage,['put','get','head','remove','list','bytesRead','bytesWritten'])};
+    },
     async reserve(size) {
       if (!enforced) return null;
       return db.transaction(async () => {

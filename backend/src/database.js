@@ -32,4 +32,4 @@ export function openDatabase(path) {
  return db;
 }
 export function transaction(db,fn) { db.exec('BEGIN IMMEDIATE'); try { const result=fn(); db.exec('COMMIT'); return result; } catch(error) { db.exec('ROLLBACK'); throw error; } }
-export function projectFromRow(row) { return {...JSON.parse(row.data),published:!!row.published,deleted:!!row.deleted,order:row.position,revision:row.revision,updated:row.updated}; }
+export function projectFromRow(row) { return {...JSON.parse(row.data),...(row.archive_id?{archiveId:'KRM—'+String(row.archive_id).padStart(3,'0')}:{}),published:!!row.published,deleted:!!row.deleted,order:row.position,revision:row.revision,updated:row.updated}; }

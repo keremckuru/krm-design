@@ -118,7 +118,7 @@ export async function configuredDatabase(config) {
   const db = remoteDatabase(client);
   try {
     // Remote startup only validates. It never initializes or seeds an empty DB.
-    for (const table of ['projects', 'media', 'project_media', 'revisions', 'settings', 'meta', 'users', 'sessions', 'inquiries', 'rate_limits', 'transfers', 'storage_objects', 'storage_reservations']) {
+    for (const table of ['project_identifiers', 'analytics_days', 'projects', 'media', 'project_media', 'revisions', 'settings', 'meta', 'users', 'sessions', 'inquiries', 'rate_limits', 'transfers', 'storage_objects', 'storage_reservations']) {
       await db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).all();
     }
     if (!(await db.prepare("SELECT value FROM meta WHERE key='cloudSchema'").get()) ||

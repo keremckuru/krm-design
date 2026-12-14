@@ -1,4 +1,6 @@
+import {validDesignDate} from '../../../frontend/lib/design-date.js';
 import { z } from 'zod';
+import { initializeHomepageHero } from '../homepage-hero.js';
 import { projectFromRow } from '../database.js';
 import { stringField, integerField } from '../validation.js';
 import {instagramPostUrl,projectImageSources} from '../project-content.js';
@@ -25,6 +27,9 @@ export const projectSchema = z.object({
   description: stringField({ max: 10000 }),
   images: z.array(imagePath).min(1).max(30),
   status: z.enum(['Concept', 'Commissioned', 'Produced']),
+  designDate: z.string().refine(validDesignDate, 'Use a real date: YYYY, YYYY-MM or YYYY-MM-DD.').nullable().optional(),
+  descriptionEmphasis: z.object({lead:z.boolean(),closing:z.boolean()}).strict().optional(),
+  designCount: z.number().int().min(0).max(10000).nullable().optional(),
   published: z.boolean(),
   featured: z.boolean(),
   homepage: z.boolean().default(true),
@@ -43,7 +48,8 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
   const bumpOrder = async () =>
     (await db.prepare("UPDATE meta SET value=CAST(value AS INTEGER)+1 WHERE key='orderRevision'").run());
 
-  const record = async (slug) => (await db.prepare('SELECT * FROM projects WHERE slug=?').get(slug));
+  const selection='SELECT p.*, i.id AS archive_id FROM projects p LEFT JOIN project_identifiers i ON i.slug=p.slug';
+  const record = async (slug) => (await db.prepare(selection+' WHERE p.slug=?').get(slug));
 
   const checkRevision = (row, revision) => {
     if (!row) fail(404, 'Project not found.');
@@ -71,14 +77,14 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
   }
 
   async function catalog() {
-    return json((await db.prepare('SELECT * FROM projects WHERE deleted=0 AND published=1 ORDER BY position,slug').all()).map(projectFromRow));
+    return json((await db.prepare(selection+' WHERE p.deleted=0 AND p.published=1 ORDER BY p.position,p.slug').all()).map(projectFromRow));
   }
 
   async function list(url) {
     return db.transaction(async () => {
     const trash = url.searchParams.get('trash') === '1';
     return json(
-      (await db.prepare('SELECT * FROM projects WHERE deleted=? ORDER BY position,slug').all(+trash)).map(projectFromRow),
+      (await db.prepare(selection+' WHERE p.deleted=? ORDER BY p.position,p.slug').all(+trash)).map(projectFromRow),
       200,
       { 'X-Order-Revision': String(await orderRevision()) }
     );
@@ -97,7 +103,10 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       } else if (p.revision || p.originalSlug) {
         fail(409, 'This project no longer exists.');
       }
-      const { revision, originalSlug, ...data } = p;
+      const { revision, originalSlug, ...fields } = p;
+      const data = { ...(existing ? JSON.parse(existing.data) : {}), ...fields };
+      // Creation is immutable and server-owned; never infer it from modification time.
+      if (!existing) data.createdAt = new Date().toISOString();
       const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);
       if(palette)data.palette=palette;else delete data.palette;
       for(const key of ['contentBlocks','instagramUrl','imageDimensions']){const value=p[key]===undefined?(existing?JSON.parse(existing.data)[key]:undefined):p[key];if(value!==null&&value!==undefined)data[key]=value;else delete data[key];}
@@ -118,6 +127,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
         ));
         await bumpOrder();
       }
+      await db.prepare('INSERT OR IGNORE INTO project_identifiers(slug) VALUES(?)').run(p.slug);
       await mediaRefs(data);
       return projectFromRow(await record(p.slug));
     });
@@ -133,7 +143,8 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       if(existing.deleted)fail(409,'Restore this project from the trash first.');
       const fields=Object.fromEntries(Object.entries(input).filter(([key])=>Object.hasOwn(raw,key)));
       const merged=projectSchema.parse({...JSON.parse(existing.data),...fields,slug});
-      const {revision,originalSlug,...data}=merged;
+      const {revision,originalSlug,...fieldsToSave}=merged;
+      const data={...JSON.parse(existing.data),...fieldsToSave};
       const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
       if(palette)data.palette=palette;else delete data.palette;
       await snapshot(existing);
@@ -147,6 +158,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
   async function reorder(req) {
     const input = z.object({ slugs: z.array(z.string()).max(10000), orderRevision: integerField() }).parse(await parseBody(req));
     const updatedOrder = await db.transaction(async () => {
+      await initializeHomepageHero(db);
       if (input.orderRevision !== await orderRevision()) fail(409, 'Project order changed. Reload the project list.');
       const current = (await db.prepare('SELECT slug FROM projects WHERE deleted=0').all()).map(r => r.slug);
       if (input.slugs.length !== current.length || new Set(input.slugs).size !== current.length || input.slugs.some(s => !current.includes(s))) {
@@ -191,5 +203,47 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
     return json(restored);
   }
 
-  return { catalog, list, save, patch, reorder, remove, restore };
+  async function duplicate(req) {
+    const input=z.object({slug:z.string().regex(/^[a-z0-9-]{1,100}$/),revision:integerField().positive()}).strict().parse(await parseBody(req));
+    return db.transaction(async()=>{
+      const source=await record(input.slug); checkRevision(source,input.revision);
+      if(source.deleted)fail(409,'Restore this project before duplicating.');
+      let slug; let suffix=1;
+      do { slug=input.slug.slice(0,85)+'-copy-'+suffix++; } while(await record(slug));
+      const now=new Date().toISOString();
+      const data={...JSON.parse(source.data),slug,published:false,featured:false,designCount:null,designDate:null,createdAt:now};
+      data.title=(data.title+' — Copy').slice(0,150);
+      await db.prepare('INSERT INTO projects(slug,data,published,position,updated) VALUES(?,?,?,?,?)').run(slug,JSON.stringify(data),0,(await db.prepare('SELECT COALESCE(MAX(position),-1)+1 AS n FROM projects').get()).n,now);
+      await db.prepare('INSERT OR IGNORE INTO project_identifiers(slug) VALUES(?)').run(slug);
+      await mediaRefs(data); await bumpOrder();
+      return json(projectFromRow(await record(slug)));
+    });
+  }
+  async function assignDesignYear(req) {
+    const input = z.object({
+      year: z.string().regex(/^[1-9]\d{3}$/),
+      overwritePrecise: z.boolean(),
+      projects: z.array(z.object({slug:z.string().regex(/^[a-z0-9-]{1,100}$/),revision:integerField().positive()})).min(1).max(100),
+    }).parse(await parseBody(req));
+    if (new Set(input.projects.map(item=>item.slug)).size!==input.projects.length) fail(400,'Select each project once.');
+    return db.transaction(async () => {
+      const records = [];
+      for (const item of input.projects) {
+        const row = await record(item.slug);
+        checkRevision(row,item.revision);
+        if (row.deleted) fail(409,'Restore trashed projects before assigning dates.');
+        const data = JSON.parse(row.data);
+        if (data.designDate?.length > 4 && !input.overwritePrecise) fail(409,'Assignment would replace a more precise date.');
+        records.push({row,data});
+      }
+      const updated = new Date().toISOString();
+      for (const {row,data} of records) {
+        await snapshot(row);
+        await db.prepare('UPDATE projects SET data=?,revision=revision+1,updated=? WHERE slug=?')
+          .run(JSON.stringify({...data,designDate:input.year}),updated,row.slug);
+      }
+      return json({updated:records.length});
+    });
+  }
+  return { assignDesignYear, catalog, list, save, patch, reorder, remove, restore, duplicate };
 }

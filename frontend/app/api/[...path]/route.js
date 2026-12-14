@@ -8,7 +8,7 @@ async function proxy(request, { params }) {
     let base;
     try { base = backendBase(); } catch { return Response.json({ error: 'Service temporarily unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
     const target = new URL('/api/' + path.map(encodeURIComponent).join('/'), base); target.search = new URL(request.url).search;
-    const headers = new Headers(); for (const key of ['content-type', 'cookie', 'origin', 'accept']) { const value = request.headers.get(key); if (value) headers.set(key, value); }
+    const headers = new Headers(); for (const key of ['content-type', 'cookie', 'origin', 'accept', 'dnt', 'sec-gpc']) { const value = request.headers.get(key); if (value) headers.set(key, value); }
     if (path[0] === 'transfers' && ['upload', 'download'].includes(path[1]) && path.length === 2) {
         const authorization = request.headers.get('authorization');
         if (authorization) headers.set('authorization', authorization);
@@ -23,7 +23,7 @@ async function proxy(request, { params }) {
             outgoing.set('cdn-cache-control', 'no-store');
             outgoing.set('surrogate-control', 'no-store');
         }
-        if (['POST', 'PATCH', 'DELETE'].includes(request.method) && upstream.status >= 200 && upstream.status < 300) {
+        if (path.join('/') !== 'analytics/view' && ['POST', 'PATCH', 'DELETE'].includes(request.method) && upstream.status >= 200 && upstream.status < 300) {
             revalidatePath('/', 'layout');
         }
         return new Response(upstream.body, { status: upstream.status, headers: outgoing });

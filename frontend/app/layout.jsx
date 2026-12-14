@@ -1,3 +1,4 @@
+import VisitorTracker from '@/components/visitor-tracker';
 import "./globals.css";
 import { ImageLoadingStatus } from '@/components/image-loading-status';
 import { MotionPreferences } from '@/components/motion-preferences';
@@ -8,6 +9,7 @@ import { CustomCursor } from '@/components/cursor';
 import { SecretClubProvider } from '@/components/secret-club-provider';
 import './polish.css';
 import './refinement.css';
+import './localization-layout.css';
 import {dayColorStyles} from '@/lib/day-color';
 import { Outfit } from 'next/font/google';
 
@@ -58,6 +60,7 @@ export default async function RootLayout({ children }) {
             <Preferences initialLocale={locale} initialTheme={theme}>
                 <MotionPreferences>
                 <ImageLoadingStatus />
+                <VisitorTracker enabled={process.env.ANALYTICS_ENABLED==='true'&&!jar.has('krm-session')}/>
                 <CustomCursor />
                 <SecretClubProvider>{children}</SecretClubProvider>
                 </MotionPreferences>

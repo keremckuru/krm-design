@@ -1,40 +1,46 @@
+import {DesignDate} from '@/components/design-date';
 import { T } from '@/components/preferences';
 import { notFound } from 'next/navigation';
 import Link from '@/components/site-link';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
-import { Artwork } from '@/components/creative/shared';
+import {ArchiveReturnLink,ProjectDiscovery} from '@/components/project-discovery';
+import {publicProjects,relatedProjects} from '@/lib/portfolio-discovery';
 import ProjectGallery from '@/components/creative/project-gallery';
-import { NextProjectLink } from '@/components/creative/next-project-link';
+
 
 import ProjectContent from '@/components/project-content';
-import { catalog } from '@/lib/store';
+import ProjectDescription from '@/components/project-description';
+import { catalog, sliceForClient } from '@/lib/store';
+import {cookies} from 'next/headers';
+import {projectMetadata} from '@/lib/project-seo';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Project({ params }) {
+export default async function Project({ params, searchParams }) {
     const { slug } = await params;
 
     // We fetch EVERYTHING so we don't rely on standard APIs on the old render server
-    const all = await catalog();
+    const all = publicProjects(await catalog());
     const currentIndex = all.findIndex(item => item.slug === slug);
     const p = all[currentIndex];
     if (!p) notFound();
     
-    const nextProject = all[(currentIndex + 1) % all.length];
-    const nextImage=nextProject.images[0],nextDimensions=nextProject.imageDimensions?.[nextImage];
-    const nextPreview={slug:nextProject.slug,title:nextProject.title,country:nextProject.country,year:nextProject.year,palette:nextProject.palette,images:[nextImage],imageDimensions:nextDimensions?{[nextImage]:nextDimensions}:undefined};
-
+    const previews=sliceForClient(all);
+    const previous=previews[currentIndex-1]||null,next=previews[currentIndex+1]||null;
+    const related=sliceForClient(relatedProjects(p,all));
+    const {lang:sharedLocale}=await searchParams;
     return (
         <main>
             <SiteHeader />
             <section className="page-heading">
-                <Link className="eyebrow" href="/projects"><T>{"← All projects"}</T></Link>
+                <ArchiveReturnLink/>
                 <h1 className="project-title">{p.title}</h1>
                 <div className="case-tags">
+                    {p.archiveId&&<span className="archive-identifier">{p.archiveId}</span>}
                     <span><T>{p.country}</T></span>
                     <span>{p.brand}</span>
-                    <span>{p.year}</span>
+                    <span>{p.year}</span><DesignDate value={p.designDate}/>
                     <span><T>{p.status}</T></span>
                 </div>
             </section>
@@ -44,23 +50,13 @@ export default async function Project({ params }) {
             <section className="case-description">
                 <p className="eyebrow"><T>{"Design / Kerem Can Kuru"}</T></p>
                 <div>
-                    <p><T>{p.description}</T></p>
+                    <ProjectDescription text={p.description} lead={p.descriptionEmphasis?.lead} closing={p.descriptionEmphasis?.closing}/>
                     {p.status === 'Concept' && <small><T>{"Independent concept. Not an official collaboration or endorsement by the featured clubs or brands."}</T></small>}
                 </div>
             </section>
 
             <ProjectContent project={p}/>
-            <section className="next-project-teaser">
-                <NextProjectLink project={nextPreview} className="next-project-card" data-project-slug={nextProject.slug}>
-                    <div className="next-project-image">
-                        <Artwork project={nextPreview} previewOnly/>
-                    </div>
-                    <div className="next-project-info">
-                        <p className="eyebrow"><T>{"Next project"}</T></p>
-                        <div><h2>{nextProject.title}</h2><p className="eyebrow">{nextProject.year} / <T>{nextProject.country}</T></p><span className="next-project-direction" aria-hidden="true">↗</span></div>
-                    </div>
-                </NextProjectLink>
-            </section>
+            <ProjectDiscovery current={{slug:p.slug,title:p.title}} projects={previews} previous={previous} next={next} related={related} sharedLocale={sharedLocale}/>
 
             <section className="closing">
                 <p><T>{"Have something in mind?"}</T></p>
@@ -75,23 +71,8 @@ export default async function Project({ params }) {
 export async function generateMetadata({ params }) {
     const { slug } = await params;
     const all = await catalog();
-    const p = all.find(item => item.slug === slug);
-    if (!p) return { title: "Project not found — KRM Design" };
+    const p = publicProjects(all).find(item => item.slug === slug);
+    if (!p) return projectMetadata(null);
 
-    return {
-        title: p.title + " — KRM Design",
-        description: p.description?.slice(0, 160) || '',
-        alternates: {canonical: `/projects/${p.slug}`},
-        openGraph: {
-            url: `/projects/${p.slug}`,
-            title: p.title + " — KRM Design",
-            description: p.description?.slice(0, 160) || '',
-            images: [
-                {
-                    url: p.images[0],
-                }
-            ],
-            type: 'article',
-        }
-    };
+    return projectMetadata(p,(await cookies()).get('krm-language')?.value||'en');
 }

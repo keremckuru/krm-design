@@ -6,8 +6,10 @@ import { useGalleryVisibility } from '@/lib/gallery-loading';
 import { mediaImageUrl } from '@/lib/media';
 import Link from 'next/link';
 import { usePreferences, T } from './preferences';
+import {useProjectInteraction} from './use-project-interaction';
 
 export function HomeSlider({ projects }) {
+    const interaction=useProjectInteraction();
     const { t } = usePreferences();
     const [index, setIndex] = useState(0);
     const {ref,active}=useGalleryVisibility('(min-width: 768px)');
@@ -21,15 +23,16 @@ export function HomeSlider({ projects }) {
         if (!active || !running) return;
         if (typeof window !== 'undefined' && window.innerWidth < 768) return;
         const timer = setInterval(() => {
+            if(!interaction.canAdvance())return;
             setIndex((i) => (i + 1) % projects.length);
-        }, 2000);
+        }, 4500);
         return () => clearInterval(timer);
     }, [projects.length,active,running]);
 
     if (projects.length === 0) return null;
 
     return (
-        <div ref={ref} className="home-spatial-gallery">
+        <div ref={ref} className="home-spatial-gallery" {...interaction.handlers}>
             <div className="home-gallery-stage">
             <AnimatePresence initial={false} custom={index}>
                 {projects.map((p, i) => {
