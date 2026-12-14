@@ -34,6 +34,7 @@ export function ProjectCards({ projects, groupByCountry = false }) {
 }
 export function Archive({projects,initialParams={}}) {
  const {t,locale}=usePreferences(),[state,setState]=useState(()=>readPortfolioState(initialParams,projects)),[density,setDensity]=useState('standard'),exploreButton=useRef(null),current=useRef(state);
+ const [filtersOpen,setFiltersOpen]=useState(false);
  current.current=state;
  const options=useMemo(()=>portfolioOptions(projects),[projects]);
  const shown=useMemo(()=>filterPortfolio(projects,state,locale,t),[projects,state,locale]);
@@ -61,23 +62,63 @@ export function Archive({projects,initialParams={}}) {
  const reset=()=>update({...portfolioDefaults,view:state.view});
  const exitExplore=()=>{update({view:'grid',page});requestAnimationFrame(()=>exploreButton.current?.focus({preventScroll:true}));};
  return <div className="portfolio-discovery" data-density={density}>
-  <div className="filter-bar">
-   <input aria-label={t('Search projects')} placeholder={t('Search team, project, brand…')} value={state.q} onChange={e=>update({q:e.target.value},true)}/>
-   <div className="filter-tabs">{['All','Club','National'].map(kind=><button key={kind} aria-pressed={state.kind===kind} onClick={()=>update({kind})}>{t(kind)}</button>)}</div>
-   {['country','team','brand','category'].map(key=><Select key={key} value={state[key]||'__all'} onValueChange={value=>update({[key]:value==='__all'?portfolioDefaults[key]:value})}>
-    <SelectTrigger aria-label={t({country:'Filter by country',team:'Team',brand:'Brand',category:'Category'}[key])}><SelectValue/></SelectTrigger><SelectContent>
-     <SelectItem value={key==='country'?'All countries':'__all'}>{t({country:'All countries',team:'All teams',brand:'All brands',category:'All categories'}[key])}</SelectItem>
-     {sortLabels(options[key],locale,key==='country'||key==='category'?t:undefined).map(value=><SelectItem key={value} value={value}>{key==='team'||key==='brand'?value:t(value)}</SelectItem>)}
-    </SelectContent></Select>)}
-   <Select value={state.sort} onValueChange={sort=>update({sort})}><SelectTrigger aria-label={t('Sort projects')}><SelectValue/></SelectTrigger><SelectContent>
-    {[['default','Default Order'],['design-newest','Newest Designs'],['design-oldest','Oldest Designs'],['newest','Recently Added'],...(state.sort==='oldest'?[['oldest','Earliest Added']]:[]),['a-z','A to Z'],['z-a','Z to A'],['country','Group by country']].map(([value,label])=><SelectItem key={value} value={value}>{t(label)}</SelectItem>)}
-   </SelectContent></Select>
+  <div className={'filter-bar archive-toolbar'+(filtersOpen?' is-expanded':'')}>
+  <div className="archive-search">
+    <input aria-label={t('Search projects')} placeholder={t('Search team, project, brand…')} value={state.q} onChange={e=>update({q:e.target.value},true)}/>
+    <button type="button" className="archive-filter-toggle" aria-expanded={filtersOpen} aria-controls="archive-filter-panel" onClick={()=>setFiltersOpen(v=>!v)}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M4 7h16M4 17h16"/>
+        <circle cx="9" cy="7" r="2" fill="var(--paper)"/>
+        <circle cx="15" cy="17" r="2" fill="var(--paper)"/>
+      </svg>
+      {t('Filters')}{active.filter(([k])=>k!=='q').length>0?' ('+active.filter(([k])=>k!=='q').length+')':''}
+      <span aria-hidden="true">{filtersOpen?'−':'+'}</span>
+    </button>
   </div>
-  <div className="portfolio-filter-summary"><p role="status">{t('Results: {shown} of {total}',{shown:shown.length,total:projects.length})} · {t('Active filters: {count}',{count:active.length})}</p>{active.map(([key,value])=><button key={key} onClick={()=>update({[key]:portfolioDefaults[key]})} aria-label={t('Remove filter')+': '+t(value)}>{key==='team'||key==='brand'||key==='q'?value:t(value)} ×</button>)}{(active.length>0||state.sort!=='default')&&<button onClick={reset}>{t('Clear filters ✕')}</button>}</div>
-  {['newest','oldest'].includes(state.sort)&&<p className="portfolio-sort-note">{t('Projects without a recorded creation date appear last.')}</p>}
-  <div className="creative-mode-bar" role="group" aria-label={t('Image gallery')}><button aria-pressed={state.view==='grid'} onClick={()=>update({view:'grid',page})}>{t('Grid View')}</button><button ref={exploreButton} aria-pressed={state.view==='explore'} onClick={()=>update({view:'explore',page})}>{t('Explore')}</button><a href="/world">{t('World Index')} ↗</a>
-   {state.view==='grid'&&<div className="density-controls" role="group" aria-label={t('Grid density')}>{[['comfortable','Comfortable'],['standard','Standard'],['compact','Compact']].map(([value,label])=><button key={value} aria-pressed={density===value} onClick={()=>{setDensity(value);try{safeWrite(localStorage,'krm-grid-density',value);}catch{}}}>{t(label)}</button>)}</div>}
+
+  <div id="archive-filter-panel" className="archive-filter-panel" hidden={!filtersOpen}>
+    <div className="filter-tabs">{['All','Club','National'].map(kind=><button key={kind} aria-pressed={state.kind===kind} onClick={()=>update({kind})}>{t(kind)}</button>)}</div>
+
+    {['country','team','brand','category'].map(key=><Select key={key} value={state[key]||'__all'} onValueChange={value=>update({[key]:value==='__all'?portfolioDefaults[key]:value})}>
+      <SelectTrigger aria-label={t({country:'Filter by country',team:'Team',brand:'Brand',category:'Category'}[key])}><SelectValue/></SelectTrigger>
+      <SelectContent>
+        <SelectItem value={key==='country'?'All countries':'__all'}>{t({country:'All countries',team:'All teams',brand:'All brands',category:'All categories'}[key])}</SelectItem>
+        {sortLabels(options[key],locale,key==='country'||key==='category'?t:undefined).map(value=><SelectItem key={value} value={value}>{key==='team'||key==='brand'?value:t(value)}</SelectItem>)}
+      </SelectContent>
+    </Select>)}
+
+    {state.view==='grid'&&<div className="archive-density">
+      <span>{t('Grid density')}</span>
+      <div className="creative-mode-bar density-controls" role="group" aria-label={t('Grid density')}>
+        {[['comfortable','Comfortable'],['standard','Standard'],['compact','Compact']].map(([value,label])=><button key={value} aria-pressed={density===value} onClick={()=>{setDensity(value);try{safeWrite(localStorage,'krm-grid-density',value);}catch{}}}>{t(label)}</button>)}
+      </div>
+    </div>}
   </div>
-  {shown.length?state.view==='explore'?<Explore key={portfolioQuery({...state,page:1})} projects={shown} initialPage={page} onPage={page=>update({page})} onExit={exitExplore}/>:<>{yearGroups?[...yearGroups].map(([year,items])=><section className="design-year-group" key={year}><h2>{year?Number(year).toLocaleString(locale,{useGrouping:false}):t('Undated')}</h2><ProjectCards projects={items}/></section>):<ProjectCards projects={pageProjects} groupByCountry={state.sort==='country'}/>}{shown.length>36&&<nav className="creative-controls" aria-label={t('Pagination')}><button aria-label={t('Previous page')} disabled={page===1} onClick={()=>update({page:page-1})}>←</button><span>{page} / {pageCount}</span><button aria-label={t('Next page')} disabled={page===pageCount} onClick={()=>update({page:page+1})}>→</button></nav>}</>:<div className="empty-state"><p>{t('No projects match these filters.')}</p><button onClick={reset}>{t('Clear filters ✕')}</button></div>}
+
+  <div className="archive-sort">
+    <Select value={state.sort} onValueChange={sort=>update({sort})}>
+      <SelectTrigger aria-label={t('Sort projects')}><SelectValue/></SelectTrigger>
+      <SelectContent>
+        {[['default','Default Order'],['design-newest','Newest Designs'],['design-oldest','Oldest Designs'],['newest','Recently Added'],...(state.sort==='oldest'?[['oldest','Earliest Added']]:[]),['a-z','A to Z'],['z-a','Z to A'],['country','Group by country']].map(([value,label])=><SelectItem key={value} value={value}>{t(label)}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  </div>
+
+  <div className="creative-mode-bar archive-views" role="group" aria-label={t('Image gallery')}>
+    <button aria-pressed={state.view==='grid'} onClick={()=>update({view:'grid',page})}>{t('Grid View')}</button>
+    <button ref={exploreButton} aria-pressed={state.view==='explore'} onClick={()=>update({view:'explore',page})}>{t('Explore')}</button>
+  </div>
+
+  <div className="portfolio-filter-summary archive-results">
+    <p role="status">{t('Results: {shown} of {total}',{shown:shown.length,total:projects.length})}</p>
+    <a className="archive-world-link" href="/world">{t('World Index')} ↗</a>
+    {active.length>0&&<div className="archive-active-filters">
+      {active.map(([key,value])=><button key={key} onClick={()=>update({[key]:portfolioDefaults[key]})} aria-label={t('Remove filter')+': '+t(value)}>{key==='team'||key==='brand'||key==='q'?value:t(value)} ×</button>)}
+    </div>}
+    {(active.length>0||state.sort!=='default')&&<button onClick={reset}>{t('Clear filters ✕')}</button>}
+  </div>
+ </div>
+ {['newest','oldest'].includes(state.sort)&&<p className="portfolio-sort-note">{t('Projects without a recorded creation date appear last.')}</p>}
+{shown.length?state.view==='explore'?<Explore key={portfolioQuery({...state,page:1})} projects={shown} initialPage={page} onPage={page=>update({page})} onExit={exitExplore}/>:<>{yearGroups?[...yearGroups].map(([year,items])=><section className="design-year-group" key={year}><h2>{year?Number(year).toLocaleString(locale,{useGrouping:false}):t('Undated')}</h2><ProjectCards projects={items}/></section>):<ProjectCards projects={pageProjects} groupByCountry={state.sort==='country'}/>}{shown.length>36&&<nav className="creative-controls" aria-label={t('Pagination')}><button aria-label={t('Previous page')} disabled={page===1} onClick={()=>update({page:page-1})}>←</button><span>{page} / {pageCount}</span><button aria-label={t('Next page')} disabled={page===pageCount} onClick={()=>update({page:page+1})}>→</button></nav>}</>:<div className="empty-state"><p>{t('No projects match these filters.')}</p><button onClick={reset}>{t('Clear filters ✕')}</button></div>}
  </div>;
 }

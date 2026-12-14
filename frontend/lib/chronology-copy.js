@@ -1,4 +1,5 @@
-﻿export const chronologyCopy = {
+export const chronologyCopy = {
+ 'Filters':'Filtreler|Filtros|Filter|Filtres|Filtre|Filtri|Filtros|Filters|Filtri|Filter|Filtre|Filtry|絞り込み|필터',
  'Default Order':'Varsayılan sıra|Orden predeterminado|Standardreihenfolge|Ordre par défaut|Standardrekkefølge|Ordine predefinito|Ordem padrão|Standaardvolgorde|Zadani redoslijed|Standardordning|Standardrækkefølge|Kolejność domyślna|既定順|기본 순서',
  'Newest Designs':'En yeni tasarımlar|Diseños más recientes|Neueste Entwürfe|Créations les plus récentes|Nyeste design|Design più recenti|Designs mais recentes|Nieuwste ontwerpen|Najnoviji dizajni|Nyaste designer|Nyeste design|Najnowsze projekty|デザインが新しい順|최신 디자인순',
  'Oldest Designs':'En eski tasarımlar|Diseños más antiguos|Älteste Entwürfe|Créations les plus anciennes|Eldste design|Design meno recenti|Designs mais antigos|Oudste ontwerpen|Najstariji dizajni|Äldsta designer|Ældste design|Najstarsze projekty|デザインが古い順|오래된 디자인순',
