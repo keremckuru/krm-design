@@ -161,3 +161,26 @@ test('Anniversary starts in 2027 and never affects launch day',()=>{
     assert.equal(seasonalEdition(new Date('2028-12-15T12:00:00Z')),'anniversary');
     assert.equal(seasonalEdition(new Date('2027-12-16T12:00:00Z')),'');
 });
+
+
+test('Disabled cultural editions fall back to overlapping seasonal themes',()=>{
+    const date=new Date('2027-06-25T12:00:00Z');
+
+    assert.equal(seasonalEdition(date,'auto'),'midsommar');
+    assert.equal(seasonalEdition(date,'auto',['midsommar']),'summer');
+    assert.equal(seasonalEdition(date,'auto',['midsommar','summer']),'');
+});
+
+test('Manual mode overrides automatic exclusions',()=>{
+    const date=new Date('2027-06-25T12:00:00Z');
+
+    assert.equal(
+        seasonalEdition(date,'croatia',['croatia']),
+        'croatia'
+    );
+
+    assert.equal(
+        seasonalEdition(date,'off'),
+        ''
+    );
+});

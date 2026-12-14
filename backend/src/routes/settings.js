@@ -2,6 +2,28 @@ import { z } from 'zod';
 import { initializeHomepageHero, resolveHomepageHero } from '../homepage-hero.js';
 import { stringField, integerField } from '../validation.js';
 
+
+const seasonalIds=[
+    'valentine','eid-fitr','spring','easter',
+    'children','eid-adha','norway','summer',
+    'autumn','republic','halloween','remembrance',
+    'christmas','newyear','ireland','oranje',
+    'football','croatia','midsommar','muertos',
+    'anniversary'
+];
+
+const seasonalSchema=z.object({
+    mode:z.enum(['auto','off',...seasonalIds]),
+    motion:z.boolean(),
+    disabled:z.array(z.enum(seasonalIds)).max(21)
+}).strict();
+
+const defaultSeasonal={
+    mode:'auto',
+    motion:true,
+    disabled:[]
+};
+
 export function createSettingsModule({ db, auth, fail, json, parseBody }) {
   async function publicSettings() {
     return json(JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data));
@@ -11,7 +33,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
     await auth.requireAdmin(req);
     await initializeHomepageHero(db);
     const row = (await db.prepare('SELECT * FROM settings WHERE id=1').get());
-    return json({ ...JSON.parse(row.data), revision: row.revision });
+    return json({ seasonal:defaultSeasonal, ...JSON.parse(row.data), revision: row.revision });
   }
 
   async function save(req) {
@@ -23,6 +45,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       revision: integerField(),
       homepageHero: z.string().regex(/^[a-z0-9-]{1,100}$/).nullable().optional(),
       homepageHeroMode: z.enum(['manual','daily-random']).optional(),
+      seasonal: seasonalSchema.optional(),
     }).parse(await parseBody(req));
     const previous=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
     const data={...previous,...fields};

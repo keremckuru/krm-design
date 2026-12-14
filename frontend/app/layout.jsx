@@ -1,3 +1,4 @@
+import {siteSettings} from '@/lib/store';
 import SeasonalExperience from '@/components/seasonal-experience';
 import VisitorTracker from '@/components/visitor-tracker';
 import "./globals.css";
@@ -52,6 +53,7 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
     const jar = await cookies();
+    const seasonalSettings=await siteSettings().then(s=>s.seasonal).catch(()=>undefined);
     const locale = (locales.some(([code]) => code === jar.get('krm-language')?.value) ? jar.get('krm-language').value : 'en');
     const cookieTheme = jar.get('krm-theme')?.value;
     const theme = cookieTheme === 'pantone' ? 'pantone' : (cookieTheme === 'dark' ? 'dark' : 'light');
@@ -61,7 +63,7 @@ export default async function RootLayout({ children }) {
             <Preferences initialLocale={locale} initialTheme={theme}>
                 <MotionPreferences>
                 <ImageLoadingStatus />
-                <SeasonalExperience mode={process.env.KRM_SEASON_MODE || 'auto'}/>
+                <SeasonalExperience mode={process.env.KRM_SEASON_MODE || 'auto'} configuration={seasonalSettings}/>
                 <VisitorTracker enabled={process.env.ANALYTICS_ENABLED==='true'&&!jar.has('krm-session')}/>
                 <CustomCursor />
                 <SecretClubProvider>{children}</SecretClubProvider>

@@ -6,66 +6,110 @@ import {useMotionRunning} from './motion-preferences';
 import {seasonalEdition,seasonalModes} from '@/lib/seasonal-edition';
 import './seasonal-experience.css';
 
-export default function SeasonalExperience({mode='auto'}) {
+const animations={
+    christmas:'',
+    newyear:'krm-season-sparkles',
+    easter:'krm-season-easter',
+    children:'krm-season-confetti',
+    valentine:'krm-season-hearts',
+    halloween:'krm-season-bats',
+    ireland:'krm-season-clover',
+    midsommar:'krm-season-flowers',
+    spring:'krm-season-petals',
+    autumn:'krm-season-leaves'
+};
+
+export default function SeasonalExperience({
+    mode='auto',
+    configuration
+}){
     const pathname=usePathname();
     const running=useMotionRunning();
     const [edition,setEdition]=useState('');
+
+    const studioMode=configuration?.mode||'auto';
+    const disabled=Array.isArray(configuration?.disabled)
+        ?configuration.disabled:[];
+    const disabledKey=JSON.stringify(disabled);
+    const motion=configuration?.motion!==false;
 
     useEffect(()=>{
         const root=document.documentElement;
 
         const update=()=>{
             const hostname=window.location.hostname;
-            const preview=/^frontend-[a-z0-9]+-krmdesign\.vercel\.app$/.test(hostname)
-                || hostname==='localhost';
 
-            const requested=new URLSearchParams(location.search).get('season');
+            const preview=
+                /^frontend-[a-z0-9]+-krmdesign\.vercel\.app$/.test(hostname)
+                ||hostname==='localhost';
 
-            let effectiveMode=mode;
+            let effectiveMode=mode==='auto'
+                ?studioMode:mode;
 
-            if(preview && mode!=='off'){
-                try {
-                    if(requested==='auto')
+            if(preview&&mode!=='off'){
+                const requested=new URLSearchParams(
+                    window.location.search
+                ).get('season');
+
+                try{
+                    if(requested==='auto'){
                         sessionStorage.removeItem('krm-season-preview');
-                    else if(seasonalModes.includes(requested))
+                    }else if(seasonalModes.includes(requested)){
                         sessionStorage.setItem('krm-season-preview',requested);
+                    }
 
                     const saved=sessionStorage.getItem('krm-season-preview');
 
-                    if(seasonalModes.includes(saved))
+                    if(seasonalModes.includes(saved)){
                         effectiveMode=saved;
-                } catch {
-                    if(seasonalModes.includes(requested))
+                    }
+                }catch{
+                    if(seasonalModes.includes(requested)){
                         effectiveMode=requested;
+                    }
                 }
             }
 
             const next=pathname?.startsWith('/admin')
-                ? '' : seasonalEdition(new Date(),effectiveMode);
+                ?''
+                :seasonalEdition(
+                    new Date(),
+                    effectiveMode,
+                    JSON.parse(disabledKey)
+                );
 
-            if(next) root.dataset.krmSeason=next;
+            if(next)root.dataset.krmSeason=next;
             else delete root.dataset.krmSeason;
 
             setEdition(next);
         };
 
         update();
+
         const timer=setInterval(update,30000);
+
         document.addEventListener('visibilitychange',update);
 
-        return ()=>{
+        return()=>{
             clearInterval(timer);
             document.removeEventListener('visibilitychange',update);
             delete root.dataset.krmSeason;
         };
-    },[pathname,mode]);
+    },[pathname,mode,studioMode,disabledKey]);
 
-    if(!['christmas','newyear','easter','children','valentine','halloween','ireland','midsommar'].includes(edition)||!running||pathname!=='/')
-        return null;
+    if(
+        !Object.hasOwn(animations,edition)||
+        !running||
+        !motion||
+        pathname!=='/'
+    )return null;
 
     return (
-        <div className={'krm-season-snow'+(edition==='newyear'?' krm-season-sparkles':edition==='easter'?' krm-season-easter':edition==='children'?' krm-season-confetti':edition==='valentine'?' krm-season-hearts':edition==='halloween'?' krm-season-bats':edition==='ireland'?' krm-season-clover':edition==='midsommar'?' krm-season-flowers':'')} aria-hidden="true" data-motion-once>
-                        
+        <div
+            className={'krm-season-snow '+animations[edition]}
+            aria-hidden="true"
+            data-motion-once
+        >
             {Array.from({length:20},(_,i)=>(
                 <span key={i} style={{
                     '--x':`${(i*37+11)%100}%`,

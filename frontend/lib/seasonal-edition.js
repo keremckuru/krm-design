@@ -59,7 +59,7 @@ function matchesEdition(e,year,month,day){
     return day>=start && day<=end;
 }
 
-export function seasonalEdition(date=new Date(),mode='auto') {
+export function seasonalEdition(date=new Date(),mode='auto',disabled=[]){
     if(mode==='off') return '';
     if(seasonalModes.includes(mode)) return mode;
 
@@ -71,5 +71,5 @@ export function seasonalEdition(date=new Date(),mode='auto') {
     const month=Number(parts.month);
     const day=Number(parts.day);
 
-    return annualEditions.find(e=>matchesEdition(e,year,month,day))?.id || '';
+    return annualEditions.find(e=>matchesEdition(e,year,month,day)&&!disabled.includes(e.id))?.id || '';
 }

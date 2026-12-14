@@ -1142,3 +1142,204 @@ html[data-krm-season=anniversary][data-theme=light]
         -webkit-text-fill-color:currentColor;
     }
 }
+
+
+/* Seasonal Art Direction — Collection 3 */
+
+/* Ramadan — geometric ornament */
+
+html[data-krm-season=eid-fitr]:is([data-theme=light],[data-theme=dark])
+.hero-heading {
+    background-image:
+        linear-gradient(90deg,var(--paper) 25%,transparent),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C7A76B' stroke-opacity='.24' stroke-width='.8'%3E%3Crect x='16' y='16' width='32' height='32'/%3E%3Crect x='16' y='16' width='32' height='32' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='9'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-krm-season=eid-fitr][data-theme=dark]
+.hero-heading h1 em {
+    color:#E4CB99;
+}
+
+html[data-krm-season=eid-fitr][data-theme=light]
+.hero-heading h1 em {
+    color:#83682F;
+}
+
+/* Eid al-Adha — Anatolian geometry */
+
+html[data-krm-season=eid-adha]:is([data-theme=light],[data-theme=dark])
+.hero-heading {
+    background-image:
+        linear-gradient(90deg,var(--paper) 25%,transparent),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C4A47B' stroke-opacity='.28'%3E%3Cpath d='M32 3L61 32 32 61 3 32Z M32 12L52 32 32 52 12 32Z M32 22L42 32 32 42 22 32Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-krm-season=eid-adha][data-theme=dark]
+.hero-heading h1 em {
+    color:#D9B98E;
+}
+
+html[data-krm-season=eid-adha][data-theme=light]
+.hero-heading h1 em {
+    color:#896441;
+}
+
+/* Shared gentle falling motion */
+
+@keyframes krm-botanical-fall {
+    0% {
+        transform:translate3d(0,-30px,0) rotate(0deg);
+        opacity:0;
+    }
+    15%,80% {
+        opacity:.65;
+    }
+    50% {
+        transform:translate3d(var(--drift),50dvh,0) rotate(160deg);
+    }
+    100% {
+        transform:translate3d(0,108dvh,0) rotate(340deg);
+        opacity:0;
+    }
+}
+
+/* Spring — petals */
+
+.krm-season-petals span {
+    width:11px;
+    height:18px;
+    border-radius:80% 15% 80% 30%;
+    background:#D8A6BA;
+    box-shadow:none;
+    animation:krm-botanical-fall var(--duration)
+        linear var(--delay) infinite;
+}
+
+.krm-season-petals span:nth-child(3n) {
+    background:#F0D0DD;
+    width:8px;
+    height:13px;
+}
+
+.krm-season-petals span:nth-child(4n) {
+    background:#A4BC8F;
+}
+
+html[data-krm-season=spring][data-theme=dark]
+.hero-heading h1 em {
+    color:#D6DDB5;
+}
+
+html[data-krm-season=spring][data-theme=light]
+.hero-heading h1 em {
+    color:#587747;
+}
+
+/* Summer — Mediterranean sunlight */
+
+html[data-krm-season=summer]:is([data-theme=light],[data-theme=dark])
+.hero-heading {
+    background-image:radial-gradient(
+        ellipse at 100% 0%,
+        #EBCB5840 0%,
+        #EBCB5814 35%,
+        transparent 68%
+    );
+}
+
+html[data-krm-season=summer][data-theme=dark]
+.hero-heading h1 em {
+    color:#EBCB58;
+}
+
+html[data-krm-season=summer][data-theme=light]
+.hero-heading h1 em {
+    color:#214B76;
+}
+
+html[data-krm-season=summer]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    background-image:linear-gradient(
+        110deg,#EBCB58,#FFE3A0,#EBCB58
+    ) !important;
+}
+
+/* Autumn — falling leaves */
+
+.krm-season-leaves span {
+    width:14px;
+    height:24px;
+    border-radius:0 65% 0 65%;
+    background:linear-gradient(
+        90deg,#B8835E 48%,#74503A 49%,#D2A27A 53%
+    );
+    box-shadow:none;
+    animation:krm-botanical-fall var(--duration)
+        linear var(--delay) infinite;
+}
+
+.krm-season-leaves span:nth-child(3n) {
+    width:12px;
+    height:18px;
+    background:#B44C36;
+}
+
+.krm-season-leaves span:nth-child(4n) {
+    background:#C19B55;
+}
+
+html[data-krm-season=autumn][data-theme=dark]
+.hero-heading h1 em {
+    color:#D2A27A;
+}
+
+html[data-krm-season=autumn][data-theme=light]
+.hero-heading h1 em {
+    color:#865338;
+}
+
+/* Reliable motion for existing cultural particles */
+
+.krm-season-clover span,
+.krm-season-flowers span {
+    animation-name:krm-botanical-fall;
+}
+
+/* Remembrance — restrained editorial treatment */
+
+html[data-krm-season=remembrance]:is([data-theme=light],[data-theme=dark])
+.ticker-remembrance {
+    padding:28px 24px;
+    letter-spacing:.12em;
+    border-color:var(--line);
+}
+
+html[data-krm-season=remembrance]:is([data-theme=light],[data-theme=dark])
+.ticker-remembrance::before {
+    content:"1881 — 1938";
+    display:block;
+    font-size:11px;
+    letter-spacing:.18em;
+}
+
+html[data-krm-season=remembrance]:is([data-theme=light],[data-theme=dark])
+.ticker-remembrance {
+    flex-direction:column;
+    gap:10px;
+}
+
+@media(max-width:767px) {
+    .krm-season-petals span:nth-child(n+8),
+    .krm-season-leaves span:nth-child(n+8) {
+        display:none;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .krm-season-petals,
+    .krm-season-leaves,
+    .krm-season-clover,
+    .krm-season-flowers {
+        display:none;
+    }
+}
