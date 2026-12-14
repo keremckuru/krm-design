@@ -45,8 +45,8 @@ export function SiteHeader() {
     return <>
         <header className="site-header">
             <Link className="wordmark" href="/" aria-label={t("KRM Design home")}>
-                <Image src="/krmIconLightMode.png" alt="" width={110} height={40} className="logo-img logo-light" priority />
-                <Image src="/krmIconDarkMode.png" alt="" width={110} height={40} className="logo-img logo-dark" priority />
+                <span className="seasonal-logo"><Image src="/krmIconLightMode.png" alt="" width={110} height={40} className="logo-img logo-light" priority />
+                <Image src="/krmIconDarkMode.png" alt="" width={110} height={40} className="logo-img logo-dark" priority /></span>
             </Link>
             <nav aria-label={t("Main navigation")}>
                 {links.slice(1, 4).map(([href, label]) => <Link key={href} href={href}><T>{label}</T></Link>)}
