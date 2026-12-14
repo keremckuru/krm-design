@@ -614,3 +614,175 @@ html[data-krm-season=children][data-theme=dark]
         opacity:0;
     }
 }
+
+
+/* Seasonal closing and footer consistency */
+
+html[data-krm-season][data-theme=dark] .closing {
+    background:color-mix(in srgb,var(--paper) 88%,var(--ink));
+    color:var(--ink);
+}
+
+html[data-krm-season][data-theme=dark] .site-footer {
+    background:var(--paper);
+    color:var(--ink);
+}
+
+/* Love of the Game */
+
+html[data-krm-season=valentine]:is([data-theme=light],[data-theme=dark]) {
+    --acid:#96334F;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season=valentine][data-theme=dark]
+.hero-heading {
+    background-image:radial-gradient(
+        ellipse at 10% 80%,#96334F24,transparent 65%
+    );
+}
+
+html[data-krm-season=valentine][data-theme=dark]
+.home-hero .hero-heading h1 em {
+    background-image:linear-gradient(
+        115deg,#F5D5DD,#D984A0,#F5B9C5
+    );
+    background-clip:text;
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    line-height:1.12;
+    padding-bottom:.16em;
+}
+
+html[data-krm-season=valentine][data-theme=light]
+.home-hero .hero-heading h1 em {
+    color:#96334F;
+}
+
+.krm-season-hearts span {
+    top:100%;
+    width:12px;
+    height:12px;
+    background:#D984A0;
+    border-radius:0;
+    box-shadow:none;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C8 17 2 13 2 7.5 2 1 10 0 12 6 14 0 22 1 22 7.5 22 13 16 17 12 21Z'/%3E%3C/svg%3E") center/contain no-repeat;
+    animation:krm-heart-rise var(--duration) linear var(--delay) infinite;
+}
+
+.krm-season-hearts span:nth-child(3n) {
+    width:18px;
+    height:18px;
+    background:#A84961;
+}
+
+.krm-season-hearts span:nth-child(4n) {
+    width:8px;
+    height:8px;
+    background:#F5B9C5;
+}
+
+@keyframes krm-heart-rise {
+    0% {
+        transform:translate3d(0,20px,0) rotate(-15deg);
+        opacity:0;
+    }
+    20%,75% { opacity:.65; }
+    100% {
+        transform:translate3d(var(--drift),-110dvh,0) rotate(20deg);
+        opacity:0;
+    }
+}
+
+/* After Dark */
+
+html[data-krm-season=halloween][data-theme=dark]
+.hero-heading {
+    background-image:radial-gradient(
+        ellipse at 85% 15%,#A45D2D40,transparent 55%
+    );
+}
+
+html[data-krm-season=halloween][data-theme=dark]
+.home-hero .hero-heading h1 em {
+    color:#E5A36C;
+    text-shadow:0 0 24px #C0783B30;
+}
+
+html[data-krm-season=halloween][data-theme=light]
+.home-hero .hero-heading h1 em {
+    color:#8A4625;
+}
+
+.krm-season-bats span {
+    left:-70px;
+    top:var(--x);
+    width:38px;
+    height:18px;
+    background:#211626;
+    box-shadow:none;
+    border-radius:0;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 44'%3E%3Cpath d='M0 5Q25 0 40 19L43 10L50 17L57 10L60 19Q75 0 100 5Q82 15 79 31Q65 22 60 38Q50 30 40 38Q35 22 21 31Q18 15 0 5Z'/%3E%3C/svg%3E") center/contain no-repeat;
+    animation:krm-bat-flight var(--duration) linear var(--delay) infinite;
+}
+
+html[data-theme=dark] .krm-season-bats span {
+    background:#B17D58;
+}
+
+.krm-season-bats span:nth-child(n+9) {
+    display:none;
+}
+
+.krm-season-bats span:nth-child(3n) {
+    width:54px;
+    height:24px;
+}
+
+@keyframes krm-bat-flight {
+    0% {
+        transform:translate3d(0,0,0) rotate(-12deg);
+        opacity:0;
+    }
+    20% { opacity:.65; }
+    45% {
+        transform:translate3d(45vw,-45px,0) rotate(10deg);
+    }
+    70% {
+        transform:translate3d(70vw,15px,0) rotate(-10deg);
+        opacity:.65;
+    }
+    100% {
+        transform:translate3d(calc(100vw + 100px),-50px,0) rotate(8deg);
+        opacity:0;
+    }
+}
+
+@media(max-width:767px) {
+    .krm-season-hearts span:nth-child(n+9),
+    .krm-season-bats span:nth-child(n+5) {
+        display:none;
+    }
+}
+
+@media(forced-colors:active) {
+    html[data-krm-season=valentine]
+    .home-hero .hero-heading h1 em {
+        -webkit-text-fill-color:currentColor;
+    }
+}
+
+
+/* Seasonal remembrance message */
+html[data-krm-season=remembrance]:is([data-theme=light],[data-theme=dark])
+.ticker-remembrance {
+    justify-content:center;
+    text-align:center;
+    white-space:normal;
+    line-height:1.6;
+    padding:18px 24px;
+    letter-spacing:.08em;
+    font-weight:500;
+    background:var(--ink);
+    color:var(--paper);
+}
