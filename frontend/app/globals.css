@@ -3010,3 +3010,12 @@ html:lang(ja) .ultra-hero h1, html:lang(ko) .ultra-hero h1 { font-size: clamp(40
 html:lang(ja) h1 em { font-family: 'Yu Mincho', 'MS Mincho', serif; font-style: normal; }
 html:lang(ko) h1 em { font-family: Batang, 'Apple Myungjo', serif; font-style: normal; }
 @media (max-width: 768px) { .service-row { grid-template-columns: 1fr; gap: 8px; } }
+
+
+/* Interactive menus must close even when motion is paused */
+
+[data-slot="select-content"][data-state="closed"],
+html[data-motion-paused="true"] [data-slot="select-content"] {
+    animation:none !important;
+    transition:none !important;
+}
