@@ -92,3 +92,106 @@ html[data-motion-paused=true] .krm-season-snow,
 html:not([data-theme=light]):not([data-theme=dark]) .krm-season-snow {
     display:none;
 }
+
+/* Midnight Celebration — metallic champagne finish */
+html[data-krm-season=newyear]:is([data-theme=light],[data-theme=dark]) {
+    --season-gold:linear-gradient(
+        115deg,#B9955E 0%,#D4BA87 25%,
+        #F4E5C2 48%,#C6A56C 75%,#E8D5AC 100%
+    );
+}
+
+html[data-krm-season=newyear]:is([data-theme=light],[data-theme=dark])
+:is(div.ticker,.header-cta,.solid-button) {
+    background:var(--season-gold);
+    color:#101113;
+    border-color:#D4BA87;
+}
+
+html[data-krm-season=newyear]:is([data-theme=light],[data-theme=dark])
+.site-header {
+    border-bottom-color:#B9955E;
+}
+
+html[data-krm-season=newyear][data-theme=dark] {
+    --paper:#101113;
+    --line:#514638;
+}
+
+.krm-season-sparkles span {
+    background:#E8D5AC;
+    border-radius:1px;
+    box-shadow:0 0 9px #D4BA8799;
+    animation:krm-golden-fall var(--duration)
+        linear var(--delay) infinite;
+}
+
+.krm-season-sparkles span:nth-child(3n) {
+    width:2px;
+    height:7px;
+}
+
+.krm-season-sparkles span:nth-child(4n) {
+    border-radius:50%;
+    background:#FFF0C9;
+    box-shadow:0 0 12px #D4BA87;
+}
+
+@keyframes krm-golden-fall {
+    0% {
+        transform:translate3d(0,-10px,0) rotate(0deg);
+        opacity:0;
+    }
+    20% { opacity:.8; }
+    50% { opacity:.35; }
+    75% { opacity:.9; }
+    100% {
+        transform:translate3d(var(--drift),105dvh,0)
+            rotate(270deg);
+        opacity:0;
+    }
+}
+
+
+/* Santa's Flight */
+.krm-santa-flight {
+    position:absolute;
+    left:-340px;
+    top:18%;
+    width:300px;
+    height:auto;
+    color:#702D3E;
+    opacity:.85;
+    pointer-events:none;
+    animation:krm-santa-crossing 35s linear 3s infinite;
+    filter:drop-shadow(0 0 5px #B6A68B33);
+}
+
+html[data-theme=dark] .krm-santa-flight {
+    color:#B6A68B;
+}
+
+@keyframes krm-santa-crossing {
+    0% {
+        transform:translate3d(0,30px,0) rotate(-6deg);
+    }
+    12% {
+        transform:translate3d(calc(50vw + 170px),-20px,0)
+            rotate(-2deg);
+    }
+    25%,100% {
+        transform:translate3d(calc(100vw + 360px),-65px,0)
+            rotate(-7deg);
+    }
+}
+
+@media(max-width:767px) {
+    .krm-santa-flight {
+        width:165px;
+        top:24%;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .krm-santa-flight { display:none; }
+}
