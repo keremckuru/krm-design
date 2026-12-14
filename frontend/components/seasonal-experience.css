@@ -154,107 +154,6 @@ html[data-krm-season=newyear][data-theme=dark] {
 
 
 
-/* Candy Cane Edition */
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark]) {
-    --candy-stripe:repeating-linear-gradient(
-        135deg,
-        #A32C42 0px,
-        #A32C42 7px,
-        #F1EDE4 7px,
-        #F1EDE4 14px
-    );
-}
-
-/* Festive button borders */
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-:is(.header-cta,.header-cta:hover,.solid-button) {
-    border:2px solid transparent;
-    background:
-        linear-gradient(#702D3E,#702D3E) padding-box,
-        var(--candy-stripe) border-box;
-    color:#F1EDE4;
-}
-
-/* Slightly brighter hover */
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-:is(.header-cta,.solid-button):hover {
-    background:
-        linear-gradient(#873749,#873749) padding-box,
-        var(--candy-stripe) border-box;
-}
-
-/* Candy cane ticker edge */
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-div.ticker {
-    background:
-        var(--candy-stripe) top / 100% 4px no-repeat,
-        #702D3E;
-    color:#F1EDE4;
-}
-
-/* Subtle festive header detail */
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-.site-header {
-    border-bottom-color:#B6A68B;
-}
-
-
-/* Festive Edition — high visibility accents */
-
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-:is(.header-cta,.solid-button) {
-    border:4px solid transparent !important;
-    background-image:
-        linear-gradient(#702D3E,#702D3E),
-        repeating-linear-gradient(
-            135deg,#A32C42 0 9px,#F1EDE4 9px 18px
-        ) !important;
-    background-origin:border-box !important;
-    background-clip:padding-box,border-box !important;
-    background-color:transparent !important;
-    color:#F1EDE4 !important;
-}
-
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-div.ticker {
-    background-image:none !important;
-    position:relative;
-}
-
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-div.ticker::before {
-    content:"";
-    position:absolute;
-    z-index:2;
-    top:0;
-    left:0;
-    right:0;
-    height:6px;
-    background:repeating-linear-gradient(
-        135deg,#A32C42 0 9px,#F1EDE4 9px 18px
-    );
-    pointer-events:none;
-}
-
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-.home-hero .hero-heading h1 em {
-    position:relative;
-}
-
-html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
-.home-hero .hero-heading h1 em::after {
-    content:"";
-    position:absolute;
-    bottom:-5px;
-    left:0;
-    right:0;
-    height:5px;
-    background:repeating-linear-gradient(
-        135deg,#A32C42 0 10px,#F1EDE4 10px 20px
-    );
-    pointer-events:none;
-}
-
 /* Metallic gold */
 
 html[data-krm-season=newyear]:is([data-theme=light],[data-theme=dark]) {
@@ -296,4 +195,12 @@ html[data-krm-season=newyear][data-theme=light]
     .home-hero .hero-heading h1 em {
         -webkit-text-fill-color:currentColor;
     }
+}
+
+/* Preserve italic descenders in metallic typography */
+html[data-krm-season=newyear][data-theme=dark]
+.home-hero .hero-heading h1 em {
+    line-height:1.12;
+    padding-bottom:0.16em;
+    overflow:visible;
 }
