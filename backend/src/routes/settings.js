@@ -15,7 +15,11 @@ const seasonalIds=[
 const seasonalSchema=z.object({
     mode:z.enum(['auto','off',...seasonalIds]),
     motion:z.boolean(),
-    disabled:z.array(z.enum(seasonalIds)).max(21)
+    disabled:z.array(z.enum(seasonalIds)).max(21),
+    heroes:z.partialRecord(
+        z.enum(seasonalIds),
+        z.string().regex(/^[a-z0-9-]{1,100}$/)
+    ).optional()
 }).strict();
 
 const defaultSeasonal={
@@ -48,6 +52,17 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       seasonal: seasonalSchema.optional(),
     }).parse(await parseBody(req));
     const previous=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
+    if(fields.seasonal?.heroes){
+      for(const [id,slug] of Object.entries(fields.seasonal.heroes)){
+        if(slug===previous.seasonal?.heroes?.[id])continue;
+
+        const project=await db.prepare(
+          'SELECT 1 FROM projects WHERE slug=? AND published=1 AND deleted=0'
+        ).get(slug);
+
+        if(!project)fail(400,'Choose a published seasonal hero project.');
+      }
+    }
     const data={...previous,...fields};
     if(fields.homepageHero && fields.homepageHero!==previous.homepageHero && !(await db.prepare('SELECT 1 FROM projects WHERE slug=? AND published=1 AND deleted=0').get(fields.homepageHero))) fail(400,'Choose an existing published project.');
     const changed = (await db.prepare('UPDATE settings SET data=?,revision=revision+1 WHERE id=1 AND revision=?').run(

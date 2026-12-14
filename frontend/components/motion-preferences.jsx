@@ -19,7 +19,29 @@ export function MotionPreferences({children}) {
    media.addEventListener('change',update); document.addEventListener('visibilitychange',visibility);
    return ()=>{media.removeEventListener('change',update);document.removeEventListener('visibilitychange',visibility);};
  },[]);
- const running=!paused&&!reduced&&visible;
+ const [remembrance,setRemembrance]=useState(false);
+
+ useEffect(()=>{
+   const root=document.documentElement;
+
+   const update=()=>setRemembrance(
+     root.dataset.krmSeason==='remembrance' &&
+     ['light','dark'].includes(root.dataset.theme)
+   );
+
+   const observer=new MutationObserver(update);
+
+   observer.observe(root,{
+     attributes:true,
+     attributeFilter:['data-krm-season','data-theme']
+   });
+
+   update();
+
+   return ()=>observer.disconnect();
+ },[]);
+
+ const running=!paused&&!reduced&&visible&&!remembrance;
  useEffect(()=>{document.documentElement.dataset.motionPaused=String(!running);},[running]);
  useEffect(()=>{
    // CSS autonomous animation is paused offscreen; no transform/transition interception.
@@ -31,7 +53,7 @@ export function MotionPreferences({children}) {
    document.getAnimations().forEach(a=>{if(a.effect?.target instanceof Element)observer.observe(a.effect.target);});
    return ()=>{observer.disconnect();document.removeEventListener('animationstart',watch);};
  },[]);
- return <MotionContext.Provider value={{running,paused,reduced,playKeys,setPlayKeys,togglePaused:()=>setPaused(value=>{try{localStorage.setItem('krm-motion-paused',String(!value));}catch{}return !value;})}}><MotionConfig reducedMotion="user">
+ return <MotionContext.Provider value={{running,paused,reduced,playKeys,setPlayKeys,togglePaused:()=>setPaused(value=>{try{localStorage.setItem('krm-motion-paused',String(!value));}catch{}return !value;})}}><MotionConfig reducedMotion={remembrance?"always":"user"}>
  {children}
  </MotionConfig></MotionContext.Provider>;
 }

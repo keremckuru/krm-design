@@ -1,5 +1,6 @@
 'use client';
 
+import {useEffect,useState} from 'react';
 import {seasonalModes} from '@/lib/seasonal-edition';
 import './seasonal-studio.css';
 
@@ -31,8 +32,23 @@ const ids=seasonalModes.filter(id=>id!=='off');
 const defaults={mode:'auto',motion:true,disabled:[]};
 
 export default function SeasonalStudio({
-    settings,onChange,ready,disabled
+    settings,onChange,ready,disabled,projects=[]
 }){
+    const [selectedEdition,setSelectedEdition]=useState('croatia');
+    const [preview,setPreview]=useState(false);
+
+    useEffect(()=>{
+        setPreview(
+            /^frontend-[a-z0-9]+-krmdesign\.vercel\.app$/.test(location.hostname)
+            ||location.hostname==='localhost'
+        );
+    },[]);
+
+    const availableProjects=projects
+        .filter(p=>p.published&&!p.deleted&&p.images?.[0])
+        .slice()
+        .sort((a,b)=>a.title.localeCompare(b.title));
+
     const supported=Object.hasOwn(settings,'seasonal');
     const config={...defaults,...settings.seasonal};
 
@@ -72,6 +88,15 @@ export default function SeasonalStudio({
                 </p>
             )}
 
+            {preview&&(
+                <a
+                    href={'/?season='+selectedEdition}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Preview {labels[selectedEdition]||selectedEdition} ↗
+                </a>
+            )}
             <fieldset disabled={!ready||disabled||!supported}>
                 <label>
                     Seasonal mode
@@ -100,6 +125,59 @@ export default function SeasonalStudio({
                     />
                     Enable decorative seasonal motion
                 </label>
+
+
+            <div className="seasonal-hero-editor">
+                <small>ART DIRECTION</small>
+                <h3>Seasonal homepage hero</h3>
+
+                <label>
+                    Collection
+                    <select
+                        value={selectedEdition}
+                        onChange={e=>setSelectedEdition(e.target.value)}
+                    >
+                        {ids.map(id=>(
+                            <option key={id} value={id}>
+                                {labels[id]||id}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <label>
+                    Featured project
+                    <select
+                        value={config.heroes?.[selectedEdition]||''}
+                        onChange={e=>{
+                            const heroes={...config.heroes};
+
+                            if(e.target.value){
+                                heroes[selectedEdition]=e.target.value;
+                            }else{
+                                delete heroes[selectedEdition];
+                            }
+
+                            update({heroes});
+                        }}
+                    >
+                        <option value="">
+                            Use normal homepage hero
+                        </option>
+
+                        {availableProjects.map(p=>(
+                            <option key={p.slug} value={p.slug}>
+                                {p.title} — {p.country}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <p className="admin-hint">
+                    Seasonal heroes do not alter archive order
+                    or the original homepage hero selection.
+                </p>
+            </div>
 
                 <div className="seasonal-studio-toolbar">
                     <strong>Automatic calendar collections</strong>
@@ -131,7 +209,7 @@ export default function SeasonalStudio({
 
                 <button
                     type="button"
-                    onClick={()=>update(defaults)}
+                    onClick={()=>update({...defaults,heroes:{}})}
                 >Reset seasonal defaults</button>
 
                 <p className="admin-hint">
