@@ -202,3 +202,14 @@ html[data-motion-paused=true] .country-panel .country-disclosure-list{transition
         justify-content:space-between;
     }
 }
+
+@media(min-width:768px) {
+    .archive-filter-panel {
+        grid-template-columns:repeat(3,minmax(0,1fr));
+    }
+}
+@media(max-width:767px) {
+    .archive-filter-panel .archive-brand-filter {
+        grid-column:1/-1;
+    }
+}

@@ -79,8 +79,8 @@ export function Archive({projects,initialParams={}}) {
   <div id="archive-filter-panel" className="archive-filter-panel" hidden={!filtersOpen}>
     <div className="filter-tabs">{['All','Club','National'].filter(kind=>options.kind.includes(kind)).map(kind=><button key={kind} aria-pressed={state.kind===kind} onClick={()=>update({kind})}>{t(kind)}</button>)}</div>
 
-    {['country','team','brand','category'].map(key=><Select key={key} value={state[key]||'__all'} onValueChange={value=>update({[key]:value==='__all'?portfolioDefaults[key]:value})}>
-      <SelectTrigger aria-label={t({country:'Filter by country',team:'Team',brand:'Brand',category:'Category'}[key])}><SelectValue/></SelectTrigger>
+    {['country','team','brand'].map(key=><Select key={key} value={state[key]||'__all'} onValueChange={value=>update({[key]:value==='__all'?portfolioDefaults[key]:value})}>
+      <SelectTrigger className={key==='brand'?'archive-brand-filter':undefined} aria-label={t({country:'Filter by country',team:'Team',brand:'Brand',category:'Category'}[key])}><SelectValue/></SelectTrigger>
       <SelectContent>
         <SelectItem value={key==='country'?'All countries':'__all'}>{t({country:'All countries',team:'All teams',brand:'All brands',category:'All categories'}[key])}</SelectItem>
         {sortLabels(options[key],locale,key==='country'||key==='category'?t:undefined).map(value=><SelectItem key={value} value={value}>{key==='team'||key==='brand'?value:t(value)}</SelectItem>)}
