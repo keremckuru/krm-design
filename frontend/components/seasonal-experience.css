@@ -153,45 +153,47 @@ html[data-krm-season=newyear][data-theme=dark] {
 }
 
 
-/* Santa's Flight */
-.krm-santa-flight {
-    position:absolute;
-    left:-340px;
-    top:18%;
-    width:300px;
-    height:auto;
-    color:#702D3E;
-    opacity:.85;
-    pointer-events:none;
-    animation:krm-santa-crossing 35s linear 3s infinite;
-    filter:drop-shadow(0 0 5px #B6A68B33);
+
+/* Candy Cane Edition */
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark]) {
+    --candy-stripe:repeating-linear-gradient(
+        135deg,
+        #A32C42 0px,
+        #A32C42 7px,
+        #F1EDE4 7px,
+        #F1EDE4 14px
+    );
 }
 
-html[data-theme=dark] .krm-santa-flight {
-    color:#B6A68B;
+/* Festive button borders */
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+:is(.header-cta,.header-cta:hover,.solid-button) {
+    border:2px solid transparent;
+    background:
+        linear-gradient(#702D3E,#702D3E) padding-box,
+        var(--candy-stripe) border-box;
+    color:#F1EDE4;
 }
 
-@keyframes krm-santa-crossing {
-    0% {
-        transform:translate3d(0,30px,0) rotate(-6deg);
-    }
-    12% {
-        transform:translate3d(calc(50vw + 170px),-20px,0)
-            rotate(-2deg);
-    }
-    25%,100% {
-        transform:translate3d(calc(100vw + 360px),-65px,0)
-            rotate(-7deg);
-    }
+/* Slightly brighter hover */
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+:is(.header-cta,.solid-button):hover {
+    background:
+        linear-gradient(#873749,#873749) padding-box,
+        var(--candy-stripe) border-box;
 }
 
-@media(max-width:767px) {
-    .krm-santa-flight {
-        width:165px;
-        top:24%;
-    }
+/* Candy cane ticker edge */
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    background:
+        var(--candy-stripe) top / 100% 4px no-repeat,
+        #702D3E;
+    color:#F1EDE4;
 }
 
-@media(prefers-reduced-motion:reduce) {
-    .krm-santa-flight { display:none; }
+/* Subtle festive header detail */
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+.site-header {
+    border-bottom-color:#B6A68B;
 }
