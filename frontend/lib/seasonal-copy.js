@@ -143,7 +143,40 @@ const messages={
  ]
 };
 
+const culturalIds=[
+    'ireland','oranje','football','croatia',
+    'midsommar','muertos','anniversary'
+];
+
+const culturalMessages={
+ en:["Happy St. Patrick’s Day","Happy King’s Day","World Football Day","Happy Croatian Statehood Day","Happy Midsummer","Memory blossoms","Celebrating KRM Design"],
+ tr:["Aziz Patrick Günü kutlu olsun","Kral Günü kutlu olsun","Dünya Futbol Günü","Hırvatistan Devlet Günü kutlu olsun","Mutlu Midsommar","Anılar çiçek açar","KRM Design yıl dönümü"],
+ es:["Feliz Día de San Patricio","Feliz Día del Rey","Día Mundial del Fútbol","Feliz Día Nacional de Croacia","Feliz solsticio de verano","La memoria florece","Celebrando KRM Design"],
+ de:["Alles Gute zum St. Patrick’s Day","Frohen Königstag","Weltfußballtag","Alles Gute zum kroatischen Nationalfeiertag","Frohes Mittsommerfest","Die Erinnerung blüht","KRM Design feiert Jubiläum"],
+ fr:["Joyeuse Saint-Patrick","Bonne fête du Roi","Journée mondiale du football","Bonne fête nationale croate","Joyeuse fête de Midsommar","La mémoire fleurit","Célébrons KRM Design"],
+ nb:["God St. Patrick’s Day","Gratulerer med kongens dag","Verdens fotballdag","Gratulerer med Kroatias nasjonaldag","God midtsommer","Minnene blomstrer","Vi feirer KRM Design"],
+ it:["Buon San Patrizio","Buona Festa del Re","Giornata mondiale del calcio","Buona festa nazionale croata","Buona festa di mezza estate","La memoria fiorisce","Festeggiamo KRM Design"],
+ pt:["Feliz Dia de São Patrício","Feliz Dia do Rei","Dia Mundial do Futebol","Feliz Dia Nacional da Croácia","Feliz festa de verão","A memória floresce","Celebrando a KRM Design"],
+ nl:["Fijne St. Patrick’s Day","Fijne Koningsdag","Wereldvoetbaldag","Fijne Kroatische nationale feestdag","Fijne midzomer","De herinnering bloeit","We vieren KRM Design"],
+ hr:["Sretan Dan svetog Patrika","Sretan Kraljev dan","Svjetski dan nogometa","Sretan Dan državnosti","Sretna proslava ljeta","Sjećanje cvjeta","Slavimo obljetnicu KRM Designa"],
+ sv:["Glad St. Patrick’s Day","Glad kungadag","Världsfotbollsdagen","Grattis Kroatien på nationaldagen","Glad midsommar","Minnet blomstrar","Vi firar KRM Design"],
+ da:["Glædelig St. Patrick’s Day","Glædelig kongedag","Verdens fodbolddag","Tillykke med Kroatiens nationaldag","Glædelig midsommer","Mindet blomstrer","Vi fejrer KRM Design"],
+ pl:["Wesołego Dnia Świętego Patryka","Wesołego Dnia Króla","Światowy Dzień Piłki Nożnej","Wszystkiego najlepszego z okazji święta Chorwacji","Radosnego święta lata","Pamięć rozkwita","Świętujemy KRM Design"],
+ ja:["聖パトリックの日を祝して","キングスデーおめでとう","世界サッカーの日","クロアチアの国家記念日おめでとう","夏至祭おめでとう","思い出が花開く","KRM Designの周年記念"],
+ ko:["성 패트릭의 날을 축하합니다","국왕의 날을 축하합니다","세계 축구의 날","크로아티아 국가의 날을 축하합니다","즐거운 한여름 축제","기억이 피어나다","KRM Design 기념일"]
+};
+
 export function seasonalTickerMessage(edition,locale='en'){
+        const culturalIndex=culturalIds.indexOf(edition);
+
+    if(culturalIndex>=0){
+        const lang=Object.hasOwn(culturalMessages,locale)
+            ?locale:'en';
+
+        return culturalMessages[lang][culturalIndex]
+            .toLocaleUpperCase(lang);
+    }
+
     const index=editions.indexOf(edition);
     if(index<0) return '';
     const language=Object.hasOwn(messages,locale)?locale:'en';

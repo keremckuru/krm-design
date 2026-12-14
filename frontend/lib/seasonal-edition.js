@@ -6,6 +6,13 @@ const calendar = new Intl.DateTimeFormat('en-US', {
 });
 
 export const annualEditions = [
+    {id:'ireland',month:3,start:17,end:17},
+    {id:'oranje',month:4,rule:'kings-day'},
+    {id:'football',month:5,start:25,end:25},
+    {id:'croatia',month:5,start:30,end:30},
+    {id:'midsommar',month:6,rule:'midsummer'},
+    {id:'muertos',month:11,start:1,end:2},
+    {id:'anniversary',month:12,start:15,end:15,fromYear:2027},
     {id:'children',month:4,start:23,end:23},
     {id:'norway',month:5,start:17,end:17},
     {id:'easter',year:2027,month:3,start:27,end:29},
@@ -29,6 +36,29 @@ export const seasonalModes = [
     ...new Set(annualEditions.map(e=>e.id))
 ];
 
+function matchesEdition(e,year,month,day){
+    if(e.year && e.year!==year) return false;
+    if(e.fromYear && year<e.fromYear) return false;
+    if(e.month!==month) return false;
+
+    let start=e.start,end=e.end;
+
+    const weekday=d=>new Date(
+        Date.UTC(year,month-1,d)
+    ).getUTCDay();
+
+    if(e.rule==='kings-day'){
+        start=end=weekday(27)===0?26:27;
+    }
+
+    if(e.rule==='midsummer'){
+        start=19+(5-weekday(19)+7)%7;
+        end=start+1;
+    }
+
+    return day>=start && day<=end;
+}
+
 export function seasonalEdition(date=new Date(),mode='auto') {
     if(mode==='off') return '';
     if(seasonalModes.includes(mode)) return mode;
@@ -41,10 +71,5 @@ export function seasonalEdition(date=new Date(),mode='auto') {
     const month=Number(parts.month);
     const day=Number(parts.day);
 
-    return annualEditions.find(e=>
-        (!e.year||e.year===year) &&
-        e.month===month &&
-        day>=e.start &&
-        day<=e.end
-    )?.id || '';
+    return annualEditions.find(e=>matchesEdition(e,year,month,day))?.id || '';
 }

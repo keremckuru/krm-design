@@ -786,3 +786,359 @@ html[data-krm-season=remembrance]:is([data-theme=light],[data-theme=dark])
     background:var(--ink);
     color:var(--paper);
 }
+
+/* Cultural Editions Collection */
+
+html[data-krm-season="ireland"][data-theme=light] {
+    --paper:#F5EBDD;
+    --ink:#164B37;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#28754C;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="ireland"][data-theme=dark] {
+    --paper:#164B37;
+    --ink:#F5EBDD;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#28754C;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="oranje"][data-theme=light] {
+    --paper:#F5E9D5;
+    --ink:#262A3B;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E86E25;
+    --acid-contrast:#211B18;
+}
+
+html[data-krm-season="oranje"][data-theme=dark] {
+    --paper:#262A3B;
+    --ink:#F5E9D5;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E86E25;
+    --acid-contrast:#211B18;
+}
+
+html[data-krm-season="football"][data-theme=light] {
+    --paper:#E8E8DC;
+    --ink:#183B2D;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E8FF00;
+    --acid-contrast:#101810;
+}
+
+html[data-krm-season="football"][data-theme=dark] {
+    --paper:#183B2D;
+    --ink:#E8E8DC;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E8FF00;
+    --acid-contrast:#101810;
+}
+
+html[data-krm-season="croatia"][data-theme=light] {
+    --paper:#F4F0E8;
+    --ink:#152C4A;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C8102E;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="croatia"][data-theme=dark] {
+    --paper:#152C4A;
+    --ink:#F4F0E8;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C8102E;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="midsommar"][data-theme=light] {
+    --paper:#F1EDE0;
+    --ink:#45644B;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#D8B6C6;
+    --acid-contrast:#263D2C;
+}
+
+html[data-krm-season="midsommar"][data-theme=dark] {
+    --paper:#314A38;
+    --ink:#F1EDE0;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#D8B6C6;
+    --acid-contrast:#263D2C;
+}
+
+html[data-krm-season="muertos"][data-theme=light] {
+    --paper:#F5E6D4;
+    --ink:#49304F;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#ECA13D;
+    --acid-contrast:#251B35;
+}
+
+html[data-krm-season="muertos"][data-theme=dark] {
+    --paper:#251B35;
+    --ink:#F5E6D4;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#ECA13D;
+    --acid-contrast:#251B35;
+}
+
+html[data-krm-season="anniversary"][data-theme=light] {
+    --paper:#F2F0EA;
+    --ink:#101010;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E8FF00;
+    --acid-contrast:#101010;
+}
+
+html[data-krm-season="anniversary"][data-theme=dark] {
+    --paper:#171817;
+    --ink:#F2F0EA;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E8FF00;
+    --acid-contrast:#101010;
+}
+
+
+/* Shared editorial typography */
+
+html[data-krm-season]:is([data-theme=light],[data-theme=dark])
+.home-hero .hero-heading h1 em {
+    overflow:visible;
+}
+
+/* Croatia — Sahovnica */
+
+html[data-krm-season=croatia]:is([data-theme=light],[data-theme=dark]) {
+    --checker:conic-gradient(
+        #C8102E 25%,#F4F0E8 0 50%,
+        #C8102E 0 75%,#F4F0E8 0
+    );
+}
+
+html[data-krm-season=croatia]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    position:relative;
+}
+
+html[data-krm-season=croatia]:is([data-theme=light],[data-theme=dark])
+div.ticker::before {
+    content:"";
+    position:absolute;
+    inset:0 0 auto;
+    height:12px;
+    background:var(--checker) 0 0 / 24px 24px;
+    pointer-events:none;
+}
+
+html[data-krm-season=croatia][data-theme=dark]
+.hero-heading h1 em {
+    background-image:conic-gradient(
+        #FF9AA5 25%,#F4F0E8 0 50%,
+        #FF9AA5 0 75%,#F4F0E8 0
+    );
+    background-size:48px 48px;
+    background-clip:text;
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    line-height:1.12;
+    padding-bottom:.16em;
+}
+
+html[data-krm-season=croatia][data-theme=light]
+.hero-heading h1 em {
+    color:#C8102E;
+}
+
+/* Oranje — Dutch graphic design */
+
+html[data-krm-season=oranje]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    background-image:linear-gradient(
+        110deg,#F7B168,#E86E25,#F7B168
+    ) !important;
+}
+
+html[data-krm-season=oranje][data-theme=dark]
+.hero-heading h1 em {
+    color:#FF9F50;
+}
+
+html[data-krm-season=oranje][data-theme=light]
+.hero-heading h1 em {
+    color:#B6460C;
+}
+
+/* Ireland — Emerald */
+
+html[data-krm-season=ireland][data-theme=dark]
+.hero-heading h1 em {
+    color:#B8D5A1;
+}
+
+html[data-krm-season=ireland][data-theme=light]
+.hero-heading h1 em {
+    color:#28754C;
+}
+
+.krm-season-clover span {
+    width:16px;
+    height:20px;
+    background:#8FC58A;
+    box-shadow:none;
+    border-radius:0;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Ccircle cx='8' cy='13' r='8'/%3E%3Ccircle cx='22' cy='13' r='8'/%3E%3Ccircle cx='15' cy='8' r='8'/%3E%3Cpath d='M15 14Q20 24 12 34' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") center/contain no-repeat;
+    animation:krm-easter-float var(--duration) linear var(--delay) infinite;
+}
+
+.krm-season-clover span:nth-child(3n) {
+    background:#438C60;
+    width:12px;
+    height:15px;
+}
+
+/* Midsommar — wildflowers */
+
+html[data-krm-season=midsommar]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    background-image:linear-gradient(
+        110deg,#D8B6C6,#F1EDE0,#D5AF4A,#B8CCA3
+    ) !important;
+}
+
+html[data-krm-season=midsommar][data-theme=dark]
+.hero-heading h1 em {
+    color:#D8B6C6;
+}
+
+html[data-krm-season=midsommar][data-theme=light]
+.hero-heading h1 em {
+    color:#77536B;
+}
+
+.krm-season-flowers span {
+    width:19px;
+    height:19px;
+    border-radius:0;
+    box-shadow:none;
+    background:#D8B6C6;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='black'%3E%3Cellipse cx='20' cy='9' rx='6' ry='9'/%3E%3Cellipse cx='20' cy='9' rx='6' ry='9' transform='rotate(72 20 20)'/%3E%3Cellipse cx='20' cy='9' rx='6' ry='9' transform='rotate(144 20 20)'/%3E%3Cellipse cx='20' cy='9' rx='6' ry='9' transform='rotate(216 20 20)'/%3E%3Cellipse cx='20' cy='9' rx='6' ry='9' transform='rotate(288 20 20)'/%3E%3Ccircle cx='20' cy='20' r='7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+    animation:krm-easter-float 22s linear var(--delay) infinite;
+}
+
+.krm-season-flowers span:nth-child(3n) {
+    background:#D5AF4A;
+    width:12px;
+    height:12px;
+}
+
+.krm-season-flowers span:nth-child(4n) {
+    background:#F1EDE0;
+}
+
+/* World Football Day — pitch geometry */
+
+html[data-krm-season=football]:is([data-theme=light],[data-theme=dark])
+.hero-heading {
+    background-image:
+        radial-gradient(
+            circle at 50% 50%,
+            transparent 24%,color-mix(in srgb,var(--ink) 13%,transparent) 24.2% 24.6%,transparent 24.8%
+        ),
+        linear-gradient(
+            90deg,transparent 49.9%,color-mix(in srgb,var(--ink) 13%,transparent) 50% 50.2%,transparent 50.3%
+        );
+}
+
+html[data-krm-season=football][data-theme=dark]
+.hero-heading h1 em {
+    color:#E8FF00;
+}
+
+/* Dia de Muertos — marigold and papel picado */
+
+html[data-krm-season=muertos]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    position:relative;
+    background-image:linear-gradient(
+        100deg,#ECA13D,#F8D58D,#DF95AD,#ECA13D
+    ) !important;
+}
+
+html[data-krm-season=muertos]:is([data-theme=light],[data-theme=dark])
+div.ticker::before {
+    content:"";
+    position:absolute;
+    inset:0 0 auto;
+    height:7px;
+    background:repeating-conic-gradient(
+        #A83F78 0 25%,transparent 0 50%
+    ) 0 0 / 14px 14px;
+    pointer-events:none;
+}
+
+html[data-krm-season=muertos][data-theme=dark]
+.hero-heading h1 em {
+    color:#ECA13D;
+}
+
+html[data-krm-season=muertos][data-theme=light]
+.hero-heading h1 em {
+    color:#A14D23;
+}
+
+html[data-krm-season=muertos][data-theme=dark]
+.hero-heading {
+    background-image:radial-gradient(
+        ellipse at 85% 20%,#A83F7830,transparent 55%
+    );
+}
+
+/* KRM Anniversary */
+
+html[data-krm-season=anniversary]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    background-image:linear-gradient(
+        110deg,#D5E900,#F4FFB4,#E8FF00,#D5E900
+    ) !important;
+}
+
+html[data-krm-season=anniversary][data-theme=dark]
+.hero-heading h1 em {
+    color:#E8FF00;
+}
+
+html[data-krm-season=anniversary][data-theme=light]
+.hero-heading h1 em {
+    color:#526000;
+}
+
+@media(max-width:767px) {
+    .krm-season-clover span:nth-child(n+7),
+    .krm-season-flowers span:nth-child(n+7) {
+        display:none;
+    }
+}
+
+@media(forced-colors:active) {
+    html[data-krm-season=croatia]
+    .hero-heading h1 em {
+        -webkit-text-fill-color:currentColor;
+    }
+}

@@ -65,7 +65,7 @@ test('Annual Editions end automatically',()=>{
     for(const day of [
         '2027-02-15','2027-03-12','2027-04-01',
         '2027-05-20','2027-07-01','2027-10-01',
-        '2027-11-01','2027-11-11'
+        '2027-11-03','2027-11-11'
     ]){
         assert.equal(seasonalEdition(new Date(day+'T12:00:00Z')),'');
     }
@@ -118,4 +118,46 @@ test('National editions support manual previews',()=>{
     const date=new Date('2027-07-01T12:00:00Z');
     assert.equal(seasonalEdition(date,'children'),'children');
     assert.equal(seasonalEdition(date,'norway'),'norway');
+});
+
+
+test('Fixed cultural editions repeat annually',()=>{
+    const dates={
+        '2027-03-17':'ireland',
+        '2027-04-27':'oranje',
+        '2027-05-25':'football',
+        '2027-05-30':'croatia',
+        '2027-11-01':'muertos',
+        '2027-11-02':'muertos',
+        '2028-05-30':'croatia'
+    };
+
+    for(const [day,edition] of Object.entries(dates)){
+        assert.equal(
+            seasonalEdition(new Date(day+'T12:00:00Z')),
+            edition
+        );
+    }
+
+    assert.equal(seasonalEdition(new Date('2027-11-03T12:00:00Z')),'');
+});
+
+test('Kings Day moves to Saturday when April 27 is Sunday',()=>{
+    assert.equal(seasonalEdition(new Date('2031-04-26T12:00:00Z')),'oranje');
+    assert.equal(seasonalEdition(new Date('2031-04-27T12:00:00Z')),'');
+});
+
+test('Midsommar follows the Swedish calendar and overrides summer',()=>{
+    assert.equal(seasonalEdition(new Date('2027-06-24T12:00:00Z')),'summer');
+    assert.equal(seasonalEdition(new Date('2027-06-25T12:00:00Z')),'midsommar');
+    assert.equal(seasonalEdition(new Date('2027-06-26T12:00:00Z')),'midsommar');
+    assert.equal(seasonalEdition(new Date('2027-06-27T12:00:00Z')),'summer');
+    assert.equal(seasonalEdition(new Date('2028-06-23T12:00:00Z')),'midsommar');
+});
+
+test('Anniversary starts in 2027 and never affects launch day',()=>{
+    assert.equal(seasonalEdition(new Date('2026-12-15T12:00:00Z')),'');
+    assert.equal(seasonalEdition(new Date('2027-12-15T12:00:00Z')),'anniversary');
+    assert.equal(seasonalEdition(new Date('2028-12-15T12:00:00Z')),'anniversary');
+    assert.equal(seasonalEdition(new Date('2027-12-16T12:00:00Z')),'');
 });
