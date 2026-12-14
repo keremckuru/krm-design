@@ -2,11 +2,11 @@
 
 ## Football, Reframed.
 
-**Not just a shirt. A whole world.**
+**An independent design archive by Kerem Can Kuru.**
 
 A multilingual design portfolio and custom publishing system at the intersection of football, fashion and culture. Built to give each project room to tell its story, while keeping the collection easy to explore and publishing under the owner's control.
 
-[Visit the live website](https://krmdesign.vercel.app) · [Read the case study](docs/PORTFOLIO-CASE-STUDY.md) · [Product showcase](#product-showcase)
+[Visit the live website](https://krmdesign.vercel.app) Â· [Read the case study](docs/PORTFOLIO-CASE-STUDY.md) Â· [Product showcase](#product-showcase)
 
 ![KRM Design homepage - Football, Reframed](docs/showcase/01-home-hero.webp)
 
@@ -18,11 +18,11 @@ KRM Design presents football design as a visual world, not a catalogue of isolat
 
 | Experience | Purpose |
 | --- | --- |
-| **Editorial & Spatial** | Complementary gallery presentations: a focused editorial rhythm and a layered spatial view. |
+| **Editorial & Spatial** | Complementary desktop gallery presentations and a unified, touch-first mobile Spatial experience. |
 | **Archive Grid & Explore** | A filterable, paginated collection alongside motion-led browsing with bounded rendering. |
 | **World Index** | Geographic discovery through country/team navigation and deliberate map interaction. |
 | **Darkroom** | Focused inspection for looking more closely at project imagery. |
-| **Additional Content** | Compact disclosures keep supporting text and imagery available without overwhelming the main project story. |
+| **Inspiration & project identity** | Compact content bubbles, single-image editorial expansion and accessible stored-palette accents/HEX copying; all Additional Content categories share one coordinated presentation. |
 | **15 interface languages** | Localized navigation, controls and interface copy; owner-authored project content remains separate. |
 | **11 hidden experiences** | Optional discoveries add personality without replacing primary navigation. Activation codes are intentionally not documented here. |
 
@@ -31,6 +31,24 @@ Responsive layouts support touch, keyboard and pointer interaction. Reduced-moti
 ### The custom CMS
 
 The private administration interface manages projects, ordering, drafts, publication, trash/restore, uploads, supporting content, settings and inquiries. Revision checks surface conflicting edits rather than silently overwriting another save. Main-gallery and additional-content images use the same publication-aware authorization model.
+
+Archive search/date sorting, independent scrolling, persistent save actions and unsaved-change protection support larger collections. Duplication shares assets safely and creates drafts; galleries retain their selected order. Homepage Hero supports independent Manual and Europe/Istanbul Daily Random modes, preserving the manual choice. Admin statistics describe tracked application media, not provider billing or account quotas.
+
+The public archive includes shareable search/filters, pagination restoration, density preferences, related/recent projects and Random Project discovery. Mobile project viewing is unified; desktop retains Gallery/Spatial. The editorial About presents the owner's design practice and software engineering studies. Authored project descriptions retain paragraph breaks, whitespace and case.
+
+Optional first-party anonymous analytics adds bounded page-view/referral aggregates in a separate private tab; collection is off by default, with unique visitors, sessions and geography explicitly unavailable. Public archive totals include only published records; persistent archive numbers remain independent from portfolio order.
+
+### Archive intelligence
+
+- Persistent archive identifiers independent of display order.
+- Optional design dates with year, month or day precision.
+- Chronological browsing, separate from archive addition dates.
+- Bulk design-year assignment with revision protection.
+- Translation completeness indicators and local draft autosave.
+- Metadata export, storage accounting and read-only orphan inspection.
+- Optional provider usage integrations, disabled by default.
+
+Analytics collection remains disabled by default.
 
 ## Engineering
 
@@ -126,11 +144,11 @@ These are **historical, separately scoped results**, not new measurements of the
 
 | Route | Performance |
 | --- | ---: |
-| Homepage | **92–96** |
+| Homepage | **92â€“96** |
 | Archive | **96** |
 | Project detail | **98** |
 
-Lighthouse's **scored accessibility, best practices and SEO categories were 100** in all six recorded runs. These used a **local optimized build, synthetic records and mobile emulation**, two runs per route, with Lighthouse 13.8.0/Chrome 158 on Windows: 412×823 viewport, DPR 1.75, simulated 4× CPU and 150ms RTT/1638.4Kbps network. Services and fixtures were warm; a loopback allowlist proxy blocked external delivery.
+Lighthouse's **scored accessibility, best practices and SEO categories were 100** in all six recorded runs. These used a **local optimized build, synthetic records and mobile emulation**, two runs per route, with Lighthouse 13.8.0/Chrome 158 on Windows: 412Ã—823 viewport, DPR 1.75, simulated 4Ã— CPU and 150ms RTT/1638.4Kbps network. Services and fixtures were warm; a loopback allowlist proxy blocked external delivery.
 
 They are **not live production scores**, physical-device results, field performance guarantees or complete accessibility certification. TASK013 records an unscored footer label-in-name issue alongside other limitations. The measurements predate the media hotfix; no post-hotfix benchmark is implied.
 
@@ -149,7 +167,30 @@ Build before the smoke suite, which uses disposable local fixtures and real fron
 node --test backend/tests/media-edge.test.js backend/tests/media-recovery.test.js backend/tests/media-privacy.test.js backend/tests/media-compatibility.test.js backend/tests/project-authorization.test.js backend/tests/image-performance.test.js
 ```
 
-Counts may evolve. The reports preserve the baselines, methods and limitations behind the numbers above. No application tests or performance audits were rerun for this documentation-only package.
+Counts evolve. The reports preserve the baselines, methods and limitations behind historical measurements; use the current pre-launch report below for the latest verification.
+
+### December 2026 production release
+
+The December 14, 2026 release introduced eleven coordinated development tasks covering administration, archive discovery, localization, responsive layouts, visual storytelling and infrastructure.
+
+| Release evidence | Result |
+| --- | --- |
+| Isolated release build | Passed |
+| Automated regression tests | 498/498 passed |
+| Production database integrity | Passed |
+| Independent local recovery rehearsal | Passed |
+| Additive database migration | Passed |
+| Frontend and backend deployment | Successful |
+| Final production HTTP route checks | 9/9 passed |
+| Mobile navigation follow-up | Built and deployed |
+
+The regression results apply to the tested release before the final CSS-only navigation adjustment. The follow-up passed its deployment build and production route checks.
+
+The production release included verified database and media backups, checksum validation and a local recovery rehearsal. Production credentials and private backup artifacts are excluded from source control.
+
+These results are scoped engineering checks, not claims of universal browser compatibility, independent security certification or live Lighthouse performance.
+
+Optional About settings are documented in [the frontend example](frontend/.env.example): `ABOUT_LINKEDIN_URL`, `ABOUT_GITHUB_URL`, `ABOUT_ADANA_PROJECT_SLUG`, `ABOUT_USKUP_PROJECT_SLUG`, `ABOUT_ESPORTS_PROJECT_SLUG`. Missing profiles/images are deliberately omitted. Supply owner-verified personal URLs and exact published project slugs only; no placeholder destination or substitute artwork is shown. Restart the frontend after environment changes.
 
 ## Product showcase
 
@@ -170,4 +211,4 @@ Desktop viewport: 1440 x 1000. Mobile viewport: 390 x 844 (2x capture). Screensh
 
 **Original design work, creative direction and software developer attribution: Kerem Can Kuru.** The application was developed with AI-assisted software development and iterative owner review. That assistance is distinct from authorship of the owner's artwork and is not an independent security certification.
 
-The software retains its [MIT License](LICENSE), copyright © 2026 Kerem Can Kuru. Do not infer rights to third-party club marks, brands or displayed artwork from the software license; confirm applicable permissions before reusing portfolio assets.
+The software retains its [MIT License](LICENSE), copyright Â© 2026 Kerem Can Kuru. Do not infer rights to third-party club marks, brands or displayed artwork from the software license; confirm applicable permissions before reusing portfolio assets.
