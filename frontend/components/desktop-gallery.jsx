@@ -12,7 +12,7 @@ export function DesktopGallery({project,index,onNavigate,running,loader}) {
 
     useEffect(()=>{
         if(!running || held || count<2) return;
-        const timer=setTimeout(()=>onNavigate(1),4000);
+        const timer=setTimeout(()=>onNavigate(1),3000);
         return()=>clearTimeout(timer);
     },[index,running,held,count,onNavigate]);
 
