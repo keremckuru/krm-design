@@ -98,3 +98,24 @@ test('Easter dates are year specific and previewable',()=>{
     assert.equal(seasonalEdition(new Date('2028-05-02T12:00:00Z')),'');
     assert.equal(seasonalEdition(new Date('2027-07-15T12:00:00Z'),'easter'),'easter');
 });
+
+
+test('April 23 edition repeats annually',()=>{
+    assert.equal(seasonalEdition(new Date('2027-04-22T12:00:00Z')),'');
+    assert.equal(seasonalEdition(new Date('2027-04-23T12:00:00Z')),'children');
+    assert.equal(seasonalEdition(new Date('2027-04-24T12:00:00Z')),'');
+    assert.equal(seasonalEdition(new Date('2028-04-23T12:00:00Z')),'children');
+});
+
+test('Norwegian Constitution Day takes priority on May 17',()=>{
+    assert.equal(seasonalEdition(new Date('2027-05-16T12:00:00Z')),'eid-adha');
+    assert.equal(seasonalEdition(new Date('2027-05-17T12:00:00Z')),'norway');
+    assert.equal(seasonalEdition(new Date('2027-05-18T12:00:00Z')),'eid-adha');
+    assert.equal(seasonalEdition(new Date('2028-05-17T12:00:00Z')),'norway');
+});
+
+test('National editions support manual previews',()=>{
+    const date=new Date('2027-07-01T12:00:00Z');
+    assert.equal(seasonalEdition(date,'children'),'children');
+    assert.equal(seasonalEdition(date,'norway'),'norway');
+});

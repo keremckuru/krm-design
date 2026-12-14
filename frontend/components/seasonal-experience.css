@@ -491,3 +491,126 @@ html[data-krm-season=easter]:is([data-theme=light],[data-theme=dark])
         -webkit-text-fill-color:currentColor;
     }
 }
+
+
+/* Syttende Mai — Norwegian Constitution Day */
+
+html[data-krm-season=norway][data-theme=light] {
+    --paper:#F4F3EF;
+    --ink:#00205B;
+    --line:#CBCDD5;
+    --muted:#53627B;
+    --acid:#BA0C2F;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season=norway][data-theme=dark] {
+    --paper:#101D35;
+    --ink:#F4F3EF;
+    --line:#384C68;
+    --muted:#B3C0D3;
+    --acid:#BA0C2F;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season=norway]:is([data-theme=light],[data-theme=dark])
+:is(.header-cta,.solid-button,div.ticker) {
+    background:#BA0C2F !important;
+    color:#FFFFFF !important;
+}
+
+html[data-krm-season=norway]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    border-top:3px solid #FFFFFF;
+    border-bottom:4px solid #00205B;
+}
+
+html[data-krm-season=norway]:is([data-theme=light],[data-theme=dark])
+.home-hero .hero-heading h1 em {
+    color:#D32649;
+}
+
+
+/* The Next Generation — April 23 */
+
+html[data-krm-season=children][data-theme=light] {
+    --paper:#F8F2E9;
+    --ink:#302E30;
+    --line:#D9CFC6;
+    --muted:#6D625F;
+    --acid:#B91C2C;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season=children][data-theme=dark] {
+    --paper:#29242E;
+    --ink:#F8F2E9;
+    --line:#594C59;
+    --muted:#C5B8C4;
+    --acid:#B91C2C;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season=children]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    background:linear-gradient(
+        110deg,#E9BF56,#EAB1AD,#7EB9CF,#8EBB91
+    ) !important;
+    color:#242424 !important;
+}
+
+html[data-krm-season=children]:is([data-theme=light],[data-theme=dark])
+:is(.header-cta,.solid-button) {
+    background:#B91C2C !important;
+    color:#FFFFFF !important;
+}
+
+html[data-krm-season=children][data-theme=light]
+.home-hero .hero-heading h1 em {
+    color:#B91C2C;
+}
+
+html[data-krm-season=children][data-theme=dark]
+.home-hero .hero-heading h1 em {
+    color:#FF9AA5;
+}
+
+.krm-season-confetti span {
+    width:5px;
+    height:11px;
+    border-radius:1px;
+    background:#E30A17;
+    box-shadow:none;
+    animation:krm-confetti-fall var(--duration)
+        linear var(--delay) infinite;
+}
+
+.krm-season-confetti span:nth-child(4n+1) {
+    background:#E9BF56;
+}
+
+.krm-season-confetti span:nth-child(4n+2) {
+    background:#7EB9CF;
+}
+
+.krm-season-confetti span:nth-child(4n+3) {
+    background:#8EBB91;
+    border-radius:50%;
+    width:7px;
+    height:7px;
+}
+
+@keyframes krm-confetti-fall {
+    0% {
+        transform:translate3d(0,-20px,0) rotate(0deg);
+        opacity:0;
+    }
+    15%,75% {
+        opacity:.7;
+    }
+    100% {
+        transform:translate3d(var(--drift),105dvh,0)
+            rotate(360deg);
+        opacity:0;
+    }
+}

@@ -6,6 +6,8 @@ const calendar = new Intl.DateTimeFormat('en-US', {
 });
 
 export const annualEditions = [
+    {id:'children',month:4,start:23,end:23},
+    {id:'norway',month:5,start:17,end:17},
     {id:'easter',year:2027,month:3,start:27,end:29},
     {id:'easter',year:2027,month:5,start:1,end:3},
     {id:'valentine',month:2,start:14,end:14},

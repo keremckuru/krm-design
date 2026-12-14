@@ -60,11 +60,11 @@ export default function SeasonalExperience({mode='auto'}) {
         };
     },[pathname,mode]);
 
-    if(!['christmas','newyear','easter'].includes(edition)||!running||pathname!=='/')
+    if(!['christmas','newyear','easter','children'].includes(edition)||!running||pathname!=='/')
         return null;
 
     return (
-        <div className={'krm-season-snow'+(edition==='newyear'?' krm-season-sparkles':edition==='easter'?' krm-season-easter':'')} aria-hidden="true" data-motion-once>
+        <div className={'krm-season-snow'+(edition==='newyear'?' krm-season-sparkles':edition==='easter'?' krm-season-easter':edition==='children'?' krm-season-confetti':'')} aria-hidden="true" data-motion-once>
                         
             {Array.from({length:20},(_,i)=>(
                 <span key={i} style={{
