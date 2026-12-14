@@ -197,3 +197,103 @@ html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
 .site-header {
     border-bottom-color:#B6A68B;
 }
+
+
+/* Festive Edition — high visibility accents */
+
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+:is(.header-cta,.solid-button) {
+    border:4px solid transparent !important;
+    background-image:
+        linear-gradient(#702D3E,#702D3E),
+        repeating-linear-gradient(
+            135deg,#A32C42 0 9px,#F1EDE4 9px 18px
+        ) !important;
+    background-origin:border-box !important;
+    background-clip:padding-box,border-box !important;
+    background-color:transparent !important;
+    color:#F1EDE4 !important;
+}
+
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+div.ticker {
+    background-image:none !important;
+    position:relative;
+}
+
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+div.ticker::before {
+    content:"";
+    position:absolute;
+    z-index:2;
+    top:0;
+    left:0;
+    right:0;
+    height:6px;
+    background:repeating-linear-gradient(
+        135deg,#A32C42 0 9px,#F1EDE4 9px 18px
+    );
+    pointer-events:none;
+}
+
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+.home-hero .hero-heading h1 em {
+    position:relative;
+}
+
+html[data-krm-season=christmas]:is([data-theme=light],[data-theme=dark])
+.home-hero .hero-heading h1 em::after {
+    content:"";
+    position:absolute;
+    bottom:-5px;
+    left:0;
+    right:0;
+    height:5px;
+    background:repeating-linear-gradient(
+        135deg,#A32C42 0 10px,#F1EDE4 10px 20px
+    );
+    pointer-events:none;
+}
+
+/* Metallic gold */
+
+html[data-krm-season=newyear]:is([data-theme=light],[data-theme=dark]) {
+    --metallic-gold:linear-gradient(
+        160deg,
+        #B18A47 0%,
+        #E7CA86 20%,
+        #FFF2CE 36%,
+        #C19A52 48%,
+        #F5DDA4 65%,
+        #D9B56B 82%,
+        #B18A47 100%
+    );
+}
+
+html[data-krm-season=newyear]:is([data-theme=light],[data-theme=dark])
+:is(div.ticker,.header-cta,.solid-button) {
+    background-image:var(--metallic-gold) !important;
+    background-size:100% 100% !important;
+    background-clip:border-box !important;
+    color:#101113 !important;
+}
+
+html[data-krm-season=newyear][data-theme=dark]
+.home-hero .hero-heading h1 em {
+    background-image:var(--metallic-gold);
+    background-clip:text;
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+html[data-krm-season=newyear][data-theme=light]
+.home-hero .hero-heading h1 em {
+    color:#795623;
+}
+
+@media(forced-colors:active) {
+    html[data-krm-season=newyear]
+    .home-hero .hero-heading h1 em {
+        -webkit-text-fill-color:currentColor;
+    }
+}
