@@ -204,3 +204,290 @@ html[data-krm-season=newyear][data-theme=dark]
     padding-bottom:0.16em;
     overflow:visible;
 }
+
+/* Annual Editions Collection */
+
+html[data-krm-season="valentine"][data-theme=light] {
+    --paper:#F8EDEF;
+    --ink:#672B40;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#A84961;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="valentine"][data-theme=dark] {
+    --paper:#301C28;
+    --ink:#F8EDEF;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#A84961;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="eid-fitr"][data-theme=light] {
+    --paper:#F5EBDD;
+    --ink:#143E45;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C7A76B;
+    --acid-contrast:#172B2D;
+}
+
+html[data-krm-season="eid-fitr"][data-theme=dark] {
+    --paper:#143E45;
+    --ink:#F5EBDD;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C7A76B;
+    --acid-contrast:#172B2D;
+}
+
+html[data-krm-season="spring"][data-theme=light] {
+    --paper:#F1F4E9;
+    --ink:#384B30;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#D6DDB5;
+    --acid-contrast:#253323;
+}
+
+html[data-krm-season="spring"][data-theme=dark] {
+    --paper:#28392B;
+    --ink:#F1F4E9;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#D6DDB5;
+    --acid-contrast:#253323;
+}
+
+html[data-krm-season="eid-adha"][data-theme=light] {
+    --paper:#F4EBDD;
+    --ink:#594535;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C4A47B;
+    --acid-contrast:#282017;
+}
+
+html[data-krm-season="eid-adha"][data-theme=dark] {
+    --paper:#392C23;
+    --ink:#F4EBDD;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C4A47B;
+    --acid-contrast:#282017;
+}
+
+html[data-krm-season="summer"][data-theme=light] {
+    --paper:#FAF7EF;
+    --ink:#214B76;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#EBCB58;
+    --acid-contrast:#213246;
+}
+
+html[data-krm-season="summer"][data-theme=dark] {
+    --paper:#172F48;
+    --ink:#FAF7EF;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#EBCB58;
+    --acid-contrast:#213246;
+}
+
+html[data-krm-season="autumn"][data-theme=light] {
+    --paper:#EEE1D2;
+    --ink:#594131;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#B8835E;
+    --acid-contrast:#211912;
+}
+
+html[data-krm-season="autumn"][data-theme=dark] {
+    --paper:#352B25;
+    --ink:#EEE1D2;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#B8835E;
+    --acid-contrast:#211912;
+}
+
+html[data-krm-season="republic"][data-theme=light] {
+    --paper:#F5F2EB;
+    --ink:#A6192E;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E30A17;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="republic"][data-theme=dark] {
+    --paper:#211719;
+    --ink:#F5F2EB;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#E30A17;
+    --acid-contrast:#FFFFFF;
+}
+
+html[data-krm-season="halloween"][data-theme=light] {
+    --paper:#F0E7DC;
+    --ink:#392B47;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C0783B;
+    --acid-contrast:#19151F;
+}
+
+html[data-krm-season="halloween"][data-theme=dark] {
+    --paper:#19151F;
+    --ink:#F0E7DC;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#C0783B;
+    --acid-contrast:#19151F;
+}
+
+html[data-krm-season="remembrance"][data-theme=light] {
+    --paper:#EEEEEE;
+    --ink:#222222;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#ACACAC;
+    --acid-contrast:#161616;
+}
+
+html[data-krm-season="remembrance"][data-theme=dark] {
+    --paper:#161616;
+    --ink:#EEEEEE;
+    --line:color-mix(in srgb,var(--ink) 25%,var(--paper));
+    --muted:color-mix(in srgb,var(--ink) 75%,var(--paper));
+    --acid:#ACACAC;
+    --acid-contrast:#161616;
+}
+
+
+/* Easter — The Art of Colour */
+
+html[data-krm-season=easter][data-theme=light] {
+    --paper:#F8F3E8;
+    --ink:#30342E;
+    --line:#D5CCDA;
+    --muted:#625D6C;
+    --acid:#C4B5E3;
+    --acid-contrast:#30342E;
+    --easter-type:linear-gradient(
+        115deg,#A44970,#7958A3,#376C91,#537A42
+    );
+}
+
+html[data-krm-season=easter][data-theme=dark] {
+    --paper:#29243A;
+    --ink:#F8F3E8;
+    --line:#65576F;
+    --muted:#C4B5D0;
+    --acid:#C4B5E3;
+    --acid-contrast:#30342E;
+    --easter-type:linear-gradient(
+        115deg,#EFACBA,#C4B5E3,#A8CDE3,#B9D6A5,#F5D77F
+    );
+}
+
+html[data-krm-season=easter]:is([data-theme=light],[data-theme=dark]) {
+    --easter-gradient:linear-gradient(
+        110deg,
+        #EFACBA 0%,
+        #C4B5E3 25%,
+        #A8CDE3 50%,
+        #B9D6A5 75%,
+        #F5D77F 100%
+    );
+}
+
+html[data-krm-season=easter]:is([data-theme=light],[data-theme=dark])
+:is(div.ticker,.header-cta,.solid-button,.hero-bottom a) {
+    background:var(--easter-gradient) !important;
+    color:#30342E !important;
+    border-color:transparent;
+}
+
+html[data-krm-season=easter]:is([data-theme=light],[data-theme=dark])
+.hero-bottom a {
+    padding:12px 18px;
+    border-radius:30px;
+}
+
+html[data-krm-season=easter]:is([data-theme=light],[data-theme=dark])
+.home-hero .hero-heading h1 em {
+    line-height:1.12;
+    padding-bottom:.16em;
+    background-image:var(--easter-type);
+    background-clip:text;
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+.krm-season-easter span {
+    width:14px;
+    height:19px;
+    border-radius:50% 50% 48% 48% / 60% 60% 40% 40%;
+    background:#EFACBA;
+    box-shadow:none;
+    opacity:.55;
+    animation:krm-easter-float 24s linear var(--delay) infinite;
+}
+
+.krm-season-easter span:nth-child(5n+1) {
+    background:repeating-linear-gradient(
+        35deg,#C4B5E3 0 4px,#F8F3E8 4px 6px
+    );
+}
+
+.krm-season-easter span:nth-child(5n+2) {
+    background:#A8CDE3;
+    width:9px;
+    height:13px;
+}
+
+.krm-season-easter span:nth-child(5n+3) {
+    background:repeating-linear-gradient(
+        0deg,#B9D6A5 0 4px,#F8F3E8 4px 6px
+    );
+}
+
+.krm-season-easter span:nth-child(5n+4) {
+    background:#F5D77F;
+    width:11px;
+    height:15px;
+}
+
+@keyframes krm-easter-float {
+    0% {
+        transform:translate3d(0,-30px,0) rotate(0deg);
+        opacity:0;
+    }
+    15%,75% {
+        opacity:.6;
+    }
+    100% {
+        transform:translate3d(var(--drift),105dvh,0)
+            rotate(160deg);
+        opacity:0;
+    }
+}
+
+@media(max-width:767px) {
+    .krm-season-easter span:nth-child(n+7) {
+        display:none;
+    }
+}
+
+@media(forced-colors:active) {
+    html[data-krm-season=easter]
+    .home-hero .hero-heading h1 em {
+        -webkit-text-fill-color:currentColor;
+    }
+}

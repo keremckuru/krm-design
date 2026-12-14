@@ -32,3 +32,69 @@ test('Seasonal calendar repeats annually',()=>{
 test('Launch day retains original brand identity',()=>{
     assert.equal(seasonalEdition(new Date('2026-12-15T08:00:00Z')),'');
 });
+
+test('Annual Editions activate on scheduled days',()=>{
+    const dates={
+        '2027-02-14':'valentine',
+        '2027-03-08':'eid-fitr',
+        '2027-03-11':'eid-fitr',
+        '2027-03-21':'spring',
+        '2027-05-15':'eid-adha',
+        '2027-05-19':'eid-adha',
+        '2027-06-21':'summer',
+        '2027-09-22':'autumn',
+        '2027-10-29':'republic',
+        '2027-10-30':'halloween',
+        '2027-11-10':'remembrance'
+    };
+
+    for(const [day,edition] of Object.entries(dates)){
+        assert.equal(
+            seasonalEdition(new Date(day+'T12:00:00Z')),
+            edition
+        );
+    }
+});
+
+test('Eid dates do not repeat on incorrect Gregorian dates',()=>{
+    assert.equal(seasonalEdition(new Date('2028-03-09T12:00:00Z')),'');
+    assert.equal(seasonalEdition(new Date('2028-05-16T12:00:00Z')),'');
+});
+
+test('Annual Editions end automatically',()=>{
+    for(const day of [
+        '2027-02-15','2027-03-12','2027-04-01',
+        '2027-05-20','2027-07-01','2027-10-01',
+        '2027-11-01','2027-11-11'
+    ]){
+        assert.equal(seasonalEdition(new Date(day+'T12:00:00Z')),'');
+    }
+});
+
+test('New editions support manual previews',()=>{
+    for(const id of [
+        'valentine','eid-fitr','spring','eid-adha',
+        'summer','autumn','republic','halloween','remembrance'
+    ]){
+        assert.equal(seasonalEdition(new Date('2027-07-15T12:00:00Z'),id),id);
+    }
+});
+
+test('Western Easter takes priority over Spring Awakening',()=>{
+    assert.equal(seasonalEdition(new Date('2027-03-26T12:00:00Z')),'spring');
+    assert.equal(seasonalEdition(new Date('2027-03-27T12:00:00Z')),'easter');
+    assert.equal(seasonalEdition(new Date('2027-03-29T12:00:00Z')),'easter');
+    assert.equal(seasonalEdition(new Date('2027-03-30T12:00:00Z')),'spring');
+});
+
+test('Orthodox Easter activates and ends correctly',()=>{
+    assert.equal(seasonalEdition(new Date('2027-04-30T12:00:00Z')),'');
+    assert.equal(seasonalEdition(new Date('2027-05-01T12:00:00Z')),'easter');
+    assert.equal(seasonalEdition(new Date('2027-05-03T12:00:00Z')),'easter');
+    assert.equal(seasonalEdition(new Date('2027-05-04T12:00:00Z')),'');
+});
+
+test('Easter dates are year specific and previewable',()=>{
+    assert.equal(seasonalEdition(new Date('2028-05-02T12:00:00Z')),'');
+    assert.equal(seasonalEdition(new Date('2027-07-15T12:00:00Z'),'easter'),'easter');
+});
