@@ -166,3 +166,39 @@ html[data-motion-paused=true] .country-panel .country-disclosure-list{transition
         overflow-wrap:anywhere;
     }
 }
+
+
+/* Stable archive toolbar alignment. */
+.portfolio-discovery .archive-active-filters {
+    grid-column:1/-1;
+    width:100%;
+    margin:0;
+    justify-content:flex-start;
+    align-items:center;
+    gap:6px;
+}
+.archive-results {
+    min-width:0;
+    justify-content:flex-end;
+    align-items:center;
+}
+.archive-sort [data-slot=select-trigger] {
+    width:100%;
+}
+@media(min-width:768px) {
+    .portfolio-discovery .archive-toolbar {
+        grid-template-columns:auto minmax(0,1fr) clamp(170px,15vw,240px);
+        grid-template-areas:"search search sort" "views results results";
+    }
+    .portfolio-discovery .archive-toolbar.is-expanded {
+        grid-template-areas:"search search sort" "panel panel panel" "views results results";
+    }
+    .archive-results p {
+        margin-right:0;
+    }
+}
+@media(max-width:767px) {
+    .archive-results {
+        justify-content:space-between;
+    }
+}

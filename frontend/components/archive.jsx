@@ -112,11 +112,12 @@ export function Archive({projects,initialParams={}}) {
   <div className="portfolio-filter-summary archive-results">
     <p role="status">{t('Results: {shown} of {total}',{shown:shown.length,total:projects.length})}</p>
     <a className="archive-world-link" href="/world">{t('World Index')} ↗</a>
-    {active.length>0&&<div className="archive-active-filters">
-      {active.map(([key,value])=><button key={key} onClick={()=>update({[key]:portfolioDefaults[key]})} aria-label={t('Remove filter')+': '+t(value)}>{key==='team'||key==='brand'||key==='q'?value:t(value)} ×</button>)}
-    </div>}
-    {(active.length>0||state.sort!=='default')&&<button onClick={reset}>{t('Clear filters ✕')}</button>}
   </div>
+  {(active.length>0||state.sort!=='default')&&
+    <div className="portfolio-filter-summary archive-active-filters">
+      {active.map(([key,value])=><button key={key} onClick={()=>update({[key]:portfolioDefaults[key]})} aria-label={t('Remove filter')+': '+t(value)}>{key==='team'||key==='brand'||key==='q'?value:t(value)} ×</button>)}
+      <button onClick={reset}>{t('Clear filters ✕')}</button>
+    </div>}
  </div>
  {['newest','oldest'].includes(state.sort)&&<p className="portfolio-sort-note">{t('Projects without a recorded creation date appear last.')}</p>}
 {shown.length?state.view==='explore'?<Explore key={portfolioQuery({...state,page:1})} projects={shown} initialPage={page} onPage={page=>update({page})} onExit={exitExplore}/>:<>{yearGroups?[...yearGroups].map(([year,items])=><section className="design-year-group" key={year}><h2>{year?Number(year).toLocaleString(locale,{useGrouping:false}):t('Undated')}</h2><ProjectCards projects={items}/></section>):<ProjectCards projects={pageProjects} groupByCountry={state.sort==='country'}/>}{shown.length>36&&<nav className="creative-controls" aria-label={t('Pagination')}><button aria-label={t('Previous page')} disabled={page===1} onClick={()=>update({page:page-1})}>←</button><span>{page} / {pageCount}</span><button aria-label={t('Next page')} disabled={page===pageCount} onClick={()=>update({page:page+1})}>→</button></nav>}</>:<div className="empty-state"><p>{t('No projects match these filters.')}</p><button onClick={reset}>{t('Clear filters ✕')}</button></div>}
