@@ -60,6 +60,10 @@ html[data-motion-paused=true] :is(.ultra-hero,.bento-grid,.dynamic-marquee) {
 @media (max-width: 1024px) {
     .site-header {
         box-sizing: border-box;
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: center;
         height: auto;
         min-height: calc(56px + env(safe-area-inset-top));
         padding: calc(4px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
