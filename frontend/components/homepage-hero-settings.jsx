@@ -33,10 +33,10 @@ export default function HomepageHeroSettings({settings,onChange,ready,disabled,p
   const savedMode=savedSettings?JSON.parse(savedSettings).homepageHeroMode||'manual':'manual';
   return <details open className="editor-section"><summary>Homepage Hero</summary>
     <label>Hero selection mode<select disabled={!ready||disabled} value={mode} onChange={e=>onChange({...settings,homepageHeroMode:e.target.value})}><option value="manual">Manual Selection</option><option value="daily-random">Daily Random</option></select></label>
-    <p className="admin-hint">Your manual selection is preserved in Daily Random mode and restored when you switch back. Save settings to apply mode or project changes. Portfolio order is unaffected.</p>
+    <p className="admin-hint">Choose a fixed project or let the site pick a different project each day. Save to apply.</p>
     <p role="status">Current mode: {ready?label(today?.mode||savedMode):'Loading settings…'} (saved)</p>
     <h3>Today’s featured project</h3>
-    <p className="admin-hint">{today?.day} · Europe/Istanbul. Daily Random keeps one project for the calendar day; an unavailable project is replaced safely.</p>
+    <p className="admin-hint">{today?.day} · Changes at midnight in Türkiye.</p>
     {error?<p role="alert">{error}</p>:<Preview project={today?.project} empty={today?'No available featured project.':'Loading today’s selection…'}/>}
     <h3>Manual selection {mode==='daily-random'?'— preserved':''}</h3>
     <input aria-label="Search homepage hero projects" placeholder="Search projects" value={query} onChange={e=>setQuery(e.target.value)}/>

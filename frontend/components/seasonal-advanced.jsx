@@ -64,7 +64,7 @@ export default function SeasonalAdvanced({
     return (
         <div className="seasonal-hero-editor">
             <small>COLLECTION SETTINGS</small>
-            <h3>Custom calendar</h3>
+            <h3>Custom dates</h3>
 
             {ranges.map((range,i)=>(
                 <div
@@ -117,9 +117,8 @@ export default function SeasonalAdvanced({
             >Add date range</button>
 
             <p className="admin-hint">
-                Custom dates replace the built-in dates
-                for the specified year only. Add separate
-                ranges for periods spanning two years.
+                Custom dates replace the default dates for that year.
+                For a celebration across New Year, add two ranges.
             </p>
 
             <button
@@ -129,7 +128,7 @@ export default function SeasonalAdvanced({
 
             <hr/>
 
-            <h3>Custom ticker message</h3>
+            <h3>Greeting message</h3>
 
             <label>
                 Language
@@ -167,8 +166,7 @@ export default function SeasonalAdvanced({
             >Restore default message</button>
 
             <p className="admin-hint">
-                Empty messages use the default translation.
-                Save settings to publish changes.
+                Leave empty to use the usual greeting.
             </p>
         </div>
     );
