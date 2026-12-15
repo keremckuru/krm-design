@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {usePreferences} from '@/components/preferences';
+import {useAdminPreferences as usePreferences} from '@/components/admin-language';
 import {extractPalette,resolvePalette} from './shared';
 import {mediaThumbnailUrl} from '@/lib/media';
 import {validHex} from '@/lib/creative';

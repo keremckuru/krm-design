@@ -1549,3 +1549,5 @@ html[data-motion-paused=true] .krm-hidden-egg svg {
         transform:none!important;
     }
 }
+
+.krm-owner-preview{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:14px;width:max-content;max-width:calc(100% - 24px);padding:10px 14px;background:#161616;color:#fff;border:1px solid #777;border-radius:8px;font-size:12px;box-shadow:0 6px 24px #0004}.krm-owner-preview a{color:inherit;text-decoration:underline;white-space:nowrap}

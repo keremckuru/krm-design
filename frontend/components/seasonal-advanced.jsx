@@ -1,4 +1,5 @@
 'use client';
+import {useAdminPreferences} from './admin-language';
 
 import {useState} from 'react';
 import {locales} from '@/lib/locale-registry';
@@ -7,6 +8,7 @@ import {seasonalTickerMessage} from '@/lib/seasonal-copy';
 export default function SeasonalAdvanced({
     edition,config,update
 }){
+ const {t}=useAdminPreferences();
     const [start,setStart]=useState('');
     const [end,setEnd]=useState('');
     const [locale,setLocale]=useState('en');
@@ -63,8 +65,8 @@ export default function SeasonalAdvanced({
 
     return (
         <div className="seasonal-hero-editor">
-            <small>COLLECTION SETTINGS</small>
-            <h3>Custom dates</h3>
+            <small>{t("COLLECTION SETTINGS")}</small>
+            <h3>{t("Custom dates")}</h3>
 
             {ranges.map((range,i)=>(
                 <div
@@ -84,24 +86,18 @@ export default function SeasonalAdvanced({
             ))}
 
             {!ranges.length&&(
-                <p className="admin-hint">
-                    Using the built-in annual calendar.
-                </p>
+                <p className="admin-hint">{t("Using the built-in annual calendar.")}</p>
             )}
 
             <div className="seasonal-date-grid">
-                <label>
-                    Start date
-                    <input
+                <label>{t("Start date")}<input
                         type="date"
                         value={start}
                         onChange={e=>setStart(e.target.value)}
                     />
                 </label>
 
-                <label>
-                    End date
-                    <input
+                <label>{t("End date")}<input
                         type="date"
                         min={start||undefined}
                         value={end}
@@ -114,21 +110,18 @@ export default function SeasonalAdvanced({
                 type="button"
                 disabled={!validRange||ranges.length>=20}
                 onClick={addRange}
-            >Add date range</button>
+            >{t("Add date range")}</button>
 
-            <p className="admin-hint">
-                Custom dates replace the default dates for that year.
-                For a celebration across New Year, add two ranges.
-            </p>
+            <p className="admin-hint">{t("Custom dates replace the default dates for that year. For a celebration across New Year, add two ranges.")}</p>
 
             <button
                 type="button"
                 onClick={()=>setRanges([])}
-            >Restore default dates</button>
+            >{t("Restore default dates")}</button>
 
             <hr/>
 
-            <h3>Greeting message</h3>
+            <h3>{t("Greeting message")}</h3>
 
             <label>
                 Language
@@ -163,11 +156,9 @@ export default function SeasonalAdvanced({
             <button
                 type="button"
                 onClick={()=>changeTicker('')}
-            >Restore default message</button>
+            >{t("Restore default message")}</button>
 
-            <p className="admin-hint">
-                Leave empty to use the usual greeting.
-            </p>
+            <p className="admin-hint">{t("Leave empty to use the usual greeting.")}</p>
         </div>
     );
 }

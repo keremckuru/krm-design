@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {comparisonStart,recordedComparison} from './analytics-comparison.js';
 export const analyticsSchema='CREATE TABLE IF NOT EXISTS analytics_days(day TEXT PRIMARY KEY,data TEXT NOT NULL)';
 const input=z.object({path:z.string().max(120),device:z.enum(['desktop','mobile','tablet','unknown']),source:z.enum(['direct','linkedin','instagram','other','internal'])}).strict();
 import {analyticsPath} from './analytics-path.js';
@@ -35,11 +36,11 @@ export function createVisitorAnalytics({db,auth,json,parseBody,fail,enabled=fals
   if(!enabled)return json({enabled:false,updated:new Date(now()).toISOString(),reason:'Collection is disabled. Owner privacy review and ANALYTICS_ENABLED=true are required.',retentionDays:90});
   await flush();
   const start=new Date(now()-(period==='all'?89:Number(period)-1)*86400000).toISOString().slice(0,10);
-  const rows=await db.prepare('SELECT day,data FROM analytics_days WHERE day>=? ORDER BY day').all(start);
+  const rows=await db.prepare('SELECT day,data FROM analytics_days WHERE day>=? ORDER BY day').all(comparisonStart(start,period));
   const projects=await db.prepare('SELECT slug,data FROM projects WHERE published=1 AND deleted=0').all();const visible=new Map(projects.map(p=>[p.slug,JSON.parse(p.data)]));
   let views=0,projectViews=0,overflow=0;const trend=[],devices={},sources={},popular={};
-  for(const row of rows){let total=0;for(const [key,count] of Object.entries(JSON.parse(row.data))){const [path,device,source]=key.split('|');if(path.startsWith('/projects/')&&!visible.has(path.slice(10)))continue;if(path==='other'){overflow+=count;continue;}total+=count;devices[device]=(devices[device]||0)+count;sources[source]=(sources[source]||0)+count;if(path.startsWith('/projects/')){projectViews+=count;popular[path.slice(10)]=(popular[path.slice(10)]||0)+count;}}views+=total;trend.push({day:row.day,views:total});}
-  return json({enabled:true,updated:new Date(now()).toISOString(),retentionDays:90,views,projectViews,overflow,trend,devices,sources,visitors:null,sessions:null,countries:null,projects:Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([slug,views])=>({slug,title:visible.get(slug).title,thumbnail:visible.get(slug).images?.[0],views}))});
+  for(const row of rows.filter(r=>r.day>=start)){let total=0;for(const [key,count] of Object.entries(JSON.parse(row.data))){const [path,device,source]=key.split('|');if(path.startsWith('/projects/')&&!visible.has(path.slice(10)))continue;if(path==='other'){overflow+=count;continue;}total+=count;devices[device]=(devices[device]||0)+count;sources[source]=(sources[source]||0)+count;if(path.startsWith('/projects/')){projectViews+=count;popular[path.slice(10)]=(popular[path.slice(10)]||0)+count;}}views+=total;trend.push({day:row.day,views:total});}
+  return json({enabled:true,updated:new Date(now()).toISOString(),retentionDays:90,views,projectViews,overflow,trend,devices,sources,comparison:recordedComparison(rows,visible,start,period),visitors:null,sessions:null,countries:null,projects:Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([slug,views])=>({slug,title:visible.get(slug).title,thumbnail:visible.get(slug).images?.[0],views}))});
  }
  return {collect,report,flush,close(){clearTimeout(timer);}};
 }

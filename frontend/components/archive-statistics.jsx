@@ -1,5 +1,6 @@
  'use client';
 import {ProviderUsage, MediaInspection} from './archive-tools';
+import SystemHealth from './system-health';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import Image from 'next/image';
 import {mediaThumbnailUrl} from '@/lib/media';
@@ -49,7 +50,7 @@ export function ArchiveStatistics({state,onChoose}) {
   useEffect(()=>{state.load();},[state.load]);
   const data=state.data;
   const results=data?.projects.filter(p=>(includeTrash||!p.deleted)&&(!query||[p.title,p.team,p.country,p.brand].some(v=>v?.toLocaleLowerCase().includes(query.toLocaleLowerCase()))))||[];
-  return <section className="archive-statistics"><h1>Storage & System</h1><details className="studio-disclosure"><summary>Export archive data</summary><p><a href="/api/admin/archive/export" download>Download archive metadata JSON</a></p><p className="admin-hint">Includes drafts and trash, order, image references and non-sensitive site settings. No media bytes, accounts, sessions or revision history. Not a complete backup.</p></details><Refresh state={state}/>{!data?<p role="status">{state.loading?'Loading statistics…':'Statistics unavailable. Use Refresh to retry.'}</p>:<>
+  return <section className="archive-statistics"><h1>Storage & System</h1><SystemHealth/><details className="studio-disclosure"><summary>Export archive data</summary><p><a href="/api/admin/archive/export" download>Download archive metadata JSON</a></p><p className="admin-hint">Includes drafts and trash, order, image references and non-sensitive site settings. No media bytes, accounts, sessions or revision history. Not a complete backup.</p></details><Refresh state={state}/>{!data?<p role="status">{state.loading?'Loading statistics…':'Statistics unavailable. Use Refresh to retry.'}</p>:<>
     <h2>Archive overview</h2><Metrics items={[
       ['Total projects · including trash',data.archive.totalProjects],['Active projects',data.archive.activeProjects],['Published',data.archive.published],['Drafts',data.archive.drafts],['Trashed',data.archive.trashed],
       ['Unique images · archive & uploads',data.archive.uniqueImages],['Countries',data.archive.countries],['Teams',data.archive.teams],['Brands',data.archive.brands],['Confirmed designs · active projects',data.archive.designCounts?.confirmed??'Unavailable'],['Counts recorded',data.archive.designCounts?.recorded??'Unavailable'],['Counts unknown',data.archive.designCounts?.unknown??'Unavailable'],

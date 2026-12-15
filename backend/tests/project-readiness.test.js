@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {projectReadiness} from '../../frontend/lib/project-readiness.js';
+test('empty project has no recommended content',()=>assert.equal(projectReadiness({}).filter(v=>v.done).length,0));
+test('all recommended project content can be present',()=>assert.equal(projectReadiness({title:'Kit',team:'Club',country:'Türkiye',brand:'KRM',images:['/cover.webp'],description:'Story',palette:{primary:'#000000',secondary:'#ffffff'},contentBlocks:[{category:'Inspiration',heading:'Source',images:[{src:'/source.webp'}]}]}).filter(v=>v.done).length,5));
+test('invalid colors and non-inspiration blocks are not counted',()=>{const v=projectReadiness({palette:{primary:'red',secondary:'#FFFFFF'},contentBlocks:[{category:'Custom',heading:'Test',images:[{}]}]});assert.equal(v.find(x=>x.id==='colors').done,false);assert.equal(v.find(x=>x.id==='inspiration').done,false)});

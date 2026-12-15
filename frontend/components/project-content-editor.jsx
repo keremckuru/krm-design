@@ -1,5 +1,5 @@
 'use client';
-import {usePreferences} from './preferences';
+import {useAdminPreferences as usePreferences} from './admin-language';
 import {mediaThumbnailUrl} from '@/lib/media';
 import {instagramPostUrl} from '../../backend/src/project-content';
 export default function ProjectContentEditor({project,onChange,disabled,onUpload}){

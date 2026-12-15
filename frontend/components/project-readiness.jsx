@@ -1,0 +1,5 @@
+'use client';
+import {projectReadiness} from '@/lib/project-readiness';
+import {useAdminPreferences} from './admin-language';
+const labels={en:{info:'Basic details',cover:'Cover image',description:'Description',colors:'Chosen colors',inspiration:'Inspiration'},tr:{info:'Temel bilgiler',cover:'Kapak görseli',description:'Açıklama',colors:'Seçilen renkler',inspiration:'İlham'}};
+export default function ProjectReadiness({project}){const {locale}=useAdminPreferences();const items=projectReadiness(project),count=items.filter(x=>x.done).length,tr=locale==='tr';return <details className="studio-readiness"><summary><span>{tr?'İçerik kontrolü':'Content checklist'} · {count}/{items.length}</span><progress max={items.length} value={count} aria-label={tr?'İçerik ilerlemesi':'Content progress'}/></summary><p>{tr?'İsteğe bağlı içerik önerileri. Yayını engellemez.':'Optional suggestions, not publishing requirements.'}</p><div>{items.map(({id,done})=><span key={id} className={done?'is-complete':''}>{done?'✓':'○'} {labels[locale][id]}</span>)}</div></details>}

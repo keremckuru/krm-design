@@ -4,6 +4,7 @@ import {useEffect,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {useMotionRunning} from './motion-preferences';
 import {seasonalEdition,seasonalModes} from '@/lib/seasonal-edition';
+import {ownerPreviewEdition} from '@/lib/seasonal-upcoming';
 import './seasonal-experience.css';
 
 const animations={
@@ -26,6 +27,7 @@ export default function SeasonalExperience({
     const pathname=usePathname();
     const running=useMotionRunning();
     const [edition,setEdition]=useState('');
+    const [ownerPreview,setOwnerPreview]=useState('');
 
     const studioMode=configuration?.mode||'auto';
     const disabled=Array.isArray(configuration?.disabled)
@@ -37,7 +39,12 @@ export default function SeasonalExperience({
     useEffect(()=>{
         const root=document.documentElement;
 
-        const update=()=>{
+        let alive=true,sequence=0;
+        const update=(authorizedEdition='')=>{
+            if(!alive)return;
+            const requested=new URLSearchParams(window.location.search).get('ownerSeason');
+            const owner=ownerPreviewEdition(requested,authorizedEdition===requested,pathname,mode);
+            setOwnerPreview(owner);
             const hostname=window.location.hostname;
 
             const preview=
@@ -71,6 +78,8 @@ export default function SeasonalExperience({
                 }
             }
 
+            if(owner)effectiveMode=owner;
+
             const next=pathname?.startsWith('/admin')
                 ?''
                 :seasonalEdition(
@@ -85,28 +94,36 @@ export default function SeasonalExperience({
             setEdition(next);
         };
 
-        update();
-
-        const timer=setInterval(update,30000);
-
-        document.addEventListener('visibilitychange',update);
-
+        const refresh=async()=>{
+            const ticket=++sequence;
+            const requested=new URLSearchParams(window.location.search).get('ownerSeason');
+            if(!ownerPreviewEdition(requested,true,pathname,mode)){update();return;}
+            // Verify an actual owner session, not a client flag, cookie presence or a URL alone.
+            let allowed='';
+            try{
+                const response=await fetch('/api/auth/me',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(5000)});
+                if(response.ok){const account=await response.json();if(typeof account?.email==='string'&&account.email)allowed=requested;}
+            }catch{}
+            if(alive&&ticket===sequence)update(allowed);
+        };
+        update();refresh();
+        const timer=setInterval(refresh,30000);
+        document.addEventListener('visibilitychange',refresh);
+        window.addEventListener('popstate',refresh);
         return()=>{
+            alive=false;sequence++;
             clearInterval(timer);
-            document.removeEventListener('visibilitychange',update);
+            document.removeEventListener('visibilitychange',refresh);
+            window.removeEventListener('popstate',refresh);
             delete root.dataset.krmSeason;
         };
     },[pathname,mode,studioMode,disabledKey,datesKey]);
 
-    if(
-        !Object.hasOwn(animations,edition)||
-        !running||
-        !motion||
-        pathname!=='/'
-    )return null;
-
-    return (
-        <div
+    const animate=Object.hasOwn(animations,edition)&&running&&motion&&pathname==='/';
+    if(!animate&&!ownerPreview)return null;
+    return (<>
+        {ownerPreview&&pathname==='/'&&<aside className="krm-owner-preview" role="status"><span>Private owner preview · {ownerPreview}</span><a href="/">Exit preview ↗</a></aside>}
+        {animate&&<div
             className={'krm-season-snow '+animations[edition]}
             aria-hidden="true"
             data-motion-once
@@ -120,6 +137,6 @@ export default function SeasonalExperience({
                     '--drift':`${(i%5-2)*22}px`
                 }}/>
             ))}
-        </div>
-    );
+        </div>}
+    </>);
 }

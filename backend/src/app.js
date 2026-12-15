@@ -1,6 +1,8 @@
 import {createAdminArchiveTools} from './admin-archive-tools.js';
 import {createProviderUsage} from './provider-usage.js';
 import {createVisitorAnalytics} from './visitor-analytics.js';
+import {createSystemHealth} from './system-health.js';
+import {createLocalMediaStorage} from './media-storage.js';
 import { z } from 'zod';
 import { createAuthModule } from './routes/auth.js';
 import { createProjectsModule } from './routes/projects.js';
@@ -93,6 +95,7 @@ export function createApp({
   const statistics = createArchiveStatistics({db,auth,json,config,diagnostics:()=>media.usage.diagnostics()});
 
   const analytics=createVisitorAnalytics({db,auth,json,parseBody,fail,enabled:config.analyticsEnabled===true});
+  const systemHealth=createSystemHealth({db,auth,json,fail,storage:storage||createLocalMediaStorage(mediaDir)});
 
   const archiveTools = createAdminArchiveTools({db, auth, json, fail});
   const providerUsage = createProviderUsage({config: config.providerUsage, thresholds: config.statisticsWarningPercentages});
@@ -118,6 +121,7 @@ export function createApp({
 
       if(path==='/api/analytics/view'&&method==='POST'){if(req.headers.get('origin')!==origin)fail(403,'Request origin is not allowed.');return await analytics.collect(req);}
       if(path==='/api/admin/analytics')return await analytics.report(req);
+      if(path==='/api/admin/system-health')return await systemHealth(req);
 
       if (path === '/api/admin/archive/export' || path === '/api/admin/archive/media') return await archiveTools(req, path);
       if (path === '/api/admin/provider-usage') {
