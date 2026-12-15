@@ -12,7 +12,34 @@ const seasonalIds=[
     'anniversary'
 ];
 
+const seasonalLocales=[
+    'en','tr','es','de','fr','nb','it','pt',
+    'nl','hr','sv','da','pl','ja','ko'
+];
+
+const seasonalDateRange=z.object({
+    start:z.iso.date(),
+    end:z.iso.date()
+}).strict().refine(
+    r=>r.start<=r.end &&
+       r.start.slice(0,4)===r.end.slice(0,4),
+    {message:'Choose an ordered date range within one year.'}
+);
+
 const seasonalSchema=z.object({
+    dates:z.partialRecord(
+        z.enum(seasonalIds),
+        z.array(seasonalDateRange).max(20)
+    ).optional(),
+
+    ticker:z.partialRecord(
+        z.enum(seasonalIds),
+        z.partialRecord(
+            z.enum(seasonalLocales),
+            z.string().trim().min(1).max(160)
+        )
+    ).optional(),
+
     mode:z.enum(['auto','off',...seasonalIds]),
     motion:z.boolean(),
     disabled:z.array(z.enum(seasonalIds)).max(21),

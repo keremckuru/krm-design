@@ -100,3 +100,32 @@
     letter-spacing:.12em;
     font-size:10px;
 }
+
+
+.seasonal-date-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:12px;
+}
+
+.seasonal-date-row {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:10px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    font-size:13px;
+    flex-wrap:wrap;
+}
+
+.seasonal-ticker-preview {
+    background:var(--ink);
+    color:var(--paper);
+    padding:20px 14px;
+    text-align:center;
+    font-size:13px;
+    font-weight:600;
+    overflow-wrap:anywhere;
+}

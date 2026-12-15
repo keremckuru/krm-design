@@ -166,7 +166,13 @@ const culturalMessages={
  ko:["성 패트릭의 날을 축하합니다","국왕의 날을 축하합니다","세계 축구의 날","크로아티아 국가의 날을 축하합니다","즐거운 한여름 축제","기억이 피어나다","KRM Design 기념일"]
 };
 
-export function seasonalTickerMessage(edition,locale='en'){
+export function seasonalTickerMessage(edition,locale='en',overrides={}){
+    const custom=overrides[edition]?.[locale];
+
+    if(typeof custom==='string'&&custom.trim()){
+        return custom.trim().toLocaleUpperCase(locale);
+    }
+
         const culturalIndex=culturalIds.indexOf(edition);
 
     if(culturalIndex>=0){

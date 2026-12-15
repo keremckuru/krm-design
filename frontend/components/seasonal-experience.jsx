@@ -31,6 +31,7 @@ export default function SeasonalExperience({
     const disabled=Array.isArray(configuration?.disabled)
         ?configuration.disabled:[];
     const disabledKey=JSON.stringify(disabled);
+    const datesKey=JSON.stringify(configuration?.dates||{});
     const motion=configuration?.motion!==false;
 
     useEffect(()=>{
@@ -75,7 +76,7 @@ export default function SeasonalExperience({
                 :seasonalEdition(
                     new Date(),
                     effectiveMode,
-                    JSON.parse(disabledKey)
+                    JSON.parse(disabledKey),JSON.parse(datesKey)
                 );
 
             if(next)root.dataset.krmSeason=next;
@@ -95,7 +96,7 @@ export default function SeasonalExperience({
             document.removeEventListener('visibilitychange',update);
             delete root.dataset.krmSeason;
         };
-    },[pathname,mode,studioMode,disabledKey]);
+    },[pathname,mode,studioMode,disabledKey,datesKey]);
 
     if(
         !Object.hasOwn(animations,edition)||

@@ -2,6 +2,7 @@
 
 import {useEffect,useState} from 'react';
 import {seasonalModes} from '@/lib/seasonal-edition';
+import SeasonalAdvanced from './seasonal-advanced';
 import './seasonal-studio.css';
 
 const labels={
@@ -179,7 +180,8 @@ export default function SeasonalStudio({
                 </p>
             </div>
 
-                <div className="seasonal-studio-toolbar">
+                <SeasonalAdvanced key={selectedEdition} edition={selectedEdition} config={config} update={update}/>
+<div className="seasonal-studio-toolbar">
                     <strong>Automatic calendar collections</strong>
                     <span>{ids.length-config.disabled.length}/{ids.length}</span>
                     <button
@@ -209,7 +211,7 @@ export default function SeasonalStudio({
 
                 <button
                     type="button"
-                    onClick={()=>update({...defaults,heroes:{}})}
+                    onClick={()=>update({...defaults,heroes:{},dates:{},ticker:{}})}
                 >Reset seasonal defaults</button>
 
                 <p className="admin-hint">

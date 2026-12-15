@@ -4,7 +4,7 @@ import {useEffect,useState} from 'react';
 import {usePreferences} from './preferences';
 import {seasonalTickerMessage} from '@/lib/seasonal-copy';
 
-export default function SeasonalTicker(){
+export default function SeasonalTicker({overrides={}}){
     const {locale,t}=usePreferences();
     const [edition,setEdition]=useState('');
 
@@ -28,7 +28,7 @@ export default function SeasonalTicker(){
         return ()=>observer.disconnect();
     },[]);
 
-    const message=seasonalTickerMessage(edition,locale);
+    const message=seasonalTickerMessage(edition,locale,overrides);
 
     if(edition==='remembrance'){
         return (

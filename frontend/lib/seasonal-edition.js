@@ -36,7 +36,23 @@ export const seasonalModes = [
     ...new Set(annualEditions.map(e=>e.id))
 ];
 
-function matchesEdition(e,year,month,day){
+function matchesEdition(e,year,month,day,overrides={}){
+    const date=[
+        String(year).padStart(4,'0'),
+        String(month).padStart(2,'0'),
+        String(day).padStart(2,'0')
+    ].join('-');
+
+    const ranges=(overrides[e.id]||[]).filter(
+        range=>range.start.slice(0,4)===String(year)
+    );
+
+    if(ranges.length){
+        return ranges.some(
+            range=>date>=range.start&&date<=range.end
+        );
+    }
+
     if(e.year && e.year!==year) return false;
     if(e.fromYear && year<e.fromYear) return false;
     if(e.month!==month) return false;
@@ -59,7 +75,7 @@ function matchesEdition(e,year,month,day){
     return day>=start && day<=end;
 }
 
-export function seasonalEdition(date=new Date(),mode='auto',disabled=[]){
+export function seasonalEdition(date=new Date(),mode='auto',disabled=[],overrides={}){
     if(mode==='off') return '';
     if(seasonalModes.includes(mode)) return mode;
 
@@ -71,5 +87,5 @@ export function seasonalEdition(date=new Date(),mode='auto',disabled=[]){
     const month=Number(parts.month);
     const day=Number(parts.day);
 
-    return annualEditions.find(e=>matchesEdition(e,year,month,day)&&!disabled.includes(e.id))?.id || '';
+    return annualEditions.find(e=>matchesEdition(e,year,month,day,overrides)&&!disabled.includes(e.id))?.id || '';
 }
