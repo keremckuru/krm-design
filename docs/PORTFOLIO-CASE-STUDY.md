@@ -26,9 +26,9 @@ A seasonal identity is more than a one-off holiday landing page. The implementat
 
 | King's Day | Christmas |
 | --- | --- |
-| ![King's Day local preview](showcase/seasonal/oranje-light-desktop.webp) | ![Christmas local preview](showcase/seasonal/christmas-dark-desktop.webp) |
+| ![King's Day production owner preview](showcase/seasonal/oranje-light-desktop.webp) | ![Christmas production owner preview](showcase/seasonal/christmas-dark-desktop.webp) |
 
-These are local preview captures, not claims that multiple themes were live at once. Only configured theme behaviours apply; motion and saved artwork overrides differ by edition.
+These are authenticated production owner previews captured on 15 December 2026 using the saved featured projects Netherlands - Oranje In Bloei and Norway - Krystallis. They do not imply simultaneous public activation. Only configured theme behaviours apply; motion and saved artwork overrides differ by edition.
 
 ## Building an owner-operated product
 

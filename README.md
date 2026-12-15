@@ -53,15 +53,15 @@ Public production screenshots captured on 15 December 2026.
 
 The seasonal system schedules **21 distinct editions** using the Europe/Istanbul calendar. Each edition can adapt the website's palette, messaging, selected hero and, where implemented, motion. The normal identity returns when an active edition ends; the owner can disable editions, configure dates or preview an edition privately without changing the public setting. The calendar resolves overlaps by defined priority and supports year-specific movable celebrations.
 
-Selected examples below were captured from the isolated local preview, not from simultaneous production events. They share the local test collection's hero artwork.
+The six examples below are authenticated **production owner previews**, captured on 15 December 2026 after assigning the featured projects. They show real published archive artwork and saved hero selections, not six simultaneously active public editions. The preview indicator is retained in the captures.
 
-| Christmas | King's Day |
+| Christmas — Norway / Krystallis | Eid al-Fitr — Morocco / The Blue Medina |
 | --- | --- |
-| ![Christmas dark edition](docs/showcase/seasonal/christmas-dark-desktop.webp) | ![King's Day edition](docs/showcase/seasonal/oranje-light-desktop.webp) |
-| **Midsommar** | **Día de Muertos** |
-| ![Midsommar edition](docs/showcase/seasonal/midsommar-light-desktop.webp) | ![Día de Muertos edition](docs/showcase/seasonal/muertos-dark-desktop.webp) |
-| **Eid al-Fitr** | **Valentine's Day** |
-| ![Eid al-Fitr edition](docs/showcase/seasonal/eid-fitr-light-desktop.webp) | ![Valentine's Day edition](docs/showcase/seasonal/valentine-light-desktop.webp) |
+| ![Christmas edition featuring Norway - Krystallis](docs/showcase/seasonal/christmas-dark-desktop.webp) | ![Eid al-Fitr edition featuring Morocco - The Blue Medina](docs/showcase/seasonal/eid-fitr-dark-desktop.webp) |
+| **Día de Muertos — Mexico / Flor De Sombra** | **Oranje — Netherlands / Oranje In Bloei** |
+| ![Día de Muertos edition featuring Mexico - Flor De Sombra](docs/showcase/seasonal/muertos-dark-desktop.webp) | ![King's Day edition featuring Netherlands - Oranje In Bloei](docs/showcase/seasonal/oranje-light-desktop.webp) |
+| **Mediterranean Summer — Napoli / Luce di Costa** | **Autumn Editorial — Scotland / Moor Mist** |
+| ![Summer edition featuring Napoli - Luce di Costa](docs/showcase/seasonal/summer-light-desktop.webp) | ![Autumn edition featuring Scotland - Moor Mist](docs/showcase/seasonal/autumn-light-desktop.webp) |
 
 ## The publishing workspace
 
