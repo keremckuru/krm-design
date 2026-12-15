@@ -2,157 +2,184 @@
 
 ## Football, Reframed.
 
-**An independent design archive by Kerem Can Kuru.**
+**An independent design archive and publishing platform by Kerem Can Kuru.**
 
-A multilingual design portfolio and custom publishing system at the intersection of football, fashion and culture. Built to give each project room to tell its story, while keeping the collection easy to explore and publishing under the owner's control.
+Football, fashion and culture, presented through an artwork-led digital experience. KRM Design combines a multilingual public portfolio with an owner-operated content management system, publication-aware media delivery and a calendar-driven visual identity.
 
-[Visit the live website](https://krmdesign.vercel.app) Â· [Read the case study](docs/PORTFOLIO-CASE-STUDY.md) Â· [Product showcase](#product-showcase)
+[Explore the live website](https://krmdesign.vercel.app) · [Engineering case study](docs/PORTFOLIO-CASE-STUDY.md) · [v1.0 release notes](docs/RELEASE-v1.0.0.md)
 
-![KRM Design homepage - Football, Reframed](docs/showcase/01-home-hero.webp)
+![KRM Design homepage, dark mode](docs/showcase/01-home-hero.webp)
 
----
+| Release | Interface languages | Seasonal editions | Regression tests |
+| :---: | :---: | :---: | :---: |
+| **1.0.0** | **15** | **21** | **552 passed** |
 
-## The experience
+Version 1.0 was released on 15 December 2026. The test result refers to application commit `b680673`, not a live performance measurement.
 
-KRM Design presents football design as a visual world, not a catalogue of isolated shirts. Editorial typography, generous space and artwork-led compositions establish the identity; alternative viewing modes let visitors choose how to move through it.
+## A different way to see the game
 
-| Experience | Purpose |
+| Experience | Description |
 | --- | --- |
-| **Editorial & Spatial** | Complementary desktop gallery presentations and a unified, touch-first mobile Spatial experience. |
-| **Archive Grid & Explore** | A filterable, paginated collection alongside motion-led browsing with bounded rendering. |
-| **World Index** | Geographic discovery through country/team navigation and deliberate map interaction. |
-| **Darkroom** | Focused inspection for looking more closely at project imagery. |
-| **Inspiration & project identity** | Compact content bubbles, single-image editorial expansion and accessible stored-palette accents/HEX copying; all Additional Content categories share one coordinated presentation. |
-| **15 interface languages** | Localized navigation, controls and interface copy; owner-authored project content remains separate. |
-| **11 hidden experiences** | Optional discoveries add personality without replacing primary navigation. Activation codes are intentionally not documented here. |
+| Editorial & Spatial | Complementary homepage galleries and an adaptable project viewer; mobile project galleries use a touch-first Spatial presentation. |
+| Archive Grid & Explore | Search, intersecting filters, shareable URLs, sorting, density preferences and pagination, alongside motion-led discovery. |
+| World Index | Explore the collection through country and team navigation. |
+| Darkroom | Focused image inspection with zoom and navigation. |
+| Project storytelling | Authored descriptions, supporting content, inspiration, saved colour palettes and related/recent projects. |
+| International interface | 15 localized interfaces, light/dark presentation and user-controlled motion. Authored descriptions remain separate. |
 
-Responsive layouts support touch, keyboard and pointer interaction. Reduced-motion support, an explicit pause preference and on-demand optional views make motion a choice. These are implemented features, not universal device or accessibility certification.
+### Product showcase
 
-### The custom CMS
+Public production screenshots captured on 15 December 2026.
 
-The private administration interface manages projects, ordering, drafts, publication, trash/restore, uploads, supporting content, settings and inquiries. Revision checks surface conflicting edits rather than silently overwriting another save. Main-gallery and additional-content images use the same publication-aware authorization model.
+| Editorial | Spatial |
+| --- | --- |
+| ![Editorial homepage gallery](docs/showcase/02-home-editorial-desktop.webp) | ![Spatial homepage gallery in dark mode](docs/showcase/03-home-spatial-desktop.webp) |
+| **Archive Grid** | **Archive Explore** |
+| ![Searchable archive](docs/showcase/04-archive-grid-desktop.webp) | ![Explore archive](docs/showcase/05-archive-explore-desktop.webp) |
+| **World Index** | **Darkroom** |
+| ![Geographic archive](docs/showcase/06-world-index-desktop.webp) | ![Darkroom image inspection](docs/showcase/07-project-darkroom-desktop.webp) |
+| **Project gallery** | **Project story** |
+| ![Project gallery with colour accents](docs/showcase/10-project-gallery-desktop.webp) | ![Inspiration and project discovery](docs/showcase/12-project-story-desktop.webp) |
 
-Archive search/date sorting, independent scrolling, persistent save actions and unsaved-change protection support larger collections. Duplication shares assets safely and creates drafts; galleries retain their selected order. Homepage Hero supports independent Manual and Europe/Istanbul Daily Random modes, preserving the manual choice. Admin statistics describe tracked application media, not provider billing or account quotas.
+### Mobile, without losing the identity
 
-The public archive includes shareable search/filters, pagination restoration, density preferences, related/recent projects and Random Project discovery. Mobile project viewing is unified; desktop retains Gallery/Spatial. The editorial About presents the owner's design practice and software engineering studies. Authored project descriptions retain paragraph breaks, whitespace and case.
+<p align="center">
+  <img src="docs/showcase/09-home-mobile-localized.webp" alt="Norwegian-language mobile homepage" width="29%" />
+  <img src="docs/showcase/11-project-spatial-mobile.webp" alt="Mobile project Spatial gallery" width="29%" />
+  <img src="docs/showcase/15-archive-mobile.webp" alt="Mobile archive" width="29%" />
+</p>
 
-Optional first-party anonymous analytics adds bounded page-view/referral aggregates in a separate private tab; collection is off by default, with unique visitors, sessions and geography explicitly unavailable. Public archive totals include only published records; persistent archive numbers remain independent from portfolio order.
+## A living visual identity
 
-### Archive intelligence
+The seasonal system schedules **21 distinct editions** using the Europe/Istanbul calendar. Each edition can adapt the website's palette, messaging, selected hero and, where implemented, motion. The normal identity returns when an active edition ends; the owner can disable editions, configure dates or preview an edition privately without changing the public setting. The calendar resolves overlaps by defined priority and supports year-specific movable celebrations.
 
-- Persistent archive identifiers independent of display order.
-- Optional design dates with year, month or day precision.
-- Chronological browsing, separate from archive addition dates.
-- Bulk design-year assignment with revision protection.
-- Translation completeness indicators and local draft autosave.
-- Metadata export, storage accounting and read-only orphan inspection.
-- Optional provider usage integrations, disabled by default.
+Selected examples below were captured from the isolated local preview, not from simultaneous production events. They share the local test collection's hero artwork.
 
-Analytics collection remains disabled by default.
+| Christmas | King's Day |
+| --- | --- |
+| ![Christmas dark edition](docs/showcase/seasonal/christmas-dark-desktop.webp) | ![King's Day edition](docs/showcase/seasonal/oranje-light-desktop.webp) |
+| **Midsommar** | **Día de Muertos** |
+| ![Midsommar edition](docs/showcase/seasonal/midsommar-light-desktop.webp) | ![Día de Muertos edition](docs/showcase/seasonal/muertos-dark-desktop.webp) |
+| **Eid al-Fitr** | **Valentine's Day** |
+| ![Eid al-Fitr edition](docs/showcase/seasonal/eid-fitr-light-desktop.webp) | ![Valentine's Day edition](docs/showcase/seasonal/valentine-light-desktop.webp) |
+
+## The publishing workspace
+
+Admin Experience 2.1 brings content and operations into a dedicated workspace, with an independent English/Turkish interface, an overview of upcoming editions, simplified navigation, contextual feedback and advisory project-readiness indicators.
+
+- **Projects:** drafts, publication, duplication, ordering, trash/restore, supporting content, image variants and palette editing.
+- **Archive:** persistent identifiers; optional year/month/day design dates; bulk year assignment; independent creation, design and display ordering.
+- **Homepage:** manual or deterministic daily-random hero selection with the manual choice preserved.
+- **Seasonal Editions:** calendar, exclusions, date overrides, selected hero, greeting copy and private website preview.
+- **Analytics:** optional first-party anonymous aggregates and equal-period comparisons where records exist; no invented values for unavailable history. Collection is disabled by default in configuration.
+- **Storage & System:** tracked media accounting, metadata export, read-only orphan inspection, optional provider reporting and bounded health probes. Sample checks are not provider-wide uptime or billing measurements.
+
+Revision checks and unsaved-change safeguards protect editing. Administrative screenshots are not included in this public showcase.
 
 ## Engineering
 
 | Layer | Implementation |
 | --- | --- |
-| Web application | Next.js **16.5.0** App Router, React **19.2.6**, JavaScript/JSX |
-| Interface | Tailwind CSS **4**, Framer Motion, shadcn/Base UI and Radix primitives, Lucide icons |
-| API | Custom Node.js HTTP backend and Zod validation; Node **24.x** runtime |
-| Persistence | Local SQLite via Node's SQLite API; Turso/libSQL cloud adapter |
-| Media | Sharp **0.35.6**, persisted WebP variants, private Cloudflare R2 via the AWS S3 SDK |
-| Public media edge | Cloudflare Worker with per-request primary authorization and SHA-256 verification |
-| Hosting topology | Vercel frontend, Render backend, Turso database and private R2 storage |
-| Verification | Node test runner, production-mode HTTP smoke suite and ESLint; recorded browser/Lighthouse checks |
-
-This describes the implemented repository topology, not a fresh attestation of live deployment configuration or hosting eligibility.
+| Frontend | Next.js 16.5 App Router, React 19.2, JavaScript/JSX |
+| UI & motion | Tailwind CSS 4, Framer Motion, shadcn/Base UI, Radix, Lucide |
+| API | Custom Node.js HTTP backend, Node 24, Zod |
+| Data | Local SQLite or Turso/libSQL |
+| Images | Sharp, persisted full-size and 600px WebP variants, private Cloudflare R2 |
+| Media delivery | Publication-aware Cloudflare Worker or authorized same-origin proxy |
+| Hosting | Vercel frontend, Render backend, Turso and Cloudflare R2 |
 
 ### Architecture
 
 ```mermaid
 flowchart TD
-    Visitor[Public visitor] --> Web[Next.js frontend / Vercel]
-    Admin[Authenticated editor] --> Web
-    Web -->|Server reads and same-origin API proxy| API[Node.js backend / Render]
-    API -->|Records, sessions and associations| DB[(Turso / libSQL)]
-    API -->|Private reads and writes| R2[(Private Cloudflare R2)]
-    Visitor -->|Public WebP in Worker mode| Edge[Cloudflare media Worker]
-    Edge -->|Authorize each request at primary| DB
-    Edge -->|Read and verify permitted bytes| R2
-    Edge -->|Reauthorize and rehash every hit| Cache[(Optional internal byte cache)]
-    Visitor -->|One delayed fallback after Worker image error| Web
-    API -. Local mode .-> SQLite[(Local SQLite)]
-    API -. Local mode .-> Disk[Local media directory]
+    V[Visitor] --> W[Next.js / Vercel]
+    A[Authenticated owner] --> W
+    W -->|Server reads and same-origin API| B[Node.js / Render]
+    B --> D[(Turso / libSQL)]
+    B --> S[(Private Cloudflare R2)]
+    V -->|Public media in Worker mode| E[Cloudflare media Worker]
+    E -->|Current publication authorization| D
+    E -->|Read permitted bytes| S
+    E -->|Reauthorize and verify every hit| C[(Optional internal byte cache)]
+    V -->|Bounded image recovery| W
+    B -. Local mode .-> L[(SQLite + local media)]
 ```
 
-Worker and same-origin proxy delivery are supported paths; local configuration defaults to the proxy. The browser receives no database or R2 credentials. Restricted originals remain on authorized backend paths, not the public Worker.
+This is the implemented topology; supported delivery paths and adapters are configurable. Secrets never belong in public environment variables or client bundles.
 
-### Security and optimized media delivery
+### Security and media reliability
 
-- Passwords use salted scrypt hashing. Random session tokens are stored hashed; cookies are HttpOnly and SameSite=Strict, with Secure for HTTPS.
-- Administrative routes require authorization; mutations enforce the configured origin policy. Revision checks protect concurrent edits.
-- Public uploaded images require a current association with a published, nondeleted project. Retained history and stored objects do not independently grant public visibility.
-- R2 stays private. The Worker authorizes before optional byte-cache access and verifies the complete object checksum before delivery. Publication decisions are not cached.
-- Persisted full-size and 600px WebP variants avoid per-request encoding in ordinary delivery. Uploaded media bypasses public optimizer caching and retains no-store responses so unpublishing can revoke subsequent requests to the same URL. This cannot erase bytes already downloaded.
-- Compact cards use thumbnails and Explore avoids eagerly loading every mounted image. Worker concurrency/queue limits remain bounded. A failed public Worker image can make **one** jittered, delayed attempt through the existing authorized same-origin proxy, without unlimited retries or retained blob caches.
+- Salted scrypt password hashing; hashed random session tokens; HttpOnly, SameSite=Strict cookies, Secure on HTTPS.
+- Authenticated admin routes, origin checks for writes and revision-aware updates.
+- Current published, nondeleted project associations govern public media access; history and retained originals do not independently grant access.
+- Private R2, authorization before optional byte-cache access, and checksum verification of admitted bytes. Public uploaded responses use no-store; revocation cannot erase bytes already downloaded.
+- Persisted WebP variants, thumbnail delivery, bounded queues and lazy optional views reduce unnecessary processing. A failed Worker image may make one delayed attempt through the existing authorized proxy.
 
-The media hotfix mitigates failures and adds privacy-safe diagnostics. The production cause of intermittent 503/Chromium ORB failures remains **unconfirmed**. See TASK013.1.
+These controls are covered by regression tests, not a claim of independent security certification. The historical cause of intermittent 503/Chromium ORB failures was not conclusively established.
 
 ## Run locally
 
-Use **Node.js `>=24.0.0 <25`** and npm. Run commands from the repository root with isolated local data, not production credentials or backups.
+Use Node.js `>=24.0.0 <25` and npm. Work with isolated local data and never use production credentials for local testing.
 
-1. Install dependencies: `npm ci`.
-2. If environment files do not already exist, copy the tracked examples:
+```sh
+npm ci
+```
 
-   ```sh
-   cp backend/config/local.env.example backend/.env
-   cp frontend/.env.example frontend/.env.local
-   ```
+Copy the tracked environment examples only if the destination files do not exist. On PowerShell, use `Copy-Item` instead of `cp`.
 
-   On PowerShell, `Copy-Item` is the equivalent. Do not overwrite existing configuration; compare and merge manually instead.
+```sh
+cp backend/config/local.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+```
 
-3. Confirm the local settings below, then run `npm run admin:setup`. The password prompt is hidden. This creates or updates your local account and revokes its existing sessions in the configured database.
-4. Run `npm run dev`. Open [localhost:3000](http://localhost:3000) or [the local admin login](http://localhost:3000/admin/login). The backend binds to `127.0.0.1:4000`.
-
-| Configuration | Relevant values |
+| File | Local configuration |
 | --- | --- |
 | `backend/.env` | `APP_ENV=local`, `DATABASE_MODE=local`, `STORAGE_MODE=local`, `PUBLIC_ORIGIN=http://localhost:3000`, `DATA_DIR=data` |
 | `frontend/.env.local` | `APP_ENV=local`, `BACKEND_URL=http://127.0.0.1:4000`, `NEXT_PUBLIC_MEDIA_DELIVERY=proxy` |
 
-Use the same frontend hostname as `PUBLIC_ORIGIN` when signing in or saving. Keep secrets out of source control and all `NEXT_PUBLIC_` variables. Cloud configuration is separate: [backend examples](backend/config/), [frontend cloud example](frontend/config/cloud.env.example), [Worker example](workers/media/wrangler.example.jsonc). Consult the existing cloud guide and migration runbook before planning deployment or migration; neither is part of local setup.
+```sh
+npm run admin:setup
+npm run dev
+```
 
-For a local optimized build:
+Open [localhost:3000](http://localhost:3000) or [admin login](http://localhost:3000/admin/login). The local backend listens on `127.0.0.1:4000`. Use the exact configured frontend origin for admin sign-in and writes. The setup command creates or updates a local account and revokes that account's existing sessions.
+
+Production-style local build:
 
 ```sh
 npm run build
 npm start
 ```
 
-The build may need network access for its configured Google font. On Windows with PowerShell script restrictions, invoke `npm.cmd` instead of `npm`.
+The build may need network access for the configured Google font. On Windows use `npm.cmd` if PowerShell script execution blocks npm.
 
-## Verification, with context
+Cloud examples: [backend configuration](backend/config/), [frontend configuration](frontend/config/cloud.env.example), [media Worker configuration](workers/media/wrangler.example.jsonc). Keep private backups and production credentials out of source control. Optional About profile links and imagery require owner-verified URLs and exact published slugs; see [frontend environment example](frontend/.env.example).
 
-These are **historical, separately scoped results**, not new measurements of the current live website. Their overlapping counts must not be added together.
+## Verification
 
-| Evidence | Recorded result |
+### v1.0 — 15 December 2026
+
+| Check | Recorded result |
 | --- | --- |
-| TASK013 final validation | **420** backend tests passed |
-| TASK013 production-mode HTTP suite | **964** checks passed, **including 809** media privacy/cache checks |
-| TASK013.1 media hotfix | **225** focused media/authorization/recovery regressions passed |
-| TASK013 npm audit | **Zero findings** for all dependencies and separately for runtime dependencies at audit time |
+| Backend regression suite | **552/552 passed**, 0 failures, 0 skipped |
+| Next.js optimized build | Passed |
+| Render health endpoint | `ok: true` |
+| Vercel production promotion | Ready; canonical domain confirmed on the new deployment |
+| GitHub | `main` and `staging/cloud-infrastructure` synchronized to `b680673` |
 
-### Local Lighthouse measurements
+Backend health alone does not establish the deployed backend commit or full service health. No fresh live Lighthouse run, full physical-device matrix or independent audit is asserted for v1.0.
 
-| Route | Performance |
-| --- | ---: |
-| Homepage | **92â€“96** |
-| Archive | **96** |
-| Project detail | **98** |
+### Historical evidence (separate, overlapping scopes)
 
-Lighthouse's **scored accessibility, best practices and SEO categories were 100** in all six recorded runs. These used a **local optimized build, synthetic records and mobile emulation**, two runs per route, with Lighthouse 13.8.0/Chrome 158 on Windows: 412Ã—823 viewport, DPR 1.75, simulated 4Ã— CPU and 150ms RTT/1638.4Kbps network. Services and fixtures were warm; a loopback allowlist proxy blocked external delivery.
+| Recorded check | Result |
+| --- | --- |
+| TASK013 regression tests | 420 passed |
+| TASK013 production-mode local HTTP suite | 964 checks, including 809 media privacy/cache checks |
+| TASK013.1 focused media regressions | 225 passed |
+| TASK013 dependency audit | Zero findings at the time of the audit |
+| 14 December pre-launch regression suite | 498 passed |
 
-They are **not live production scores**, physical-device results, field performance guarantees or complete accessibility certification. TASK013 records an unscored footer label-in-name issue alongside other limitations. The measurements predate the media hotfix; no post-hotfix benchmark is implied.
-
-### Reproduce the checks
+Historical mobile-emulated Lighthouse performance: homepage **92–96**, archive **96**, project detail **98**; scored accessibility, best practices and SEO were **100** in six runs. These used a local optimized build, synthetic records, warm services and blocked external delivery; they predate the media hotfix. They are not live production scores or accessibility certification. See the [case study](docs/PORTFOLIO-CASE-STUDY.md) for scope and limitations.
 
 ```sh
 npm test
@@ -161,54 +188,10 @@ npm run build
 npm run test:smoke
 ```
 
-Build before the smoke suite, which uses disposable local fixtures and real frontend/backend processes. For the media-focused selection:
-
-```sh
-node --test backend/tests/media-edge.test.js backend/tests/media-recovery.test.js backend/tests/media-privacy.test.js backend/tests/media-compatibility.test.js backend/tests/project-authorization.test.js backend/tests/image-performance.test.js
-```
-
-Counts evolve. The reports preserve the baselines, methods and limitations behind historical measurements; use the current pre-launch report below for the latest verification.
-
-### December 2026 production release
-
-The December 14, 2026 release introduced eleven coordinated development tasks covering administration, archive discovery, localization, responsive layouts, visual storytelling and infrastructure.
-
-| Release evidence | Result |
-| --- | --- |
-| Isolated release build | Passed |
-| Automated regression tests | 498/498 passed |
-| Production database integrity | Passed |
-| Independent local recovery rehearsal | Passed |
-| Additive database migration | Passed |
-| Frontend and backend deployment | Successful |
-| Final production HTTP route checks | 9/9 passed |
-| Mobile navigation follow-up | Built and deployed |
-
-The regression results apply to the tested release before the final CSS-only navigation adjustment. The follow-up passed its deployment build and production route checks.
-
-The production release included verified database and media backups, checksum validation and a local recovery rehearsal. Production credentials and private backup artifacts are excluded from source control.
-
-These results are scoped engineering checks, not claims of universal browser compatibility, independent security certification or live Lighthouse performance.
-
-Optional About settings are documented in [the frontend example](frontend/.env.example): `ABOUT_LINKEDIN_URL`, `ABOUT_GITHUB_URL`, `ABOUT_ADANA_PROJECT_SLUG`, `ABOUT_USKUP_PROJECT_SLUG`, `ABOUT_ESPORTS_PROJECT_SLUG`. Missing profiles/images are deliberately omitted. Supply owner-verified personal URLs and exact published project slugs only; no placeholder destination or substitute artwork is shown. Restart the frontend after environment changes.
-
-## Product showcase
-
-Actual public-site captures from December 12, 2026. Independent design concepts are not official club or brand collaborations unless explicitly stated.
-
-| Editorial gallery | Spatial gallery |
-| --- | --- |
-| ![Editorial gallery with artwork and material details](docs/showcase/02-home-editorial-desktop.webp) | ![Spatial gallery in dark mode](docs/showcase/03-home-spatial-desktop.webp) |
-| **Archive Grid** | **Archive Explore** |
-| ![Archive search, filters and project cards](docs/showcase/04-archive-grid-desktop.webp) | ![Motion-led archive browsing in dark mode](docs/showcase/05-archive-explore-desktop.webp) |
-| **World Index** | **Mobile localization** |
-| ![Interactive world index and country navigation](docs/showcase/06-world-index-desktop.webp) | <img src="docs/showcase/09-home-mobile-localized.webp" alt="Norwegian localized mobile homepage" width="250"> |
-
-Desktop viewport: 1440 x 1000. Mobile viewport: 390 x 844 (2x capture). Screenshots are public-site examples, not independent deployment or performance verification.
-
+Build before the smoke suite. Counts are not additive. The 552 result above is the final observed backend suite; the other commands are reproduction instructions, not newly verified v1.0 results.
 
 ## Authorship & license
 
-**Original design work, creative direction and software developer attribution: Kerem Can Kuru.** The application was developed with AI-assisted software development and iterative owner review. That assistance is distinct from authorship of the owner's artwork and is not an independent security certification.
+Original portfolio design, creative direction and software development: **Kerem Can Kuru**. The application was developed with AI-assisted implementation and iterative owner review. This is distinct from authorship of the artwork.
 
-The software retains its [MIT License](LICENSE), copyright Â© 2026 Kerem Can Kuru. Do not infer rights to third-party club marks, brands or displayed artwork from the software license; confirm applicable permissions before reusing portfolio assets.
+The software retains the [MIT License](LICENSE). Independent design concepts do not imply official collaboration or endorsement by featured clubs or brands unless expressly stated. Software licensing does not grant rights to third-party marks, artwork or other media.
