@@ -1,0 +1,13 @@
+// Locale order follows the public locale registry, excluding English.
+export const kitLocales=['tr','es','de','fr','nb','it','pt','nl','hr','sv','da','pl','ja','ko'];
+export const kitCopy={
+ 'Kit collection':['Forma koleksiyonu','Colección de equipaciones','Trikotkollektion','Collection de maillots','Draktkolleksjon','Collezione di maglie','Coleção de equipamentos','Tenuecollectie','Kolekcija dresova','Matchställskollektion','Trøjekollektion','Kolekcja strojów','ユニフォームコレクション','유니폼 컬렉션'],
+ 'Home kit':['İç saha forması','Equipación local','Heimtrikot','Maillot domicile','Hjemmedrakt','Maglia da casa','Equipamento principal','Thuistenue','Domaći dres','Hemmaställ','Hjemmetrøje','Strój domowy','ホームユニフォーム','홈 유니폼'],
+ 'Away kit':['Deplasman forması','Equipación visitante','Auswärtstrikot','Maillot extérieur','Bortedrakt','Maglia da trasferta','Equipamento alternativo de visitante','Uittenue','Gostujući dres','Bortaställ','Udebanetrøje','Strój wyjazdowy','アウェイユニフォーム','원정 유니폼'],
+ 'Third kit':['Üçüncü forma','Tercera equipación','Drittes Trikot','Troisième maillot','Tredjedrakt','Terza maglia','Terceiro equipamento','Derde tenue','Treći dres','Tredjeställ','Tredjetrøje','Trzeci strój','サードユニフォーム','서드 유니폼'],
+ 'Fourth kit':['Dördüncü forma','Cuarta equipación','Viertes Trikot','Quatrième maillot','Fjerdedrakt','Quarta maglia','Quarto equipamento','Vierde tenue','Četvrti dres','Fjärdeställ','Fjerdetrøje','Czwarty strój','フォースユニフォーム','포스 유니폼'],
+ 'Alternative kit':['Alternatif forma','Equipación alternativa','Alternativtrikot','Maillot alternatif','Alternativ drakt','Maglia alternativa','Equipamento alternativo','Alternatief tenue','Alternativni dres','Alternativt matchställ','Alternativ trøje','Strój alternatywny','オルタナティブユニフォーム','대체 유니폼'],
+ 'Goalkeeper kit':['Kaleci forması','Equipación de portero','Torwarttrikot','Maillot de gardien','Keeperdrakt','Maglia da portiere','Equipamento de guarda-redes','Keeperstenue','Golmanski dres','Målvaktsställ','Målmandstrøje','Strój bramkarski','ゴールキーパーユニフォーム','골키퍼 유니폼'],
+ 'Special edition kit':['Özel seri forma','Equipación de edición especial','Sondertrikot','Maillot édition spéciale','Spesialdrakt','Maglia in edizione speciale','Equipamento de edição especial','Speciale editie','Dres posebnog izdanja','Matchställ i specialutgåva','Trøje i særudgave','Strój edycji specjalnej','特別仕様ユニフォーム','스페셜 에디션 유니폼'],
+ 'Current project':['Bu proje','Proyecto actual','Aktuelles Projekt','Projet actuel','Dette prosjektet','Progetto attuale','Projeto atual','Huidig project','Trenutačni projekt','Det här projektet','Dette projekt','Bieżący projekt','現在のプロジェクト','현재 프로젝트'],
+};

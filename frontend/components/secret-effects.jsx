@@ -3,20 +3,17 @@ import {useEffect,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
 import {usePreferences} from './preferences';
 import {useMotionRunning} from './motion-preferences';
-import {dayColorStyles} from '@/lib/day-color';
 import {publicMediaThumbnailUrl} from '@/lib/media';
 const Physics=dynamic(()=>import('./heavy-physics-canvas'),{ssr:false});
 export default function SecretEffects({id,catalog,onReady,onClose}){
- const {t,syncTheme}=usePreferences(),running=useMotionRunning(),[project]=useState(()=>catalog[Math.floor(Math.random()*catalog.length)]),[measurements,setMeasurements]=useState([]),ref=useRef(null),closeButton=useRef(null);
+ const {t}=usePreferences(),running=useMotionRunning(),[project]=useState(()=>catalog[Math.floor(Math.random()*catalog.length)]),[measurements,setMeasurements]=useState([]),ref=useRef(null),closeButton=useRef(null);
  useEffect(()=>{
-  closeButton.current?.focus({preventScroll:true});if(!['krm','player'].includes(id))onReady();let timer,observer,frame; if(id==='player'){const check=()=>{const node=ref.current,r=node?.getBoundingClientRect();if(r&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(node).visibility!=='hidden')onReady();};frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(check);});}
+  closeButton.current?.focus({preventScroll:true});if(!['krm','player'].includes(id))onReady();let timer,frame; if(id==='player'){const check=()=>{const node=ref.current,r=node?.getBoundingClientRect();if(r&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(node).visibility!=='hidden')onReady();};frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(check);});}
   if(['var','player','red','retro'].includes(id))timer=setTimeout(onClose,id==='red'?3500:6000);
-  const root=document.documentElement,previousTheme=root.dataset.theme,styles=dayColorStyles(),previous=Object.fromEntries(Object.keys(styles).map(key=>[key,root.style.getPropertyValue(key)]));
-  if(id==='color'&&previousTheme==='pantone')for(const key of Object.keys(styles))previous[key]='';
-  if(id==='color'){let back=previousTheme==='dark'?'dark':'light';try{if(previousTheme==='pantone')back=localStorage.getItem('krm-color-return-theme')||'light';else localStorage.setItem('krm-color-return-theme',back);}catch{}root.dataset.theme='pantone';syncTheme('pantone');for(const [key,value]of Object.entries(styles))root.style.setProperty(key,value);document.cookie='krm-theme=pantone; Path=/; Max-Age=31536000; SameSite=Lax';observer=new MutationObserver(()=>{if(root.dataset.theme!=='pantone')onClose();});observer.observe(root,{attributes:true,attributeFilter:['data-theme']});previous.returnTheme=back;}
+  const root=document.documentElement;
   if(id==='fabric')root.dataset.fabric='on';
   if(id==='design'){const update=()=>setMeasurements([...document.querySelectorAll('main h1,main h2,main > section,.bento-grid > *,.portfolio-grid > *,.creative-editorial-composition > *')].filter(el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;}).slice(0,30).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {left:r.left,top:r.top,width:r.width,height:r.height,label:`${el.tagName} · ${Math.round(r.width)} × ${Math.round(r.height)} · ${s.fontSize} / ${s.lineHeight}`};}));update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update);};}
-  return()=>{clearTimeout(timer);cancelAnimationFrame(frame);observer?.disconnect();if(id==='fabric')delete root.dataset.fabric;if(id==='color'&&root.dataset.theme==='pantone'){for(const key of Object.keys(styles)){if(previous[key])root.style.setProperty(key,previous[key]);else root.style.removeProperty(key);}root.dataset.theme=previous.returnTheme;syncTheme(previous.returnTheme);document.cookie=`krm-theme=${previous.returnTheme}; Path=/; Max-Age=31536000; SameSite=Lax`;}};
+  return()=>{clearTimeout(timer);cancelAnimationFrame(frame);if(id==='fabric')delete root.dataset.fabric;};
  },[id]);
  return <div className={'secret-effect effect-'+id} data-secret-effect={id} data-motion={running?'on':'off'}><button ref={closeButton} className="secret-effect-close" onClick={onClose}>{t('Close')} · Esc ×</button>
  {id==='krm'&&(running?<Physics onReady={onReady}/>:<div className="gravity-static" ref={node=>{if(node)onReady();}}>K R M</div>)}

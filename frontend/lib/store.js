@@ -63,7 +63,7 @@ export async function isAdmin() { return Boolean(await adminAccount()); }
 
 export function sliceForClient(projects) {
     return projects.map(p => {
-        const { description, images, contentBlocks, instagramUrl, imageDimensions, ...rest } = p;
+        const { description, images, contentBlocks, renderViews, instagramUrl, imageDimensions, ...rest } = p;
         const selected=images?.length?[images[0]]:[];
         return { ...rest, images:selected,...(imageDimensions?{imageDimensions:Object.fromEntries(selected.filter(src=>imageDimensions[src]).map(src=>[src,imageDimensions[src]]))}:{}) };
     });

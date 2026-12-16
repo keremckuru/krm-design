@@ -1,0 +1,18 @@
+/* Quiet feedback without a layout jump or persistent ornamental movement. */
+body{transition:background-color 160ms ease,color 160ms ease}
+main:not(.admin) .closing .arrow-icon{animation:none;transition:transform 160ms ease}
+main:not(.admin) .closing a:hover .arrow-icon{transform:translate(2px,-2px)}
+main:not(.admin) .portfolio-card .card-caption{transition:none}
+main:not(.admin) .portfolio-card:hover .card-caption{padding-inline-start:0;padding-left:0}
+main:not(.admin) .portfolio-card:hover .gallery img{transform:none}
+main:not(.admin) .gallery-open:hover .expand-hint{transform:none}
+main:not(.admin) .floating-random-bttn:hover{transform:none}
+.site-header .header-cta:hover{transform:none;box-shadow:none}
+html[data-motion-paused=true] body,
+html[data-motion-paused=true] .site-header,
+html[data-motion-paused=true] .theme-toggle,
+html[data-motion-paused=true] .closing .arrow-icon{transition:none}
+@media(prefers-reduced-motion:reduce){
+ body,.site-header,.theme-toggle,.closing .arrow-icon{transition:none}
+ .custom-cursor{display:none}
+}

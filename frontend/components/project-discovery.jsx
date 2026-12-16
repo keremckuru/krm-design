@@ -4,16 +4,28 @@ import {usePreferences} from './preferences';
 import {Artwork} from './creative/shared';
 import {ProjectCards} from './archive';
 import {chooseRandomProject,publicProjects,recentSlugs} from '@/lib/portfolio-discovery';
-import {archiveReturnKey,safeRead,safeWrite,validArchiveReturn} from '@/lib/portfolio-session';
+import {safeRead,safeWrite} from '@/lib/portfolio-session';
+import {projectReturnKey,resolveProjectReturn,canReturnThroughHistory} from '@/lib/smart-return';
 import {isLocale} from '@/lib/locale-registry';
 import {randomProjectLabel} from '@/lib/discovery-copy';
 import './portfolio-discovery.css';
 
 const recentKey='krm-recent-projects';
 export function ArchiveReturnLink(){
- const {t}=usePreferences(),[href,setHref]=useState('/projects');
- useEffect(()=>{try{const saved=validArchiveReturn(safeRead(sessionStorage,archiveReturnKey));if(saved)setHref(saved.url);}catch{}},[]);
- return <a className="eyebrow" href={href}>{t('← All projects')}</a>;
+ const {t}=usePreferences(),[route,setRoute]=useState({href:'/projects',kind:'archive',direct:false});
+ useEffect(()=>{
+  const now=Date.now(),origin=location.origin,current=location.href,referrer=document.referrer;
+  let saved=null;try{saved=safeRead(sessionStorage,projectReturnKey);}catch{}
+  const value=resolveProjectReturn({referrer,current,origin,saved,now});setRoute(value);
+  try{safeWrite(sessionStorage,projectReturnKey,{target:location.pathname,href:value.href,at:now});}catch{}
+ },[]);
+ const label=route.kind==='home'?`← ${t('Home')}`:route.kind==='world'?`← ${t('World')}`:t('← All projects');
+ return <a className="eyebrow" href={route.href} onClick={event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const nav=window.navigation,index=nav?.currentEntry?.index;
+  const previous=Number.isInteger(index)&&index>0?nav.entries()[index-1]?.url:null;
+  if(canReturnThroughHistory({href:route.href,referrer:document.referrer,origin:location.origin,previousEntry:previous,direct:route.direct})){event.preventDefault();history.back();}
+ }}>{label}</a>;
 }
 export function ProjectDiscovery({current,projects,previous,next,related,sharedLocale}){
  const {t,locale,setLocale}=usePreferences(),[recent,setRecent]=useState([]),[feedback,setFeedback]=useState('');

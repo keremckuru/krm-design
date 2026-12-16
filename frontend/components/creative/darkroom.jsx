@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Artwork, Credit, Empty, useStageKeys, useDimensions } from './shared';
 import {usePreferences} from '@/components/preferences';
 import { containRect, wrap } from '@/lib/creative';
+import {thumbScrollDelta} from '@/lib/mobile-gallery-touch';
 
 export default function Darkroom({projects,initialIndex=0,onClose,onIndexChange}) {
   const {t}=usePreferences();
@@ -23,7 +24,12 @@ export default function Darkroom({projects,initialIndex=0,onClose,onIndexChange}
   useEffect(()=>{onIndexChange?.(index);},[index,onIndexChange]);
   useEffect(()=>{if(open)ref.current?.focus({preventScroll:true});else reopen.current?.focus({preventScroll:true});},[open]);
   useEffect(()=>{if(!viewport.current)return;const ro=new ResizeObserver(([entry])=>{setSize({width:entry.contentRect.width,height:entry.contentRect.height});setView({z:1,x:0,y:0});live.current={z:1,x:0,y:0};});ro.observe(viewport.current);return()=>ro.disconnect();},[open,!!p]);
-  useEffect(()=>{thumbs.current[index]?.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});},[index]);
+  useEffect(()=>{
+    const thumbnail=thumbs.current[index],strip=thumbnail?.parentElement;
+    if(!strip||!open)return;
+    const delta=thumbScrollDelta(strip.getBoundingClientRect(),thumbnail.getBoundingClientRect());
+    if(delta)strip.scrollBy({left:delta,behavior:'instant'});
+  },[index,open]);
   if(!p)return <Empty/>;
   if(!open)return <div className="creative-empty"><h2>Image gallery</h2><button ref={reopen} onClick={()=>setOpen(true)}>{t('Reopen darkroom')}</button></div>;
   const zoomAt=(z,cx=0,cy=0,commit=true)=>{const v=live.current,ratio=z/v.z;apply({z,x:cx-(cx-v.x)*ratio,y:cy-(cy-v.y)*ratio},commit);};

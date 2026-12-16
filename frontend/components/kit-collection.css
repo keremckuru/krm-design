@@ -1,0 +1,19 @@
+.section-wrap.kit-collection { padding-top: 24px; padding-bottom: 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.kit-collection-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 20px; margin-bottom:14px; }
+.kit-collection-heading h2 { font-size:clamp(18px,2vw,26px); font-weight:600; letter-spacing:-.035em; margin:0; overflow-wrap:anywhere; }
+.kit-collection-members { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.kit-collection-members[data-count="2"] { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:960px; }
+.kit-collection-members li { min-width:0; }
+.kit-collection-item { display:flex; align-items:center; gap:12px; min-height:80px; padding:8px; border:1px solid var(--line); min-width:0; height:100%; }
+.kit-collection-item.is-current { border-color:var(--ink); }
+a.kit-collection-item:hover { border-color:var(--ink); }
+a.kit-collection-item:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.kit-collection-image { width:64px; height:64px; flex:0 0 64px; display:block; overflow:hidden; }
+.kit-collection-image img { width:100%; height:100%; object-fit:cover; display:block; }
+.kit-collection-image .creative-missing { font-size:9px; min-height:0; height:100%; overflow:hidden; }
+.kit-collection-caption { min-width:0; display:grid; gap:6px; flex:1; overflow-wrap:anywhere; }
+.kit-collection-caption small { font-size:10px; text-transform:uppercase; letter-spacing:.045em; }
+.kit-collection-caption strong { font-size:14px; font-weight:600; line-height:1.3; }
+.kit-collection-arrow { flex:none; align-self:flex-start; font-size:14px; }
+@media(max-width:900px){.kit-collection-members { grid-template-columns:repeat(2,minmax(0,1fr)); }}
+@media(max-width:560px){.kit-collection-members,.kit-collection-members[data-count="2"] { grid-template-columns:1fr; gap:6px; }.kit-collection-item{min-height:70px}.kit-collection-image{width:52px;height:52px;flex-basis:52px}}

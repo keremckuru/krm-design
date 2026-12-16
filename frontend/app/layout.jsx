@@ -7,11 +7,16 @@ import { MotionPreferences } from '@/components/motion-preferences';
 import { cookies } from 'next/headers';
 import { Preferences } from '@/components/preferences';
 import { locales } from '@/lib/translations';
+import {textDirection} from '@/lib/locale-registry';
+import './expanded-locales.css';
 import { CustomCursor } from '@/components/cursor';
 import { SecretClubProvider } from '@/components/secret-club-provider';
 import './polish.css';
 import './refinement.css';
 import './localization-layout.css';
+import './quiet-interactions.css';
+import './mobile-touch.css';
+import './editorial-typography.css';
 import {dayColorStyles} from '@/lib/day-color';
 import { Outfit } from 'next/font/google';
 
@@ -58,7 +63,7 @@ export default async function RootLayout({ children }) {
     const cookieTheme = jar.get('krm-theme')?.value;
     const theme = cookieTheme === 'pantone' ? 'pantone' : (cookieTheme === 'dark' ? 'dark' : 'light');
 
-    return (<html lang={locale} data-theme={theme} style={theme === 'pantone' ? dayColorStyles() : undefined}>
+    return (<html lang={locale} dir={textDirection(locale)} data-theme={theme} style={theme === 'pantone' ? dayColorStyles() : undefined}>
         <body className={`antialiased ${outfit.variable}`}>
             <Preferences initialLocale={locale} initialTheme={theme}>
                 <MotionPreferences>

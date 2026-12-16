@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {locales} from '../../../frontend/lib/locale-registry.js';
 import { initializeHomepageHero, resolveHomepageHero } from '../homepage-hero.js';
 import { stringField, integerField } from '../validation.js';
 
@@ -12,10 +13,7 @@ const seasonalIds=[
     'anniversary'
 ];
 
-const seasonalLocales=[
-    'en','tr','es','de','fr','nb','it','pt',
-    'nl','hr','sv','da','pl','ja','ko'
-];
+const seasonalLocales=locales.map(([code])=>code);
 
 const seasonalDateRange=z.object({
     start:z.iso.date(),

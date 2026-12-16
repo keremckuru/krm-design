@@ -6,15 +6,41 @@
 
 Football, fashion and culture, presented through an artwork-led digital experience. KRM Design combines a multilingual public portfolio with an owner-operated content management system, publication-aware media delivery and a calendar-driven visual identity.
 
-[Explore the live website](https://krmdesign.vercel.app) · [Engineering case study](docs/PORTFOLIO-CASE-STUDY.md) · [v1.0 release notes](docs/RELEASE-v1.0.0.md)
+[Explore the live website](https://krmdesign.vercel.app) · [Engineering case study](docs/PORTFOLIO-CASE-STUDY.md) · [v1.1 release notes](docs/RELEASE-v1.1.0.md) · [v1.0 release notes](docs/RELEASE-v1.0.0.md)
 
 ![KRM Design homepage, dark mode](docs/showcase/01-home-hero.webp)
 
 | Release | Interface languages | Seasonal editions | Regression tests |
 | :---: | :---: | :---: | :---: |
-| **1.0.0** | **15** | **21** | **552 passed** |
+| **1.1.0** | **25** | **21** | **617 passed** |
+| 1.0.0 | 15 | 21 | 552 passed |
 
 Version 1.0 was released on 15 December 2026. The test result refers to application commit `b680673`, not a live performance measurement.
+
+## What is new in v1.1
+
+Version 1.1 refines the archive, publishing workspace and visual experience.
+
+- **International experience:** 25 interface languages, Arabic RTL support and expanded localization.
+- **Brand architecture:** independent primary brands and collaboration partners.
+- **Publishing workflow:** intelligent team suggestions, country assistance and improved unsaved-change protection.
+- **Kit Collections:** structured relationships between complementary kit designs.
+- **Render View:** dedicated front and back garment presentation.
+- **Visual experience:** refined Spatial galleries, mobile gestures, typography, cursor behavior and theme transitions.
+- **Archive discovery:** improved metadata links, globe navigation and return-state recovery.
+- **Analytics:** optional country-level page-view aggregates through an authenticated production proxy.
+- **Media reliability:** improved loading feedback and image recovery.
+
+### v1.1 local verification
+
+| Check | Recorded result |
+| --- | --- |
+| Backend regression suite | 617/617 passed |
+| Browser QA | 128 passed, 4 warnings, 0 failures |
+| Next.js optimized build | Passed |
+| Interface languages | 25 |
+
+The browser warnings concern pending image loading and an optional Render View fixture. These are local verification results, not live production measurements.
 
 ## A different way to see the game
 
@@ -25,7 +51,7 @@ Version 1.0 was released on 15 December 2026. The test result refers to applicat
 | World Index | Explore the collection through country and team navigation. |
 | Darkroom | Focused image inspection with zoom and navigation. |
 | Project storytelling | Authored descriptions, supporting content, inspiration, saved colour palettes and related/recent projects. |
-| International interface | 15 localized interfaces, light/dark presentation and user-controlled motion. Authored descriptions remain separate. |
+| International interface | 25 localized interfaces, including Arabic RTL support, light/dark presentation and user-controlled motion. Authored descriptions remain separate. |
 
 ### Product showcase
 

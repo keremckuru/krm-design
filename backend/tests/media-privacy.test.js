@@ -171,3 +171,29 @@ test('frontend URL helpers retain static optimization and stable uploaded identi
   assert.equal(mediaThumbnailUrl(path),'/api/media/abcdef-600.webp');assert.equal(mediaThumbnailUrl('/api/media/abcdef-600.webp'),'/api/media/abcdef-600.webp');
   assert.equal(mediaThumbnailUrl('/images/static.webp'),'/images/static.webp');
 });
+
+
+test('render-only uploads obey current publication, restore, shared gallery and historical revocation rules',async t=>{
+ const f=await fixture(t);
+ let p=await f.save({...f.project,images:['/images/cover.webp'],renderViews:{front:f.image.url},published:false});
+ const key=f.image.url.split('/').pop();
+ assert(f.db.prepare('SELECT 1 FROM project_media WHERE slug=? AND key=?').get(p.slug,key));
+ const publicStatus=async expected=>{
+   for(const src of [f.image.url,f.image.thumbnail])assert.equal((await f.call(src,undefined,'GET')).status,expected);
+   assert.equal((await f.call(f.image.original,undefined,'GET')).status,404);
+ };
+ await publicStatus(404);
+ p=await f.save({...p,published:true});await publicStatus(200);
+ p=await f.save({...p,published:false});await publicStatus(404);
+ p=await f.save({...p,published:true});await publicStatus(200);
+ const shared=await f.save({...p,slug:'shared-render',revision:undefined,renderViews:null,images:[f.image.url],published:true});
+ p=await f.save({...p,renderViews:null});await publicStatus(200);
+ await f.save({...shared,published:false});await publicStatus(404);
+ assert.equal((await f.call(f.image.original,f.cookie,'GET')).status,200);
+ assert(f.db.prepare('SELECT 1 FROM revisions WHERE slug=? AND data LIKE ?').get(p.slug,'%'+key+'%'));
+ p=await f.save({...p,renderViews:{back:f.image.url},published:true});await publicStatus(200);
+ assert.equal((await f.call('/api/projects',f.cookie,'DELETE',{slug:p.slug,revision:p.revision})).status,200);await publicStatus(404);
+ const deleted=projectFromRow(f.db.prepare('SELECT * FROM projects WHERE slug=?').get(p.slug));
+ const result=await f.call('/api/projects/restore',f.cookie,'POST',{slug:p.slug,revision:deleted.revision});
+ assert.equal(result.status,200);const restored=await result.json();assert.deepEqual(restored.renderViews,{back:f.image.url});assert.equal(restored.published,false);await publicStatus(404);
+});

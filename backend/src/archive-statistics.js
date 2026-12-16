@@ -1,3 +1,5 @@
+import {renderViewEntries} from '../../frontend/lib/render-views.js';
+import {brandOptions} from '../../frontend/lib/brand-identity.js';
 import {summarizeDesignCounts} from './admin-archive-tools.js';
 import {mediaObject} from './media-storage.js';
 import {projectImageSources} from './project-content.js';
@@ -38,11 +40,12 @@ export function calculateArchiveStatistics({rows,media,objects,revisions,meta}) 
     own(p.slug,sources(p),current);
     for(const key of keysFor(p.images||[]))gallery.add(key);
     for(const block of p.contentBlocks||[])for(const key of keysFor(block.images.map(i=>i.src)))(block.category==='Inspiration'?inspiration:other).add(key);
+    for(const key of keysFor(renderViewEntries(p).map(i=>i.src)))other.add(key);
   }
   for(const row of revisions)own(row.slug,sources(JSON.parse(row.data)),history);
   const projectStats=projects.map(p=>{
     const galleryUrls=unique(p.images||[]), inspirationUrls=unique((p.contentBlocks||[]).filter(b=>b.category==='Inspiration').flatMap(b=>b.images.map(i=>i.src)));
-    const otherUrls=unique((p.contentBlocks||[]).filter(b=>b.category!=='Inspiration').flatMap(b=>b.images.map(i=>i.src))),all=unique(sources(p));
+    const otherUrls=unique([...(p.contentBlocks||[]).filter(b=>b.category!=='Inspiration').flatMap(b=>b.images.map(i=>i.src)),...renderViewEntries(p).map(i=>i.src)]),all=unique(sources(p));
     const keys=keysFor(all),exclusive=unique([...keys].filter(k=>owners.get(k)?.size===1));
     const uploaded=[...all].filter(uploadedKey).map(src=>({src,bytes:ledger.get(uploadedKey(src))?.size??null})).filter(i=>i.bytes!==null).sort((a,b)=>b.bytes-a.bytes);
     return {slug:p.slug,title:p.title,team:p.team,country:p.country,brand:p.brand,thumbnail:p.images?.[0]||null,deleted:p.deleted,published:p.published,
@@ -60,7 +63,7 @@ export function calculateArchiveStatistics({rows,media,objects,revisions,meta}) 
   const largestFile=[...objects].sort((a,b)=>b.size-a.size||a.key.localeCompare(b.key))[0];
   return {
     archive:{totalProjects:projects.length,activeProjects:active.length,published:active.filter(p=>p.published).length,drafts:active.filter(p=>!p.published).length,trashed:projects.length-active.length,
-      designs:null,designCounts:summarizeDesignCounts(active),uniqueImages:allUrls.size,uploadedImages:media.length,countries:distinct(active,'country'),teams:distinct(active,'team'),brands:distinct(active,'brand')},
+      designs:null,designCounts:summarizeDesignCounts(active),uniqueImages:allUrls.size,uploadedImages:media.length,countries:distinct(active,'country'),teams:distinct(active,'team'),brands:brandOptions(active).length},
     storage:{trackedBytes:bytes(allKeys),trackedFiles:allKeys.size,registeredImages:media.length,imagesMissingMetadata:unknownMedia,
       inventoryVerified:meta.some(m=>m.key==='storageInventoryVerified'&&m.value==='1'),untrackedStaticImages:[...allUrls].filter(src=>!uploadedKey(src)).length,
       averageImageBytes:fullImages.length?fullImages.reduce((n,o)=>n+o.size,0)/fullImages.length:null,averageSampleImages:fullImages.length,

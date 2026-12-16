@@ -94,7 +94,7 @@ export function createApp({
   const transfers = createTransfers({ db, auth, media, config, fail, json, parseBody });
   const statistics = createArchiveStatistics({db,auth,json,config,diagnostics:()=>media.usage.diagnostics()});
 
-  const analytics=createVisitorAnalytics({db,auth,json,parseBody,fail,enabled:config.analyticsEnabled===true});
+  const analytics=createVisitorAnalytics({db,auth,json,parseBody,fail,enabled:config.analyticsEnabled===true,geoSecret:config.analyticsGeoSecret});
   const systemHealth=createSystemHealth({db,auth,json,fail,storage:storage||createLocalMediaStorage(mediaDir)});
 
   const archiveTools = createAdminArchiveTools({db, auth, json, fail});

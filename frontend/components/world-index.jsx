@@ -1,5 +1,6 @@
 'use client';
 import CountryPicker from './country-picker';
+import {createGlobeFocus,sampleGlobeFocus} from '@/lib/globe-focus.mjs';
 import { useAutonomousMotion } from './motion-preferences';
 import {useSecretClub} from './secret-club-provider';
 import { CountryFlag } from './country-flag';
@@ -67,6 +68,13 @@ export function WorldIndex({ projects }) {
     // Physics / Auto-rotate engine
     const physics = useRef({ vA: 0.1, vT: 0 }); // auto-rotate 0.1 deg/frame
     const stateRef = useRef({ angle: 20, latitude: 20 });
+    // KRM_TASK07_GLOBE_FOCUS: explicit selection owns orientation until manual rotation.
+    const focus=useRef(null), selectedHold=useRef(false);
+    function orient(next){
+        stateRef.current={angle:next.angle,latitude:next.latitude};
+        setAngle(next.angle);setLatitude(next.latitude);
+    }
+    function cancelFocus(){focus.current=null;selectedHold.current=false;physics.current={vA:0,vT:0};}
 
     useEffect(() => {
         stateRef.current.angle = angle;
@@ -74,10 +82,17 @@ export function WorldIndex({ projects }) {
     }, [angle, latitude]);
 
     useEffect(() => {
-        if (!running || mode !== 'globe') return;
+        if (!running || mode !== 'globe') {
+            if(focus.current){orient(focus.current.to);focus.current=null;}
+            return;
+        }
         let frameId;
-        const tick = () => {
-            if (!drag.current) {
+        const tick = now => {
+            if(focus.current){
+                const next=sampleGlobeFocus(focus.current,now);
+                orient(next);
+                if(next.done)focus.current=null;
+            } else if (!drag.current && !selectedHold.current) {
                 // Apply physics when not dragging
                 const { vA, vT } = physics.current;
 
@@ -98,8 +113,7 @@ export function WorldIndex({ projects }) {
                 physics.current.vT *= 0.95; // decay latitude velocity
 
                 if (Math.abs(nextAngle - stateRef.current.angle) > 0.01 || Math.abs(nextLat - stateRef.current.latitude) > 0.01) {
-                    setAngle(nextAngle);
-                    setLatitude(nextLat);
+                    orient({angle:nextAngle,latitude:nextLat});
                 }
             }
             frameId = requestAnimationFrame(tick);
@@ -188,14 +202,17 @@ export function WorldIndex({ projects }) {
 
     function choose(country) {
         setSelected(country);
+        focus.current=null;selectedHold.current=true;physics.current={vA:0,vT:0};
         const feature = features.find(f => geography(names[f.properties.name] || f.properties.name) === geography(country));
         if (!feature) return;
         const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
         const ring = [...polygons].sort((a, b) => b[0].length - a[0].length)[0]?.[0]; if (!ring?.length) return;
 
         const longitude = Math.atan2(ring.reduce((sum, p) => sum + Math.sin(p[0] * Math.PI / 180), 0), ring.reduce((sum, p) => sum + Math.cos(p[0] * Math.PI / 180), 0)) * 180 / Math.PI;
-        setAngle(longitude); setLatitude(Math.max(-65, Math.min(65, ring.reduce((sum, p) => sum + p[1], 0) / ring.length)));
-        physics.current = { vA: 0.1, vT: 0 };
+        const target={angle:longitude,latitude:Math.max(-65,Math.min(65,ring.reduce((sum,p)=>sum+p[1],0)/ring.length))};
+        const next=createGlobeFocus(stateRef.current,target,performance.now());
+        if(running&&mode==='globe'&&!drag.current)focus.current=next;
+        else orient(next.to);
     }
 
     return (
@@ -217,7 +234,7 @@ export function WorldIndex({ projects }) {
                             aria-label={t('Rotatable world map. Use country buttons for keyboard navigation.')}
                             data-interactive={interactive} style={{touchAction:interactive?'none':'pan-y pinch-zoom'}}
                             onPointerDown={e=>{points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(e.pointerType!=='touch'||interactive)e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,moved:false,naturalTouch:e.pointerType==='touch'&&!interactive};if(points.current.size===2&&interactive){const [a,b]=[...points.current.values()];pinch.current={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom};drag.current.moved=true;}}}
-                            onPointerMove={e=>{if(!points.current.has(e.pointerId)){if(e.pointerType!=='touch')setHover(hit(e));return;}if(drag.current?.naturalTouch){const horizontal=Math.abs(e.clientX-drag.current.x),vertical=Math.abs(e.clientY-drag.current.y);if(vertical>8&&vertical>horizontal){points.current.clear();drag.current=null;return;}if(horizontal<6)return;}const previous=points.current.get(e.pointerId);points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.current.size===2&&pinch.current){const [a,b]=[...points.current.values()];setZoom(Math.max(1,Math.min(2.5,pinch.current.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.current.distance)));if(drag.current)drag.current.moved=true;return;}const dx=e.clientX-previous.x,dy=e.clientY-previous.y;if(drag.current&&Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y)>5)drag.current.moved=true;setAngle(a=>a-dx*.4/zoom);if(!drag.current?.naturalTouch)setLatitude(a=>Math.max(-65,Math.min(65,a+dy*.3/zoom)));physics.current={vA:0,vT:0};}}
+                            onPointerMove={e=>{if(!points.current.has(e.pointerId)){if(e.pointerType!=='touch')setHover(hit(e));return;}if(drag.current?.naturalTouch){const horizontal=Math.abs(e.clientX-drag.current.x),vertical=Math.abs(e.clientY-drag.current.y);if(vertical>8&&vertical>horizontal){points.current.clear();drag.current=null;return;}if(horizontal<6)return;}const previous=points.current.get(e.pointerId);points.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.current.size===2&&pinch.current){const [a,b]=[...points.current.values()];setZoom(Math.max(1,Math.min(2.5,pinch.current.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.current.distance)));if(drag.current)drag.current.moved=true;return;}const dx=e.clientX-previous.x,dy=e.clientY-previous.y;if(drag.current&&Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y)>5)drag.current.moved=true;if(drag.current?.moved)cancelFocus();setAngle(a=>a-dx*.4/zoom);if(!drag.current?.naturalTouch)setLatitude(a=>Math.max(-65,Math.min(65,a+dy*.3/zoom)));physics.current={vA:0,vT:0};}}
                             onPointerUp={e=>{if(points.current.has(e.pointerId)&&drag.current&&!drag.current.moved){const name=hit(e),country=countries.find(country=>geography(country)===geography(name));if(country)choose(country);}points.current.delete(e.pointerId);pinch.current=null;drag.current=null;}}
                             onPointerCancel={()=>{points.current.clear();pinch.current=null;drag.current=null;}}
                             onLostPointerCapture={()=>{points.current.clear();pinch.current=null;drag.current=null;}}
@@ -228,7 +245,7 @@ export function WorldIndex({ projects }) {
                         <button aria-label={t("Zoom out")} disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom - .25))}>−</button>
                         <output>{Math.round(zoom * 100)}%</output>
                         <button aria-label={t("Zoom in")} disabled={zoom >= 2.5} onClick={() => setZoom(Math.min(2.5, zoom + .25))}>+</button>
-                        <button className="reset-globe" onClick={() => { choose(selected); physics.current = { vA: 0.1, vT: 0 }; setZoom(1); }}><T>{"Reset view"}</T></button>
+                        <button className="reset-globe" onClick={() => { choose(selected); setZoom(1); }}><T>{"Reset view"}</T></button>
                     </div>
                 </div>
             )}

@@ -52,3 +52,54 @@ main.admin.studio-shell .edition-card-main{display:grid;gap:7px;width:100%;text-
 .studio-upcoming{margin:18px 0;padding:16px;border:1px solid var(--studio-line);border-radius:10px}.studio-upcoming h2{margin:0 0 12px}.studio-upcoming p,.studio-upcoming>small{font-size:12px;opacity:.75}.studio-upcoming-list{display:grid;gap:4px;margin:8px 0}.studio-upcoming-list>button{display:flex;gap:10px;align-items:center;width:100%;padding:10px;text-align:left;border:0;border-radius:7px;white-space:normal}.studio-upcoming-list>button:hover{background:var(--studio-soft)}.studio-upcoming-list>button>span:nth-child(2){display:grid;gap:4px;flex:1}.studio-upcoming-list>button small{font-size:11px;opacity:.8}.studio-upcoming-swatches{display:flex;gap:3px;flex-shrink:0}.studio-upcoming-swatches i{width:12px;height:12px;border-radius:50%;border:1px solid #8888}
 
 .studio-comparison,.studio-system-health{border:1px solid var(--studio-line);border-radius:12px;padding:16px;margin:18px 0}.studio-comparison h2,.studio-system-health h2{margin:0 0 12px}.studio-comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}.studio-comparison-grid>div{display:grid;gap:6px;background:var(--studio-soft);border-radius:8px;padding:12px}.studio-comparison-grid strong{font-size:20px;font-variant-numeric:tabular-nums}.studio-health-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.studio-health-heading h2{margin:0}.studio-health-list{margin:10px 0}.studio-health-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--studio-line)}.studio-health-row>span:first-child{display:grid;gap:4px;min-width:0}.studio-health-row small{font-size:12px;opacity:.75}.studio-health-state{font-size:12px;white-space:normal;text-align:right;display:inline-flex;align-items:center;gap:6px}.studio-health-state:before{content:'';width:8px;height:8px;border-radius:50%;background:#888;flex-shrink:0}.studio-health-state.ok:before{background:#3b9664}.studio-health-state.warning:before{background:#cb8a38}
+
+/* Brand metadata uses the existing editor rhythm, with optional rows only when needed. */
+.brand-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 25px;align-items:start;min-width:0}
+.brand-editor label,.brand-editor-collaborations{min-width:0}
+.brand-editor-collaborations{display:grid;gap:10px}
+.brand-editor-row{display:flex;align-items:center;gap:8px;min-width:0}
+main.admin.studio-shell .brand-editor input{font-size:12px;line-height:20px;min-height:46px}
+.brand-editor-row input{flex:1;min-width:0}
+.brand-editor-remove[data-empty=true]{visibility:hidden}
+.brand-editor-add:disabled{opacity:.4;cursor:default}
+main.admin.studio-shell .brand-editor-remove,main.admin.studio-shell .brand-editor-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 8px;border-radius:5px;font-size:12px;white-space:normal;min-height:32px}
+main.admin.studio-shell .brand-editor-remove{flex:none;width:36px;padding:0}
+main.admin.studio-shell .brand-editor-add{justify-self:start}
+.brand-editor-error{grid-column:1/-1;margin:0;color:var(--admin-danger);font-size:12px;overflow-wrap:anywhere}
+@media(max-width:600px){.brand-editor{grid-template-columns:minmax(0,1fr);gap:20px}main.admin.studio-shell .brand-editor-remove{width:44px;min-height:44px}main.admin.studio-shell .brand-editor-add{min-height:40px}}
+
+/* Keep the suggestion overlay out of the editor grid so adjacent controls
+   never move while typing. */
+.team-suggestion-field{position:relative;min-width:0}
+.team-suggestion-field label{min-width:0}
+.team-suggestion-list{position:absolute;inset:calc(100% + 4px) 0 auto;z-index:35;max-height:min(280px,45vh);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:4px;list-style:none;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 24px #0002}
+.team-suggestion-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px;cursor:pointer;border-radius:4px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.team-suggestion-list li span{min-width:0}
+.team-suggestion-list li small{max-width:45%;text-align:right;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.team-suggestion-list li[aria-selected=true],.team-suggestion-list li:hover{background:var(--studio-soft)}
+
+
+/* Optional collection assignment follows the existing compact editor sections. */
+.kit-editor summary { overflow-wrap:anywhere; }
+.kit-editor-summary { font-weight:400; color:var(--admin-muted); }
+.kit-editor-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; min-width:0; padding:14px 0 0; }
+.kit-editor-fields > label:first-child,.kit-editor-fields > small,.kit-editor-members { grid-column:1/-1; }
+.kit-editor-fields label { min-width:0; }
+.kit-editor-fields select,.kit-editor-fields input { width:100%; min-width:0; }
+.kit-editor-fields input[readonly] { color:var(--admin-muted); }
+.kit-editor-fields > small { color:var(--admin-muted); line-height:1.5; overflow-wrap:anywhere; }
+.kit-editor-members { list-style:none; margin:0; padding:0; }
+.kit-editor-members li { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr) auto; gap:8px; padding:7px 0; border-top:1px solid var(--admin-border); font-size:12px; overflow-wrap:anywhere; }
+@media(max-width:640px){.kit-editor-fields{grid-template-columns:1fr}.kit-editor-members li{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.kit-editor-members li small{grid-column:2}}
+.studio-shell .kit-editor-fields select { appearance:auto; -webkit-appearance:auto; padding-right:10px; }
+
+.render-editor-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding-top:12px; }
+.render-editor-hint,.render-editor-warning { grid-column:1/-1; margin:0; font-size:12px; line-height:1.5; color:var(--admin-muted); overflow-wrap:anywhere; }
+.render-editor-warning { color:var(--admin-text); border-left:2px solid var(--admin-muted); padding-left:10px; }
+.render-editor-slot { padding:12px; border:1px solid var(--admin-border); display:flex; flex-direction:column; gap:8px; min-width:0; }
+.render-editor-slot strong { font-size:13px; }
+.render-editor-preview { width:100%; height:140px; background:var(--admin-surface-2); }
+.render-editor-preview img { width:100%; height:100%; object-fit:contain; }
+.render-editor-slot input[type=file] { width:100%; min-width:0; max-width:100%; font-size:11px; }
+.render-editor-slot button { align-self:start; min-height:36px; }
+@media(max-width:640px){.render-editor-fields{grid-template-columns:1fr}}

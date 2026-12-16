@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {aboutMaster,aboutWork,aboutSocials,aboutProfile,aboutProjectSlugs,aboutProjectImages} from '../../frontend/lib/about-content.js';
 import {aboutCopy} from '../../frontend/lib/about-translations.js';
 import {locales,translate,translationFor} from '../../frontend/lib/translations.js';
-test('approved About facts and all 15 locale entries are complete',()=>{
+test('approved About facts and all 25 locale entries are complete',()=>{
  assert.equal(aboutWork[1].name,'Üsküp 1911 FK');
  assert.ok(aboutMaster.introduction.includes('software engineering student'));
  assert.ok(aboutMaster.adana.includes('two seasons'));

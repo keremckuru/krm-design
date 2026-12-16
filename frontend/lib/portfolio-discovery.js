@@ -1,3 +1,4 @@
+import {brandKey,brandOptions,matchesBrand,resolveBrandFilter,shareBrand,projectBrands} from './brand-identity.js';
 import {compareDesignDates,designSort} from './design-date.js';
 export function sortLabels(values,locale='en',label=value=>value) {
  const collator=new Intl.Collator(locale,{sensitivity:'base',numeric:true});
@@ -9,14 +10,15 @@ export function discoveryMetadata(p) {
    text:(p.contentBlocks||[]).map(b=>b.heading||'').join(' ')};
 }
 export function portfolioOptions(projects) {
- return {country:[...new Set(projects.map(p=>p.country).filter(Boolean))],team:[...new Set(projects.map(p=>p.team).filter(Boolean))],brand:[...new Set(projects.map(p=>p.brand).filter(Boolean))],category:[...new Set(projects.flatMap(p=>(p.discovery||discoveryMetadata(p)).categories))]};
+ return {country:[...new Set(projects.map(p=>p.country).filter(Boolean))],team:[...new Set(projects.map(p=>p.team).filter(Boolean))],brand:brandOptions(publicProjects(projects)),category:[...new Set(projects.flatMap(p=>(p.discovery||discoveryMetadata(p)).categories))]};
 }
 export const portfolioDefaults={q:'',kind:'All',country:'All countries',team:'',brand:'',category:'',sort:'default',page:1,view:'grid'};
 export function readPortfolioState(params,projects) {
  const get=key=>params instanceof URLSearchParams?params.get(key):typeof params?.[key]==='string'?params[key]:null;
  const options=portfolioOptions(projects),state={...portfolioDefaults};
  state.q=(get('q')||'').slice(0,300);
- for(const key of ['country','team','brand','category'])if(options[key].includes(get(key)))state[key]=get(key);
+ for(const key of ['country','team','category'])if(options[key].includes(get(key)))state[key]=get(key);
+ state.brand=resolveBrandFilter(publicProjects(projects),get('brand'));
  if(['All','Club','National'].includes(get('kind')))state.kind=get('kind');
  if(['default','newest','oldest','design-newest','design-oldest','a-z','z-a','country'].includes(get('sort')))state.sort=get('sort');
  if(get('view')==='explore')state.view='explore';
@@ -32,8 +34,8 @@ export function filterPortfolio(projects,state,locale='en',translate=value=>valu
  const q=state.q.trim().toLocaleLowerCase(locale),collator=new Intl.Collator(locale,{sensitivity:'base',numeric:true});
  const rows=publicProjects(projects).filter(p=>{
    const metadata=p.discovery||discoveryMetadata(p);
-   return (state.kind==='All'||p.kind===state.kind)&&(state.country==='All countries'||p.country===state.country)&&(!state.team||p.team===state.team)&&(!state.brand||p.brand===state.brand)&&(!state.category||metadata.categories.includes(state.category))&&
-    (!q||[p.title,p.team,p.country,translate(p.country||''),p.brand,p.kind,p.category,...metadata.categories.map(translate),metadata.text].filter(Boolean).join(' ').toLocaleLowerCase(locale).includes(q));
+   return (state.kind==='All'||p.kind===state.kind)&&(state.country==='All countries'||p.country===state.country)&&(!state.team||p.team===state.team)&&(!state.brand||matchesBrand(p,state.brand))&&(!state.category||metadata.categories.includes(state.category))&&
+    (!q||[p.title,p.team,p.country,translate(p.country||''),p.brand,...projectBrands(p),p.kind,p.category,...metadata.categories.map(translate),metadata.text].filter(Boolean).join(' ').toLocaleLowerCase(locale).includes(q));
  });
  if(designSort(state.sort))rows.sort((a,b)=>compareDesignDates(a.designDate,b.designDate,state.sort==='design-newest'?-1:1));
  if(['newest','oldest'].includes(state.sort))rows.sort((a,b)=>{
@@ -49,7 +51,7 @@ export function relatedProjects(current,projects,limit=4) {
  const same=(a,b)=>!!a&&!!b&&a.trim().toLocaleLowerCase()===b.trim().toLocaleLowerCase();
  const categories=(current.discovery||discoveryMetadata(current)).categories;
  return [...new Map(publicProjects(projects).filter(p=>p.slug!==current.slug).map(p=>[p.slug,p])).values()].map(p=>({p,score:
-   (same(current.team,p.team)?100:0)+(same(current.country,p.country)?30:0)+(same(current.brand,p.brand)?15:0)+
+   (same(current.team,p.team)?100:0)+(same(current.country,p.country)?30:0)+(shareBrand(current,p)?15:0)+
    ((p.discovery||discoveryMetadata(p)).categories.some(c=>categories.includes(c))?3:0)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.p.slug.localeCompare(b.p.slug)).slice(0,limit).map(item=>item.p);
 }
 export function recentSlugs(previous,current) {
@@ -80,7 +82,7 @@ export function facetedPortfolioOptions(projects,state,locale='en',translate=val
    : portfolioOptions(candidates)[key];
 
   result[key]=[...new Set([
-   ...values,
+   ...(key==='brand' && state.brand ? values.filter(value=>brandKey(value)!==brandKey(state.brand)) : values),
    ...(state[key]!==portfolioDefaults[key]?[state[key]]:[])
   ])];
  }

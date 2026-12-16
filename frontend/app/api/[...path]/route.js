@@ -2,6 +2,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 import { revalidatePath } from 'next/cache';
 import { backendBase } from '../../../lib/backend.js';
+import {analyticsGeoHeaders} from '../../../lib/analytics-geo-proxy.js';
 async function proxy(request, { params }) {
     const { path } = await params;
     const media = path[0] === 'media';
@@ -9,6 +10,9 @@ async function proxy(request, { params }) {
     try { base = backendBase(); } catch { return Response.json({ error: 'Service temporarily unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
     const target = new URL('/api/' + path.map(encodeURIComponent).join('/'), base); target.search = new URL(request.url).search;
     const headers = new Headers(); for (const key of ['content-type', 'cookie', 'origin', 'accept', 'dnt', 'sec-gpc']) { const value = request.headers.get(key); if (value) headers.set(key, value); }
+    if(path[0]==='analytics'&&path[1]==='view'&&path.length===2&&request.method==='POST'){
+        for(const [key,value] of Object.entries(analyticsGeoHeaders(request,path)))headers.set(key,value);
+    }
     if (path[0] === 'transfers' && ['upload', 'download'].includes(path[1]) && path.length === 2) {
         const authorization = request.headers.get('authorization');
         if (authorization) headers.set('authorization', authorization);

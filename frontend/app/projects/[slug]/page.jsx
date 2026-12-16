@@ -14,6 +14,10 @@ import ProjectDescription from '@/components/project-description';
 import { catalog, sliceForClient } from '@/lib/store';
 import {cookies} from 'next/headers';
 import {projectMetadata} from '@/lib/project-seo';
+import {projectMetadataLinks} from '@/lib/project-metadata-links';
+import ProjectMetadataLinks from '@/components/project-metadata-links';
+import KitCollection from '@/components/kit-collection';
+import {publicKitCollection} from '@/lib/kit-collections';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +32,9 @@ export default async function Project({ params, searchParams }) {
     
     const previews=sliceForClient(all);
     const previous=previews[currentIndex-1]||null,next=previews[currentIndex+1]||null;
-    const related=sliceForClient(relatedProjects(p,all));
+    const collection=publicKitCollection(p,all);
+    const collectionSlugs=new Set(collection?.members.map(member=>member.slug)||[]);
+    const related=sliceForClient(relatedProjects(p,all.filter(member=>!collectionSlugs.has(member.slug))));
     const {lang:sharedLocale}=await searchParams;
     return (
         <main>
@@ -36,16 +42,17 @@ export default async function Project({ params, searchParams }) {
             <section className="page-heading">
                 <ArchiveReturnLink/>
                 <h1 className="project-title">{p.title}</h1>
-                <div className="case-tags">
+                <div className="case-tags project-metadata-tags">
                     {p.archiveId&&<span className="archive-identifier">{p.archiveId}</span>}
-                    <span><T>{p.country}</T></span>
-                    <span>{p.brand}</span>
+                    <ProjectMetadataLinks metadata={projectMetadataLinks(p,all)}/>
                     <span>{p.year}</span><DesignDate value={p.designDate}/>
                     <span><T>{p.status}</T></span>
                 </div>
             </section>
 
-            <div className="case-gallery"><ProjectGallery key={p.slug} project={{slug:p.slug,title:p.title,country:p.country,year:p.year,palette:p.palette,images:p.images,imageDimensions:Object.fromEntries(p.images.filter(src=>p.imageDimensions?.[src]).map(src=>[src,p.imageDimensions[src]]))}}/></div>
+            <div className="case-gallery"><ProjectGallery key={p.slug} project={{slug:p.slug,title:p.title,country:p.country,year:p.year,palette:p.palette,images:p.images,renderViews:p.renderViews,imageDimensions:Object.fromEntries(p.images.filter(src=>p.imageDimensions?.[src]).map(src=>[src,p.imageDimensions[src]]))}}/></div>
+
+            {collection&&<KitCollection collection={{title:collection.title,members:sliceForClient(collection.members)}} current={p.slug}/>}
 
             <section className="case-description">
                 <p className="eyebrow"><T>{"Design / Kerem Can Kuru"}</T></p>

@@ -74,7 +74,7 @@ test('decoded DOM nodes can be reused without a second no-store image request',a
  assert.equal(load.peek(source),image);assert.equal(await load(source),image);assert.equal(created,0);
  load.clear();assert.equal(load.peek(source),undefined);
 });
-test('all gallery labels resolve across all 15 supported locales',()=>{
- assert.equal(locales.length,15);
+test('all gallery labels resolve across all 25 supported locales',()=>{
+ assert.equal(locales.length,25);
  for(const [locale] of locales)for(const key of ['Image gallery','Spatial','Previous image','Next image','Inspect image','Swipe to view','Image unavailable','Try again','Loading image…'])assert.ok(translationFor(key,locale),`${locale}: ${key}`);
 });

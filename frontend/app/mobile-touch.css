@@ -1,0 +1,25 @@
+/* Task 10 — mobile controls stay in normal document flow; no floating control bar. */
+@media(max-width:767px){
+ main:not(.admin) .gallery.compact{aspect-ratio:auto;display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden}
+ main:not(.admin) .gallery.compact .gallery-open{position:relative;aspect-ratio:4/5;width:100%;height:auto;min-height:0;touch-action:pan-y pinch-zoom;display:block}
+ main:not(.admin) .gallery.compact .gallery-open img{width:100%;height:100%;object-fit:contain}
+ main:not(.admin) .gallery.compact .gallery-controls{position:static;inset:auto;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:0;padding:0;background:var(--paper);color:var(--ink);min-width:0;border-top:1px solid var(--line)}
+ main:not(.admin) .gallery.compact .gallery-controls button{width:44px;min-width:44px;height:44px;min-height:44px;display:grid;place-items:center;padding:0;font-size:16px;touch-action:manipulation}
+ main:not(.admin) .gallery.compact .gallery-controls span{text-align:center;font-size:10px;line-height:1.1;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ main:not(.admin) .gallery.compact .gallery-controls button:focus-visible{outline-offset:-3px}
+ main:not(.admin) .project-viewer .project-viewer-toolbar{grid-template-columns:48px auto minmax(0,1fr) 48px;gap:6px}
+ main:not(.admin) .project-viewer .project-viewer-toolbar .project-image-arrow{width:48px;min-width:48px;height:48px;min-height:48px}
+ main:not(.admin) .project-viewer .project-viewer-toolbar .project-image-inspect{min-height:48px;line-height:1.35;white-space:normal}
+ main:not(.admin) .krm-home-spatial .krm-spatial-toolbar{grid-template-columns:48px minmax(0,1fr) 48px}
+ main:not(.admin) .krm-home-spatial .krm-spatial-toolbar button{width:48px;height:48px;min-height:48px}
+ .creative-darkroom-dialog .creative-darkroom-refined .creative-controls button,
+ .creative-darkroom-dialog .creative-darkroom-refined .creative-pan-controls button{min-width:44px;min-height:44px;touch-action:manipulation}
+ .creative-darkroom-dialog .creative-darkroom-refined .creative-darkroom-strip{overscroll-behavior-inline:contain;touch-action:pan-x pinch-zoom}
+ main:not(.admin) .portfolio-discovery .archive-world-link{display:inline-flex;align-items:center;min-height:44px}
+ main:not(.admin) .portfolio-discovery nav.creative-controls button{min-width:48px;min-height:48px}
+ main:not(.admin) .project-discovery-actions button{min-height:48px}
+}
+@media(max-width:767px) and (hover:none){
+ main:not(.admin) .portfolio-card:hover .gallery img{transform:none}
+ main:not(.admin) .portfolio-card:hover .card-caption{padding-inline-start:0}
+}

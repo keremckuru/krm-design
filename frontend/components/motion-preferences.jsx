@@ -53,7 +53,7 @@ export function MotionPreferences({children}) {
    document.getAnimations().forEach(a=>{if(a.effect?.target instanceof Element)observer.observe(a.effect.target);});
    return ()=>{observer.disconnect();document.removeEventListener('animationstart',watch);};
  },[]);
- return <MotionContext.Provider value={{running,paused,reduced,playKeys,setPlayKeys,togglePaused:()=>setPaused(value=>{try{localStorage.setItem('krm-motion-paused',String(!value));}catch{}return !value;})}}><MotionConfig reducedMotion={remembrance?"always":"user"}>
+ return <MotionContext.Provider value={{running,paused,reduced,playKeys,setPlayKeys,togglePaused:()=>setPaused(value=>{try{localStorage.setItem('krm-motion-paused',String(!value));}catch{}return !value;})}}><MotionConfig reducedMotion={remembrance||paused||reduced?"always":"user"}>
  {children}
  </MotionConfig></MotionContext.Provider>;
 }

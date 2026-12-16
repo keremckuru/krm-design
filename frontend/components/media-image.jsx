@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import {useMediaRecovery} from './use-media-recovery';
+import {mediaPlaceholderStyle} from '@/lib/media-placeholder';
 import {usePreferences} from './preferences';
 import { isUploadedImage, mediaImageUrl, publicMediaThumbnailUrl } from '@/lib/media';
 
@@ -13,7 +14,7 @@ function RecoveringImage(props) {
   const {t}=usePreferences(),{image,fallback,failed,onError}=useMediaRecovery(props.src);
   const {thumbnailOnly:ignoredThumbnailOnly,...nativeProps}=props;
   const imageProps={...nativeProps,ref:image,onError:event=>{onError(event);props.onError?.(event);}};
-  if(failed)return <span className="creative-missing" role="img" aria-label={t('Image unavailable')}>{t('Image unavailable')}</span>;
+  if(failed)return <span className={`creative-missing${props.className?' '+props.className:''}`} style={mediaPlaceholderStyle(props)} role="img" aria-label={t('Image unavailable')}>{t('Image unavailable')}</span>;
   if (!isUploadedImage(props.src)) return <Image {...imageProps} />;
   const {priority,preload,thumbnailOnly,...rest} = props;
   return <picture style={{display:'contents'}}>

@@ -18,7 +18,7 @@ const app = createApp({
   origin: config.origin,
   allowedOrigins: config.allowedOrigins,
   storage,
-  config: {...config,analyticsEnabled:process.env.ANALYTICS_ENABLED==='true',providerUsage:providerConfiguration(process.env)},
+  config: {...config,analyticsEnabled:process.env.ANALYTICS_ENABLED==='true',analyticsGeoSecret:process.env.ANALYTICS_GEO_PROXY_SECRET,providerUsage:providerConfiguration(process.env)},
 });
 
 const server = createServer(async (req, res) => {

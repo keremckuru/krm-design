@@ -1,3 +1,5 @@
+import {kitCollectionId,kitCollectionTitleLimit,kitRoles} from '../../../frontend/lib/kit-collections.js';
+import {applyBrandChange,brandIdentityError,MAX_COLLABORATIONS} from '../../../frontend/lib/brand-identity.js';
 import {validDesignDate} from '../../../frontend/lib/design-date.js';
 import { z } from 'zod';
 import { initializeHomepageHero } from '../homepage-hero.js';
@@ -23,6 +25,11 @@ export const projectSchema = z.object({
   country: stringField({ trim: true, min: 1, max: 100 }),
   kind: z.enum(['Club', 'National']),
   brand: stringField({ max: 150 }),
+  brandIdentity: z.object({
+    primary: stringField({trim:true,max:150}),
+    collaborations: z.array(stringField({trim:true,min:1,max:150})).max(MAX_COLLABORATIONS),
+  }).strict().refine(value=>!brandIdentityError(value),'Invalid brand identity.').nullable().optional(),
+  kitCollection: z.object({id:z.string().regex(kitCollectionId),title:stringField({trim:true,min:1,max:kitCollectionTitleLimit}),role:z.enum(kitRoles)}).strict().nullable().optional(),
   year: z.string().regex(/^\d{4}$/),
   description: stringField({ max: 10000 }),
   images: z.array(imagePath).min(1).max(30),
@@ -36,7 +43,8 @@ export const projectSchema = z.object({
   revision: integerField().positive().optional(),
   originalSlug: z.string().optional(),
   palette: paletteSchema,
-  imageDimensions:z.record(imagePath,z.object({width:integerField().positive().max(40000),height:integerField().positive().max(40000)}).strict()).refine(value=>Object.keys(value).length<=270).nullable().optional(),
+  renderViews:z.object({front:imagePath.optional(),back:imagePath.optional()}).strict().transform(value=>Object.keys(value).length?value:null).nullable().optional(),
+  imageDimensions:z.record(imagePath,z.object({width:integerField().positive().max(40000),height:integerField().positive().max(40000)}).strict()).refine(value=>Object.keys(value).length<=272).nullable().optional(),
   contentBlocks:z.array(contentBlock).max(20).nullable().optional(),
   instagramUrl:z.string().trim().max(500).refine(value=>!!instagramPostUrl(value),'Use an HTTPS Instagram post, reel or share URL.').transform(instagramPostUrl).nullable().optional(),
 });
@@ -62,6 +70,16 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       JSON.stringify(projectFromRow(row)),
       new Date().toISOString()
     ));
+
+  // Stored in the existing project JSON; no schema migration or inferred membership.
+  // Serialize consistency checks with the same revision-guarded write transaction.
+  async function validateKitMembership(data,previous) {
+    if(data.kitCollection===null){delete data.kitCollection;return;}
+    const collection=data.kitCollection;
+    if(!collection||JSON.stringify(collection)===JSON.stringify(previous.kitCollection))return;
+    const conflicting=await db.prepare("SELECT 1 FROM projects WHERE slug<>? AND json_extract(data,'$.kitCollection.id')=? AND json_extract(data,'$.kitCollection.title') IS NOT ? LIMIT 1").get(data.slug,collection.id,collection.title);
+    if(conflicting)fail(409,'Collection name differs from its existing members. Reload the project list.');
+  }
 
   async function mediaRefs(p) {
     (await db.prepare('DELETE FROM project_media WHERE slug=?').run(p.slug));
@@ -104,12 +122,14 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
         fail(409, 'This project no longer exists.');
       }
       const { revision, originalSlug, ...fields } = p;
-      const data = { ...(existing ? JSON.parse(existing.data) : {}), ...fields };
+      const previous = existing ? JSON.parse(existing.data) : {};
+      const data = applyBrandChange({ ...previous, ...fields },previous,fields);
+      await validateKitMembership(data,previous);
       // Creation is immutable and server-owned; never infer it from modification time.
       if (!existing) data.createdAt = new Date().toISOString();
       const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);
       if(palette)data.palette=palette;else delete data.palette;
-      for(const key of ['contentBlocks','instagramUrl','imageDimensions']){const value=p[key]===undefined?(existing?JSON.parse(existing.data)[key]:undefined):p[key];if(value!==null&&value!==undefined)data[key]=value;else delete data[key];}
+      for(const key of ['contentBlocks','instagramUrl','imageDimensions','renderViews']){const value=p[key]===undefined?(existing?JSON.parse(existing.data)[key]:undefined):p[key];if(value!==null&&value!==undefined)data[key]=value;else delete data[key];}
       if (existing) {
         (await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(
           JSON.stringify(data),
@@ -144,11 +164,13 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const fields=Object.fromEntries(Object.entries(input).filter(([key])=>Object.hasOwn(raw,key)));
       const merged=projectSchema.parse({...JSON.parse(existing.data),...fields,slug});
       const {revision,originalSlug,...fieldsToSave}=merged;
-      const data={...JSON.parse(existing.data),...fieldsToSave};
+      const previous=JSON.parse(existing.data);
+      const data=applyBrandChange({...previous,...fieldsToSave},previous,fields);
+      await validateKitMembership(data,previous);
       const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
       if(palette)data.palette=palette;else delete data.palette;
       await snapshot(existing);
-      for(const key of ['contentBlocks','instagramUrl','imageDimensions'])if(data[key]===null)delete data[key];
+      for(const key of ['contentBlocks','instagramUrl','imageDimensions','renderViews'])if(data[key]===null)delete data[key];
       await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(JSON.stringify(data),+data.published,new Date().toISOString(),slug);
       await mediaRefs(data);
       return json(projectFromRow(await record(slug)));
@@ -212,6 +234,8 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       do { slug=input.slug.slice(0,85)+'-copy-'+suffix++; } while(await record(slug));
       const now=new Date().toISOString();
       const data={...JSON.parse(source.data),slug,published:false,featured:false,designCount:null,designDate:null,createdAt:now};
+      // Duplicating a project must not silently create another kit in a set.
+      delete data.kitCollection;
       data.title=(data.title+' — Copy').slice(0,150);
       await db.prepare('INSERT INTO projects(slug,data,published,position,updated) VALUES(?,?,?,?,?)').run(slug,JSON.stringify(data),0,(await db.prepare('SELECT COALESCE(MAX(position),-1)+1 AS n FROM projects').get()).n,now);
       await db.prepare('INSERT OR IGNORE INTO project_identifiers(slug) VALUES(?)').run(slug);

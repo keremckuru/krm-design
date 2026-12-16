@@ -1,0 +1,91 @@
+/* Same stage on Home and the desktop project viewer. No global layout overrides. */
+.krm-spatial-stage{position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;width:100%;min-width:0;height:70svh;min-height:340px;max-height:900px;margin:0;touch-action:pan-y pinch-zoom}
+.krm-spatial-card{position:absolute;display:grid;place-items:center;width:min(64%,820px);height:94%;min-width:0;max-width:100%;transform-origin:center;pointer-events:none}
+.krm-spatial-artwork{display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;overflow:visible}
+.krm-spatial-card .krm-spatial-artwork img,.project-viewer .krm-spatial-card .krm-spatial-artwork img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:0;filter:none;box-shadow:none;user-select:none;-webkit-user-drag:none}
+.krm-spatial-artwork .project-native-artwork{display:grid;place-items:center;width:100%;height:100%;min-height:0}
+.krm-spatial-card[data-current=true] .krm-spatial-artwork{filter:drop-shadow(0 12px 18px #0003);translate:var(--krm-spatial-drag,0px) 0}
+.krm-spatial-card[data-current=false] .krm-spatial-artwork{translate:calc(var(--krm-spatial-drag,0px)*.4) 0}
+.krm-spatial-action{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:none;pointer-events:auto;cursor:pointer;color:inherit;padding:0;touch-action:pan-y pinch-zoom}
+.krm-spatial-action:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.krm-home-spatial{min-width:0;width:100%}
+.krm-spatial-toolbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px;width:min(100%,360px);margin:12px auto 0}
+.krm-spatial-toolbar button{width:44px;height:44px;min-height:44px;border:1px solid currentColor;border-radius:50%;background:transparent;color:inherit;font:inherit;font-size:22px;display:grid;place-items:center;cursor:pointer}
+.krm-spatial-toolbar button:disabled{opacity:.4;cursor:default}
+.krm-spatial-toolbar span{text-align:center;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.krm-home-spatial .home-gallery-caption{min-height:0;max-width:100%;padding:16px 0 0;text-align:center;overflow-wrap:anywhere}
+.krm-home-spatial .home-gallery-caption h3{font-size:clamp(21px,4vw,32px);margin:0 0 10px;line-height:1.12;letter-spacing:-.03em}
+.krm-home-spatial .home-gallery-caption a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:767px){
+ .krm-spatial-stage{height:60svh;min-height:280px;max-height:720px}
+ .krm-spatial-card{height:94%;width:74%}
+ .krm-spatial-card[data-current=false]{height:70%;width:66%}
+ .krm-spatial-card[data-current=true] .krm-spatial-artwork{filter:drop-shadow(0 10px 16px #0005)}
+ .krm-home-spatial .home-gallery-caption{padding-top:12px}
+}
+
+
+/* Original Spatial art direction - Home */
+
+@media (min-width:768px) {
+  .krm-home-spatial .krm-spatial-stage {
+    height:80vh;
+    min-height:500px;
+    max-height:none;
+    margin-top:30px;
+    perspective:1000px;
+  }
+
+  .krm-home-spatial .krm-spatial-card {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:clamp(400px,70vh,850px);
+    width:max-content;
+    max-width:85vw;
+  }
+
+  .krm-home-spatial .krm-spatial-artwork {
+    display:flex;
+    width:auto;
+    height:100%;
+    max-width:85vw;
+    filter:none;
+  }
+
+  .krm-home-spatial .krm-spatial-card .krm-spatial-artwork img {
+    width:auto;
+    height:100%;
+    max-width:85vw;
+    max-height:100%;
+    object-fit:contain;
+    border-radius:12px;
+    box-shadow:0 15px 30px rgba(0,0,0,.1);
+  }
+
+  .krm-home-spatial .krm-spatial-card[data-current=true] .krm-spatial-artwork img {
+    box-shadow:0 40px 80px rgba(0,0,0,.25);
+  }
+
+  .krm-home-spatial .krm-spatial-action {
+    border-radius:12px;
+  }
+}
+
+@media (max-width:767px) {
+  .krm-home-spatial .krm-spatial-stage {
+    height:60svh;
+    min-height:280px;
+    max-height:720px;
+  }
+
+  .krm-home-spatial .krm-spatial-card[data-current=true] {
+    width:74%;
+    height:94%;
+  }
+
+  .krm-home-spatial .krm-spatial-card[data-current=false] {
+    width:66%;
+    height:70%;
+  }
+}

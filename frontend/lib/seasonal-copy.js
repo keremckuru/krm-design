@@ -1,3 +1,4 @@
+import {expandedSeasonal,regionalBase} from './expanded-locales.js';
 const editions=[
     'valentine','eid-fitr','spring','easter',
     'children','eid-adha','norway','summer',
@@ -173,7 +174,10 @@ export function seasonalTickerMessage(edition,locale='en',overrides={}){
         return custom.trim().toLocaleUpperCase(locale);
     }
 
-        const culturalIndex=culturalIds.indexOf(edition);
+    const expanded=expandedSeasonal[locale]?.[edition];
+    if(expanded)return expanded.toLocaleUpperCase(locale);
+    if(Object.hasOwn(regionalBase,locale))locale=regionalBase[locale];
+    const culturalIndex=culturalIds.indexOf(edition);
 
     if(culturalIndex>=0){
         const lang=Object.hasOwn(culturalMessages,locale)

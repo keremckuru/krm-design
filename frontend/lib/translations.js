@@ -1,4 +1,7 @@
+import {renderCopy,renderLocales} from './render-view-copy.js';
+import {kitCopy,kitLocales} from './kit-collection-copy.js';
 import {chronologyCopy} from './chronology-copy.js';
+import {expandedEntry,regionalBase} from './expanded-locales.js';
 import {task09Copy,task09Locales} from './task09-copy.js';
 import {locales,legacyLocales} from './locale-registry.js';
 export {locales} from './locale-registry.js';
@@ -1098,9 +1101,14 @@ for (const [key,value] of Object.entries(portugueseInterface)) {
 }
 function dictionaryEntry(source, locale) {
     if (locale === 'en') return source;
+    const expanded=expandedEntry(source,locale);
+    if(expanded!==undefined)return expanded;
+    if(Object.hasOwn(regionalBase,locale))return dictionaryEntry(source,regionalBase[locale]);
     if(source==='Random Project'||source==='Random project')return randomProjectLabel(locale);
     if(source==='reframed.'&&locale==='pl')return 'w nowej odsłonie.';
-    return chronologyCopy[source]?.split('|')[task09Locales.indexOf(locale)]
+    return renderCopy[source]?.[renderLocales.indexOf(locale)]
+        || kitCopy[source]?.[kitLocales.indexOf(locale)]
+        || chronologyCopy[source]?.split('|')[task09Locales.indexOf(locale)]
         || task09Copy[source]?.[task09Locales.indexOf(locale)]
         || aboutTranslations[source]?.[aboutLocales.indexOf(locale)]
         || launchCopy[source]?.[launchLocales.indexOf(locale)]

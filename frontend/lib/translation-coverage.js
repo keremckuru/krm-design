@@ -1,6 +1,7 @@
 import {explicitCopyFor} from './translations.js';
 
-export const languageCodes = 'en tr es de fr nb it pt nl hr sv da pl ja ko'.split(' ');
+import {locales} from './locale-registry.js';
+export const languageCodes = locales.map(([code])=>code);
 
 export function projectCoverage(project, locale) {
   const fields = [
