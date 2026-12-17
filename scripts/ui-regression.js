@@ -99,4 +99,5 @@ export async function runUIRegression({origin,cookie}){
     }finally{await mobile.close();}
   }finally{await browser.close();}
   console.log('PASS '+checks+' isolated browser UI integrity checks (admin switching, brand casing, editorial locales, real touch events).');
+  const {runRenderLabRegression}=await import('./render-lab-regression.js');await runRenderLabRegression();
 }
