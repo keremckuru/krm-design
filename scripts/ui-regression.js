@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 const require=createRequire(import.meta.url);
 const localeCodes=['en','tr','es','de','fr','nb','it','pt','nl','hr','sv','da','pl','ja','ko','pt-BR','ar','zh-Hans','id','ru','es-419','el','bg','uk','th'];
 const check=(value,message)=>assert.ok(value,message);
-export async function runUIRegression({origin,cookie}){
+export async function runUIRegression({origin,cookie,paletteFixture}){
   const base=new URL(origin);
   assert.equal(base.hostname,'127.0.0.1','Browser regression requires isolated loopback fixtures');
   const {chromium}=require(require.resolve('playwright',{paths:[process.env.KRM_PLAYWRIGHT_DIR||process.cwd()]}));
@@ -39,6 +39,13 @@ export async function runUIRegression({origin,cookie}){
       }
       await page.locator('.studio-language-controls select').selectOption('tr');
       await page.waitForFunction(()=>document.querySelector('.visibility-card h3')?.textContent==='Yayınlama');
+      const editor=page.locator('.project-palette-editor');await editor.locator('xpath=..').evaluate(el=>{el.open=true;});await editor.waitFor();
+      const extras=editor.locator('.palette-extra-row');const initial=await extras.count();
+      await editor.getByRole('button',{name:'Renk ekle +',exact:true}).click();assert.equal(await extras.count(),initial+1);
+      await extras.last().locator('input[type=text]').fill('#123456');
+      await editor.getByRole('button',{name:'Renk ekle +',exact:true}).click();await extras.last().locator('input[type=text]').fill('#ABCDEF');
+      await extras.last().getByRole('button',{name:'Rengi öne taşı'}).click();assert.equal(await extras.nth(initial).locator('input[type=text]').inputValue(),'#ABCDEF');
+      await extras.nth(initial).getByRole('button',{name:'Rengi kaldır'}).click();await extras.nth(initial).getByRole('button',{name:'Rengi kaldır'}).click();assert.equal(await extras.count(),initial);checks++;
       const heights=await page.locator('.studio-header-actions select,.studio-header-actions button').evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().height)));
       assert.equal(new Set(heights).size,1,'Studio header controls should have matching heights'); checks++;
     }finally{await admin.close();}
@@ -50,6 +57,9 @@ export async function runUIRegression({origin,cookie}){
       check(info.text.includes('ADIDAS')&&!info.text.includes('ADİDAS'),'Turkish interface must preserve ADIDAS brand casing');
       assert.equal(info.transform,'none');checks++;
     }finally{await tr.close();}
+    for(const width of [320,390,1440]){
+      const ctx=await session('tr',width,900);try{const page=await ctx.newPage();await page.goto(origin+'/projects/'+paletteFixture);const palette=page.locator('.project-color-list[data-extended=true]');await palette.waitFor();assert.deepEqual(await palette.locator('code').allTextContents(),['#263D63','#E8D6A2','#A34343','#F4F0E6','#59766C']);assert.equal(await palette.locator('[data-extra=true]').count(),3);assert.ok((await palette.evaluate(el=>el.scrollWidth-el.clientWidth))<=2);checks++;}finally{await ctx.close();}
+    }
     for(const [width,height,codes] of [[1440,900,localeCodes],[768,900,['ru','tr','de','ar','th']],[390,844,['ru','tr','de','ar','th','en']]]){
       for(const locale of codes){
         const ctx=await session(locale,width,height);
