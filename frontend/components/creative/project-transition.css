@@ -1,12 +1,10 @@
-/* Cross-document transition is a progressive enhancement, scoped to opt-in
-public pages. An unsupported browser follows the same original anchor link. */
+/* Native cross-document dissolve. Keep both snapshots aligned to the viewport;
+avoid flying cover images, scroll morphs, and a dip to a blank background. */
 @media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}
-.project-viewer-layer[data-transition-cover] img{view-transition-name:var(--krm-cover-transition)}
-::view-transition-group(*){animation-duration:540ms;animation-timing-function:cubic-bezier(.22,.75,.2,1)}
-::view-transition-group(root){animation-duration:260ms}
-::view-transition-old(root){animation:krm-page-out 220ms ease-out both}
-::view-transition-new(root){animation:krm-page-in 280ms ease-out both}
-@keyframes krm-page-out{to{opacity:0}}
-@keyframes krm-page-in{from{opacity:0}}
+::view-transition-group(root){animation:none}
+::view-transition-image-pair(root){isolation:isolate}
+::view-transition-old(root){animation:none;mix-blend-mode:normal;opacity:1}
+::view-transition-new(root){animation:krm-project-dissolve 320ms cubic-bezier(.25,.65,.3,1) both;mix-blend-mode:normal}
+@keyframes krm-project-dissolve{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 html[data-cover-transition-disabled=true]::view-transition-group(*),html[data-cover-transition-disabled=true]::view-transition-old(*),html[data-cover-transition-disabled=true]::view-transition-new(*){animation:none!important}

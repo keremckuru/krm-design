@@ -1,5 +1,6 @@
 // Shared placement for home project covers and project gallery images.
-export const SPATIAL_AUTOPLAY_MS = 4500;
+export const SPATIAL_AUTOPLAY_MS = 3500;
+export const PROJECT_SPATIAL_AUTOPLAY_MS = 2000;
 export const SPATIAL_SPRING = {type:'spring',stiffness:300,damping:30};
 export function spatialIndex(index,count){return count>0?((index%count)+count)%count:0;}
 export function spatialCards(index,count,{mobile=false,keyForIndex=i=>i}={}){

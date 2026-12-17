@@ -48,10 +48,11 @@ export async function runEditorialExperienceRegression({origin,cookie,paletteFix
     await cover.click();await page.waitForURL(origin+href);await page.locator('[data-project-hero]').waitFor();
     if(supported&&reduced==='no-preference'){
      const probe=await page.evaluate(async()=>{const vt=document.activeViewTransition;if(vt)await vt.ready.catch(()=>{});return {...window.__krmTransitionProbe,outbound:sessionStorage.getItem('krm-test-outbound')==='yes',targetName:getComputedStyle(document.querySelector('.project-viewer-layer[data-transition-cover] img')||document.documentElement).viewTransitionName};});
-     console.log('Native transition diagnostic:',JSON.stringify(probe));
+     console.log('Native dissolve diagnostic:',JSON.stringify(probe));
+     assert.equal(probe.targetName,'none','A project cover must not fly across the viewport');
      // Record genuine native support separately from the navigation/visibility assertions.
-     // A skipped transition is not evidence that the cinematic effect passed.
-     if(!probe.ready)console.log('VISUAL REVIEW REQUIRED: native cover transition not confirmed in this runner.');
+     // A skipped transition is not evidence that the dissolve effect passed.
+     if(!probe.ready)console.log('VISUAL REVIEW REQUIRED: native dissolve not confirmed in this runner.');
     }
     checks++;
     await save(null);

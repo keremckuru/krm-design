@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spatialCards,spatialIndex,SPATIAL_AUTOPLAY_MS,SPATIAL_SPRING} from '../../frontend/lib/spatial-layout.js';
+import {spatialCards,spatialIndex,SPATIAL_AUTOPLAY_MS,PROJECT_SPATIAL_AUTOPLAY_MS,SPATIAL_SPRING} from '../../frontend/lib/spatial-layout.js';
 
 test('spatial stage wraps in both directions and has one centered card',()=>{
  assert.equal(spatialIndex(-1,5),4);assert.equal(spatialIndex(5,5),0);assert.equal(spatialIndex(0,0),0);
@@ -14,5 +14,5 @@ test('mobile spatial uses two side previews with matching direction and scale',(
  const cards=spatialCards(2,5,{mobile:true});assert.deepEqual(cards.map(c=>c.offset),[0,-1,1]);assert.equal(cards[1].pose.x,'-29%');assert.equal(cards[2].pose.rotate,6);assert.equal(cards[1].pose.scale,.87);assert.equal(cards[1].pose.opacity,.35);
 });
 test('desktop depth and animation timings are shared',()=>{
- const cards=spatialCards(0,5);assert.equal(cards[1].pose.scale,.9);assert.equal(cards[3].pose.x,'-120%');assert.equal(cards[3].pose.filter,'brightness(0.3)');assert.equal(SPATIAL_AUTOPLAY_MS,4500);assert.equal(SPATIAL_SPRING.damping,30);
+ const cards=spatialCards(0,5);assert.equal(cards[1].pose.scale,.9);assert.equal(cards[3].pose.x,'-120%');assert.equal(cards[3].pose.filter,'brightness(0.3)');assert.equal(SPATIAL_AUTOPLAY_MS,3500);assert.equal(PROJECT_SPATIAL_AUTOPLAY_MS,2000);assert.equal(SPATIAL_SPRING.damping,30);
 });

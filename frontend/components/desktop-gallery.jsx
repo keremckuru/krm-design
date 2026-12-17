@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {motion,AnimatePresence} from 'framer-motion';
 import {GalleryArtwork} from './creative/gallery-artwork';
 import {usePreferences} from './preferences';
+import {PROJECT_SPATIAL_AUTOPLAY_MS} from '@/lib/spatial-layout';
 import {galleryIndex,distinctGalleryIndices} from '@/lib/gallery-navigation';
 
 export function DesktopGallery({project,index,onNavigate,running,loader,intro=false}) {
@@ -12,7 +13,7 @@ export function DesktopGallery({project,index,onNavigate,running,loader,intro=fa
 
     useEffect(()=>{
         if(!running || held || count<2) return;
-        const timer=setTimeout(()=>onNavigate(1),3000);
+        const timer=setTimeout(()=>onNavigate(1),PROJECT_SPATIAL_AUTOPLAY_MS);
         return()=>clearTimeout(timer);
     },[index,running,held,count,onNavigate]);
 
