@@ -1,5 +1,6 @@
 import {renderCopy,renderLocales} from './render-view-copy.js';
 import {paletteCopy} from './palette-copy.js';
+import {exhibitionCopy} from './exhibition-copy.js';
 import {kitCopy,kitLocales} from './kit-collection-copy.js';
 import {chronologyCopy} from './chronology-copy.js';
 import {expandedEntry,regionalBase} from './expanded-locales.js';
@@ -1102,6 +1103,7 @@ for (const [key,value] of Object.entries(portugueseInterface)) {
 }
 function dictionaryEntry(source, locale) {
     if (locale === 'en') return source;
+    const exhibitionLabel=exhibitionCopy(source,locale);if(exhibitionLabel)return exhibitionLabel;
     const paletteLabel=paletteCopy(source,locale);if(paletteLabel)return paletteLabel;
     const expanded=expandedEntry(source,locale);
     if(expanded!==undefined)return expanded;

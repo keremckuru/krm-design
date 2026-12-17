@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, 'hotfix/**']
+    branches: [main, 'hotfix/**', 'feature/v1.2-motion-art-direction', 'integration/v1.1.1-candidate']
   pull_request:
-    branches: [main, 'staging/cloud-infrastructure']
+    branches: [main, 'staging/cloud-infrastructure', 'integration/v1.1.1-candidate']
 
 jobs:
   test:

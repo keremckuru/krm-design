@@ -3,6 +3,14 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Homepage exhibition":"Ana sayfa koleksiyonu",
+  "Choose 4–6 published projects. The exhibition is hidden when disabled.":"Yayındaki 4–6 projeyi seç. Kapalıyken koleksiyon görünmez.",
+  "Show exhibition":"Koleksiyonu göster",
+  "Exhibition title":"Koleksiyon adı",
+  "Exhibition description":"Koleksiyon açıklaması",
+  "Add project":"Proje ekle",
+  "An active exhibition needs a title and 4–6 projects.":"Aktif koleksiyon için ad ve 4–6 proje gerekli.",
+  "Choose existing published exhibition projects.":"Yayındaki mevcut projeleri seç.",
   "Tertiary color":"Üçüncül renk",
   "Additional color":"Ek renk",
   "Additional colors":"Ek renkler",

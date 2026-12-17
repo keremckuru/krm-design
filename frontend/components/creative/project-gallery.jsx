@@ -9,22 +9,31 @@ import {readableInk,validHex} from '@/lib/creative';
 import {publicMediaRecoveryUrl} from '@/lib/media';
 import {renderViewEntries} from '@/lib/render-views';
 import RenderView from './render-view';
+import {projectTransitionName} from '@/lib/project-transition';
 import {adjacentIndices,createGalleryLoader,createGalleryNavigation,GALLERY_FADE_MS,galleryIndex,swipeAxis,swipeDirection} from '@/lib/gallery-navigation';
 import './creative.css';
 import './project-gallery.css';
 const Viewer=dynamic(()=>import('./darkroom-dialog'),{ssr:false});
 const Desktop=dynamic(()=>import('@/components/desktop-gallery').then(m=>m.DesktopGallery));
 
+function ViewIcon({kind}){
+ return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+  {kind==='gallery'?<><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 3 3 4-5 6 7"/></>:kind==='spatial'?<><rect x="6" y="3" width="15" height="15" rx="2.5"/><path d="M3 7v12a2 2 0 0 0 2 2h12M6 15l4-4 3 3 3-5 5 6"/><circle cx="10.5" cy="7.5" r="1"/></>:<path d="m8 3-5 3-1 5 4 2 2-3v11h8V10l2 3 4-2-1-5-5-3c0 2-1.7 3-4 3S8 5 8 3Z"/>}
+ </svg>;
+}
 export default function ProjectGallery({project}){
  const {t,theme,locale}=usePreferences(),ref=useRef(null),running=useAutonomousMotion(ref);
- const [selectedIndex,setIndex]=useState(0),[outgoing,setOutgoing]=useState(null),[busy,setBusy]=useState(false),[inspect,setInspect]=useState(null),[mode,setMode]=useState('gallery'),[mobile,setMobile]=useState(true),[colors,setColors]=useState([]),[error,setError]=useState(''),[swiped,setSwiped]=useState(false);
+ const [selectedIndex,setIndex]=useState(0),[outgoing,setOutgoing]=useState(null),[busy,setBusy]=useState(false),[inspect,setInspect]=useState(null),[galleryMode,setGalleryMode]=useState(null),[renderRequested,setRenderRequested]=useState(false),[viewportMobile,setViewportMobile]=useState(null),[colors,setColors]=useState([]),[error,setError]=useState(''),[swiped,setSwiped]=useState(false);
  const stage=useRef(null),current=useRef(null),gesture=useRef(null),pointers=useRef(new Set()),suppressClick=useRef(0),navigation=useRef(null),displayed=useRef(0);
  const [loader]=useState(()=>createGalleryLoader(()=>new Image(),8,{recoveryUrl:publicMediaRecoveryUrl}));
+ const mobile=viewportMobile??true;
  const count=project.images?.length||0;
- const renders=renderViewEntries(project),renderActive=mode==='render'&&renders.length>0;
+ const renders=renderViewEntries(project),renderActive=renderRequested&&renders.length>0;
+ const mode=renderActive?'render':(galleryMode??(mobile?'spatial':'gallery'));
+ const selectGallery=next=>{setGalleryMode(next);setRenderRequested(false);};
  const index=galleryIndex(selectedIndex,count);
  const imagesKey=JSON.stringify(project.images);
- useEffect(()=>{const query=matchMedia('(max-width: 767px)'),update=()=>setMobile(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
+ useEffect(()=>{const query=matchMedia('(max-width: 767px)'),update=()=>setViewportMobile(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
  useEffect(()=>{let live=true;extractPalette(project.images?.[0]).then(value=>{if(live)setColors(value);});return()=>{live=false;};},[project.images?.[0]]);
  useEffect(()=>{
   const initial=galleryIndex(displayed.current,count);
@@ -66,18 +75,20 @@ export default function ProjectGallery({project}){
  };
  if(!count)return <div ref={ref} data-project-hero={project.slug}><Empty/></div>;
  const palette=resolvePalette(project.palette,colors),bg=theme==='dark'?((colors.length||validHex(project.palette?.primary||''))?palette.primary:'#171817'):palette.secondary;
- const neighbors=mobile?adjacentIndices(index,count,typeof navigator==='undefined'?undefined:navigator.connection).filter(i=>project.images[i]!==project.images[index]):[];
+ const neighbors=mobile&&mode==='spatial'?adjacentIndices(index,count,typeof navigator==='undefined'?undefined:navigator.connection).filter(i=>project.images[i]!==project.images[index]):[];
  const spatial=mode==='spatial'&&!mobile;
  const number=n=>n.toLocaleString(locale);
- return <section className={'creative-project creative-surface project-viewer'+(renders.length?' has-render-views':'')} ref={ref} tabIndex={0} aria-label={t('Image gallery')} data-project-hero={project.slug} data-image-index={index} data-render-active={renderActive?'true':undefined} data-view-mode={renderActive?'render':spatial||mobile?'spatial':'gallery'} style={{'--project-mat':bg,'--project-ink':readableInk(bg)}} onKeyDown={e=>{
+ return <section className={'creative-project creative-surface project-viewer'+(renders.length?' has-render-views':'')} ref={ref} tabIndex={0} aria-label={t('Image gallery')} data-project-hero={project.slug} data-image-index={index} data-render-active={renderActive?'true':undefined} data-view-mode={mode} data-view-ready={viewportMobile!==null?'true':undefined} style={{'--project-mat':bg,'--project-ink':readableInk(bg)}} onKeyDown={e=>{
   if(renderActive||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   if(e.target!==e.currentTarget&&!e.target.classList.contains('creative-project-image'))return;
   e.preventDefault();move(e.key==='ArrowRight'?1:-1);
  }}>
- <div className="creative-mode-bar project-viewer-modes" role="group" aria-label={t('Image gallery')}>
-  <button type="button" aria-pressed={mode==='gallery'||(mobile&&mode==='spatial')} onClick={()=>setMode('gallery')}>{t('Image gallery')}</button>
-  <button type="button" className="project-mode-spatial" aria-pressed={mode==='spatial'} onClick={()=>setMode('spatial')}>{t('Spatial')}</button>
-  {renders.length>0&&<button type="button" aria-pressed={renderActive} onClick={()=>setMode('render')}>{t('Render view')}</button>}
+ <div className="project-viewer-modes">
+  <div className="project-mode-switch" role="group" aria-label={t('Image gallery')}>
+   <button type="button" data-gallery-mode="gallery" aria-label={t('Image gallery')} title={t('Image gallery')} aria-pressed={mode==='gallery'} onClick={()=>selectGallery('gallery')}><ViewIcon kind="gallery"/></button>
+   <button type="button" data-gallery-mode="spatial" aria-label={t('Spatial')} title={t('Spatial')} aria-pressed={mode==='spatial'} onClick={()=>selectGallery('spatial')}><ViewIcon kind="spatial"/></button>
+  </div>
+  {renders.length>0&&<button type="button" className="project-mode-render" data-gallery-mode="render" aria-label={t('Render view')} title={t('Render view')} aria-pressed={renderActive} onClick={()=>setRenderRequested(v=>!v)}><ViewIcon kind="render"/></button>}
  </div>
  {renderActive?<RenderView entries={renders} title={project.title} palette={palette} manualPalette={project.palette} country={project.country} year={project.year}/>:<>
  {spatial?<Desktop project={project} index={index} onNavigate={move} running={running&&!inspect&&!busy} loader={loader}/>:<div className="creative-project-frame project-viewer-stage" ref={stage} aria-busy={busy} onPointerDown={e=>{
@@ -101,7 +112,7 @@ export default function ProjectGallery({project}){
    if(performance.now()<suppressClick.current){e.preventDefault();return;}
    setInspect({index,trigger:e.currentTarget});
   }}>
-   {[...new Set([outgoing,index].filter(i=>i!==null&&i>=0&&i<count))].map(i=><span key={project.images[i]} ref={i===index?current:undefined} className={'project-viewer-layer'+(i!==index?' is-outgoing':'')} aria-hidden={i!==index?true:undefined}>
+   {[...new Set([outgoing,index].filter(i=>i!==null&&i>=0&&i<count))].map(i=><span key={project.images[i]} ref={i===index?current:undefined} data-transition-cover={i===0&&i===index?project.slug:undefined} style={i===0&&i===index?{'--krm-cover-transition':projectTransitionName(project.slug)}:undefined} className={'project-viewer-layer'+(i!==index?' is-outgoing':'')} aria-hidden={i!==index?true:undefined}>
     <GalleryArtwork project={project} index={i} loader={loader}/>
    </span>)}
   </button>

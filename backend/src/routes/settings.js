@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {exhibitionSchema,exhibitionProjects,publicExhibition} from '../exhibition-settings.js';
 import {locales} from '../../../frontend/lib/locale-registry.js';
 import { initializeHomepageHero, resolveHomepageHero } from '../homepage-hero.js';
 import { stringField, integerField } from '../validation.js';
@@ -55,7 +56,9 @@ const defaultSeasonal={
 
 export function createSettingsModule({ db, auth, fail, json, parseBody }) {
   async function publicSettings() {
-    return json(JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data));
+    const data=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
+    const exhibition=await publicExhibition(db,data.exhibition);delete data.exhibition;if(exhibition)data.exhibition=exhibition;
+    return json(data);
   }
 
   async function get(req) {
@@ -75,6 +78,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       homepageHero: z.string().regex(/^[a-z0-9-]{1,100}$/).nullable().optional(),
       homepageHeroMode: z.enum(['manual','daily-random']).optional(),
       seasonal: seasonalSchema.optional(),
+      exhibition: exhibitionSchema,
     }).parse(await parseBody(req));
     const previous=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
     if(fields.seasonal?.heroes){
@@ -87,6 +91,13 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
 
         if(!project)fail(400,'Choose a published seasonal hero project.');
       }
+    }
+    if(fields.exhibition&&JSON.stringify(fields.exhibition)!==JSON.stringify(previous.exhibition)){
+      // Disabling or editing a saved draft must remain possible after a project is unpublished.
+      const retained=new Set(previous.exhibition?.slugs||[]);
+      const validateSlugs=fields.exhibition.enabled?fields.exhibition.slugs:fields.exhibition.slugs.filter(slug=>!retained.has(slug));
+      const available=await exhibitionProjects(db,validateSlugs);
+      if(available.filter(p=>p.images?.[0]).length!==validateSlugs.length)fail(400,'Choose existing published exhibition projects.');
     }
     const data={...previous,...fields};
     if(fields.homepageHero && fields.homepageHero!==previous.homepageHero && !(await db.prepare('SELECT 1 FROM projects WHERE slug=? AND published=1 AND deleted=0').get(fields.homepageHero))) fail(400,'Choose an existing published project.');

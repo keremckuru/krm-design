@@ -42,7 +42,7 @@ const archiveExport = z.object({
   media: z.array(z.object({key: text, created: text})),
   identifiers: z.array(z.object({slug: slugSchema, id: z.number().int().positive()})),
   settings: z.object({email: text.optional(), terms: text.optional(),
-    homepageHero: slugSchema.nullable().optional(), homepageHeroMode: z.enum(['manual', 'daily-random']).optional()}),
+    homepageHero: slugSchema.nullable().optional(), homepageHeroMode: z.enum(['manual', 'daily-random']).optional(),exhibition:z.object({enabled:z.boolean(),title:text,description:text,slugs:z.array(slugSchema)}).nullable().optional()}),
 });
 
 export function summarizeDesignCounts(projects) {
