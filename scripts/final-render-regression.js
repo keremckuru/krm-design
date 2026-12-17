@@ -1,19 +1,37 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 export async function runFinalRenderRegression({session,origin,paletteFixture}){
  let checks=0;
+ const fixtures=await Promise.all(['#263D63','#E8D6A2'].map(background=>sharp({create:{width:320,height:400,channels:4,background}}).webp().toBuffer()));
  for(const [width,locale,theme] of [[320,'en','light'],[390,'tr','dark'],[768,'ar','light'],[1440,'en','light'],[1920,'ru','dark']]){
   const ctx=await session(locale,width,900);
   await ctx.addCookies([{name:'krm-theme',value:theme,url:origin}]);
   try{
-   const page=await ctx.newPage();await page.goto(origin+'/projects/'+paletteFixture);
+   const page=await ctx.newPage();
+   // The static seed artwork is intentionally absent from the repository. Supply only
+   // the two explicit render fixture URLs, without modifying production or the media API.
+   const requests=[];let failBack=false;
+   await page.route(url=>url.origin===new URL(origin).origin&&url.pathname==='/_next/image'&&url.searchParams.get('w')==='1200'&&['/images/fener-campaign-1600.webp','/images/fener-kit-1600.webp'].includes(url.searchParams.get('url')),async route=>{
+     const back=new URL(route.request().url()).searchParams.get('url')==='/images/fener-kit-1600.webp';requests.push(back?'back':'front');
+     if(back&&failBack){await route.fulfill({status:503,body:'Synthetic render failure'});return;}
+     await route.fulfill({status:200,contentType:'image/webp',body:fixtures[back?1:0]});
+   });
+   await page.goto(origin+'/projects/'+paletteFixture);
    await page.locator('.project-viewer-modes button').last().click();
    const rv=page.locator('.render-object');await rv.waitFor();
    const stage=rv.locator('.render-view-stage');await page.waitForFunction(()=>document.querySelector('.render-view-stage')?.dataset.shownSide==='front');
    assert.equal(await rv.locator('.render-object-swatches button').count(),5);
    const front=await rv.locator('.render-view-image img').getAttribute('src');
-   await rv.locator('[data-render-side=back]').click();
+   assert.ok(!requests.includes('back'),'Back render must not load before selection');
+   if(width===320){
+     failBack=true;await rv.locator('[data-render-side=back]').click();
+     await rv.locator('.render-view-feedback button').waitFor();
+     assert.equal(await stage.getAttribute('data-shown-side'),'front');assert.equal(await rv.locator('.render-view-image img').getAttribute('src'),front);
+     failBack=false;await rv.locator('.render-view-feedback button').click();
+   }else await rv.locator('[data-render-side=back]').click();
    await page.waitForFunction(()=>document.querySelector('.render-view-stage')?.dataset.shownSide==='back');
    assert.equal(await rv.locator('[data-render-side=back]').getAttribute('aria-pressed'),'true');
+   assert.notEqual(await rv.locator('.render-view-image img').getAttribute('src'),front);
    await rv.locator('[data-render-side=front]').click();
    await page.waitForFunction(()=>document.querySelector('.render-view-stage')?.dataset.shownSide==='front');
    assert.equal(await rv.locator('.render-view-image img').getAttribute('src'),front);
