@@ -11,7 +11,7 @@ import { createMediaAdmission, mediaWeight } from './media-admission.js';
 
 let db;
 try { db = await configuredDatabase(config); }
-catch { console.error('Startup refused: persistent database unavailable or schema not prepared.'); process.exit(1); }
+catch (error) { console.error('Startup refused: persistent database unavailable or schema not prepared.', error?.startupStage || 'database-initialization'); process.exit(1); }
 const storage = config.storageMode === 'r2' ? createR2Storage(config.r2) : undefined;
 const app = createApp({
   db,

@@ -117,13 +117,37 @@ export async function configuredDatabase(config) {
   const client = await remoteClient(config);
   const db = remoteDatabase(client);
   try {
-    // Remote startup only validates. It never initializes or seeds an empty DB.
-    for (const table of ['project_identifiers', 'analytics_days', 'projects', 'media', 'project_media', 'revisions', 'settings', 'meta', 'users', 'sessions', 'inquiries', 'rate_limits', 'transfers', 'storage_objects', 'storage_reservations']) {
+    await validateRemoteSchema(db);
+    return db;
+  } catch (error) {
+    client.close();
+    throw error;
+  }
+}
+
+// Fixed diagnostic codes only. Never log provider errors, credentials or URLs.
+// Startup remains fail-closed and performs no schema/data changes.
+export async function validateRemoteSchema(db) {
+  let stage = 'schema-inventory';
+  try {
+    const tables = ['project_identifiers', 'analytics_days', 'projects', 'media', 'project_media', 'revisions', 'settings', 'meta', 'users', 'sessions', 'inquiries', 'rate_limits', 'transfers', 'storage_objects', 'storage_reservations'];
+    const inventory = await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all();
+    const names = new Set(inventory.map(row => row.name));
+    for (const table of tables) {
+      if (!names.has(table)) { stage = 'missing-table:' + table; throw new DatabaseUnavailable(); }
+      stage = 'table-read:' + table;
       await db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).all();
     }
-    if (!(await db.prepare("SELECT value FROM meta WHERE key='cloudSchema'").get()) ||
-        !(await db.prepare("SELECT value FROM meta WHERE key='seeded'").get())) throw new DatabaseUnavailable();
+    stage = 'cloud-schema-marker';
+    if (!(await db.prepare("SELECT value FROM meta WHERE key='cloudSchema'").get())) throw new DatabaseUnavailable();
+    stage = 'seeded-marker';
+    if (!(await db.prepare("SELECT value FROM meta WHERE key='seeded'").get())) throw new DatabaseUnavailable();
+    stage = 'foreign-keys';
     if ((await db.prepare('PRAGMA foreign_keys').get()).foreign_keys !== 1) throw new DatabaseUnavailable();
-    return db;
-  } catch { client.close(); throw new DatabaseUnavailable(); }
+  } catch {
+    const error = new DatabaseUnavailable();
+    error.startupStage = stage;
+    throw error;
+  }
 }
+
