@@ -34,3 +34,7 @@ jobs:
 
       - name: Run smoke tests
         run: npm run test:smoke
+
+      - name: Backend media load test (512 MiB, isolated)
+        run: |
+          docker run --rm --memory=512m --memory-swap=512m --network none -v "$PWD:/work:ro" -w /work node:24-bookworm node scripts/memory-smoke.js
