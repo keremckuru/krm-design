@@ -5,6 +5,7 @@ import {openDatabase} from '../src/database.js';
 import {createApp} from '../src/app.js';
 import {recoveryStore} from '../../frontend/lib/draft-recovery.js';
 import {archiveProjects} from '../../frontend/lib/admin-archive.js';
+import {publicMediaSQL} from '../../workers/media/authorization.js';
 test('schedule is durable, private until a due read, revision guarded and canceled on lifecycle actions',async t=>{
  const db=openDatabase(':memory:');t.after(()=>db.close());
  const token='a'.repeat(64),origin='http://localhost:3000';
@@ -52,4 +53,38 @@ test('scheduled drafts have a separate filter and preserve a nullable recovery v
  const map=new Map(),store=recoveryStore({getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},'qa');
  store.write('a',{...rows[0],revision:1});assert.equal(store.read('a').project.scheduledAt,rows[0].scheduledAt);
  store.write('a',{...rows[0],scheduledAt:null});assert.equal(store.read('a').project.scheduledAt,null);
+});
+
+test('scheduled media remains private on backend and Worker until one durable publication transition',async t=>{
+ const db=openDatabase(':memory:');t.after(()=>db.close());
+ const token='b'.repeat(64),origin='http://localhost:3000';
+ db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),'qa@example.invalid',Date.now()+60000);
+ let now=new Date('2027-01-01T08:00:00.000Z');
+ const at='2027-01-01T09:00:00.000Z',key='abcdef.webp',thumb='abcdef-600.webp',original='abcdef.original',bytes=Buffer.from('isolated media payload');
+ const hash=createHash('sha256').update(bytes).digest('hex');
+ db.prepare('INSERT INTO media VALUES(?,?)').run(key,now.toISOString());
+ for(const [name,variant] of [[key,'full'],[thumb,'thumbnail'],[original,'original']])db.prepare('INSERT INTO storage_objects(key,size,sha256,variant) VALUES(?,?,?,?)').run(name,bytes.length,hash,variant);
+ let storageReads=0;
+ const storage={mode:'local',read:async name=>{storageReads++;return {key:name,bytes,size:bytes.length};},exists:async()=>true};
+ const app=createApp({db,origin,mediaDir:process.cwd(),storage,clock:()=>now});
+ const call=(path,method='GET',body,owner=false)=>app(new Request(origin+'/api/'+path,{method,headers:{origin,...(owner?{cookie:'krm-session='+token}:{}),'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}));
+ const seed=JSON.parse(db.prepare('SELECT data FROM projects ORDER BY position LIMIT 1').get().data);
+ const r=await call('projects','POST',{...seed,slug:'scheduled-media-private',images:['/api/media/'+key],renderViews:null,contentBlocks:null,published:false,featured:false,scheduledAt:at},true);
+ assert.equal(r.status,200,await r.clone().text());
+ let p=await r.json();
+ function workerAuthorized(name){return db.prepare(publicMediaSQL).get(name,key,name===thumb?'thumbnail':'full');}
+ for(const name of [key,thumb,original])for(const method of ['GET','HEAD'])assert.equal((await call('media/'+name,method)).status,404);
+ assert.equal(storageReads,0);assert.equal(workerAuthorized(key),undefined);assert.equal(workerAuthorized(thumb),undefined);
+ assert.equal((await call('media/'+key,'GET',undefined,true)).status,200);
+ now=new Date(at);
+ // A raw asset URL is not a publication trigger. Both paths fail closed until activation.
+ assert.equal((await call('media/'+key)).status,404);assert.equal(workerAuthorized(key),undefined);
+ const [catalog,hero]=await Promise.all([call('catalog'),call('homepage-hero')]);
+ assert.equal(catalog.status,200);assert.equal(hero.status,200);
+ const due=(await catalog.json()).find(x=>x.slug===p.slug);
+ assert.equal(due.published,true);assert.equal(due.scheduledAt,undefined);assert.equal(due.revision,p.revision+1);
+ for(const name of [key,thumb]){assert.equal((await call('media/'+name)).status,200);assert.ok(workerAuthorized(name));}
+ assert.equal((await call('media/'+original)).status,404);
+ const off=await call('projects/'+p.slug,'PATCH',{revision:due.revision,published:false},true);assert.equal(off.status,200);
+ assert.equal((await call('media/'+key)).status,404);assert.equal(workerAuthorized(key),undefined);
 });
