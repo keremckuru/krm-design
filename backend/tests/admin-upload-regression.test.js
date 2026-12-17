@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { translate } from '../../frontend/lib/translations.js';
 import {setRenderSide} from '../../frontend/lib/render-views.js';
 import {kitCollectionError} from '../../frontend/lib/kit-collections.js';
+import {paletteInputValid} from '../../frontend/lib/palette-colours.js';
 const t = source => translate(source,'en');
 
 const source = await readFile(new URL('../../frontend/components/admin-panel.jsx', import.meta.url), 'utf8');
@@ -54,13 +55,13 @@ test('render uploads replace only the chosen side, share confirmed files, retain
 });
 test('same-tick concurrent saves submit once and rejected saves retain confirmed state',async()=>{
  const save=handler('save()');let requests=0;const forbidden=()=>assert.fail('Failed save mutated confirmed state');
- const state={busy:false,saveLock:{current:false},uploadLock:{current:false},p:{slug:'new',images:[]},original:'',saving:false,setSaving:v=>state.saving=v,setSaveState:()=>{},setBusy:v=>state.busy=v,setMsg:v=>state.message=v,t,kitCollectionError,
+ const state={busy:false,saveLock:{current:false},uploadLock:{current:false},p:{slug:'new',images:[]},original:'',saving:false,setSaving:v=>state.saving=v,setSaveState:()=>{},setBusy:v=>state.busy=v,setMsg:v=>state.message=v,t,kitCollectionError,paletteInputValid,
  fetch:async()=>{requests++;return {};},readResponse:async()=>{throw Error('Check required fields.');},setP:forbidden,setSaved:forbidden,setOriginal:forbidden,fingerprint:forbidden,load:forbidden};
  await Promise.all([save(state),save(state)]);assert.equal(requests,1);assert.match(state.message,/Save failed or unconfirmed/);assert.equal(state.busy,false);assert.equal(state.saveLock.current,false);assert.equal(state.saving,false);
 });
 test('invalid kit collection is rejected before any save request, then corrected edits can retry',async()=>{
  const save=handler('save()');let requests=0;
- const state={busy:false,saveLock:{current:false},uploadLock:{current:false},p:{slug:'new',images:[],kitCollection:{id:'wrong',title:'',role:''}},original:'',setSaving:()=>{},setSaveState:()=>{},setBusy:v=>state.busy=v,setMsg:v=>state.message=v,t,kitCollectionError,
+ const state={busy:false,saveLock:{current:false},uploadLock:{current:false},p:{slug:'new',images:[],kitCollection:{id:'wrong',title:'',role:''}},original:'',setSaving:()=>{},setSaveState:()=>{},setBusy:v=>state.busy=v,setMsg:v=>state.message=v,t,kitCollectionError,paletteInputValid,
    fetch:async()=>{requests++;return {};},readResponse:async()=>{throw Error('Check required fields.');}};
  await save(state);assert.equal(requests,0);assert.equal(state.message,'Select a valid kit collection.');assert.equal(state.saveLock.current,false);
  state.p.kitCollection=null;await save(state);assert.equal(requests,1);assert.equal(state.saveLock.current,false);
