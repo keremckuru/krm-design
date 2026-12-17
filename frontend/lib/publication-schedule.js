@@ -28,3 +28,18 @@ export function publicationCalendarEntries(projects){
     .map(p=>({slug:p.slug,title:p.title,scheduledAt:p.scheduledAt}))
     .sort((a,b)=>a.scheduledAt.localeCompare(b.scheduledAt)||a.slug.localeCompare(b.slug));
 }
+
+// Monday-first month cells, using UTC arithmetic for local calendar dates.
+export function publicationMonthGrid(month){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return [];
+ const first=new Date(month+'-01T00:00:00Z');
+ if(!Number.isFinite(first.getTime()))return [];
+ const offset=(first.getUTCDay()+6)%7;
+ const last=new Date(first);last.setUTCMonth(last.getUTCMonth()+1,0);
+ const total=Math.ceil((offset+last.getUTCDate())/7)*7;
+ return Array.from({length:total},(_,i)=>{
+  const date=new Date(first);date.setUTCDate(1-offset+i);
+  const day=date.toISOString().slice(0,10);
+  return {day,number:date.getUTCDate(),inMonth:day.slice(0,7)===month};
+ });
+}

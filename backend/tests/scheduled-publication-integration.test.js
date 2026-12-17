@@ -41,6 +41,9 @@ for(const mode of ['local','libsql-memory'])test(mode+': schedule is durable, pr
  await call(path,'PATCH',{revision:p.revision-1,scheduledAt:null},409);
  p=await call(path,'PATCH',{revision:p.revision,description:'Scheduled edit'});
  assert.equal(p.scheduledAt,at);
+ const {scheduledAt:omitted,...legacy}=p;
+ p=await call('projects','POST',{...legacy,originalSlug:slug,description:'Legacy client edit'});
+ assert.equal(p.scheduledAt,at);
  now=new Date(Date.parse(at)-1);
  assert(!(await call('catalog','GET',undefined,200,false)).some(x=>x.slug===slug));
  now=new Date(at);

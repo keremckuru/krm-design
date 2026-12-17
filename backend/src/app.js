@@ -148,7 +148,7 @@ export function createApp({
       // Public Catalog & Settings
       if (path === '/api/catalog' && method === 'GET') return await projects.catalog();
       if (path === '/api/public-settings' && method === 'GET') return await settings.publicSettings();
-      if (path === '/api/homepage-hero' && method === 'GET') { await projects.publishDue(); return await settings.hero(); }
+      if (path === '/api/homepage-hero' && method === 'GET') return await db.transaction(async()=>{await projects.publishDue();return settings.hero();});
 
       // Projects (Admin)
       if (path === '/api/projects') {

@@ -120,17 +120,19 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
     data.scheduledAt=schedule;
   }
   async function catalog() {
+    return db.transaction(async()=>{
     await publishDue();
     return json((await db.prepare(selection+' WHERE p.deleted=0 AND p.published=1 ORDER BY p.position,p.slug').all()).map(row=>{
       const project=projectFromRow(row);
       delete project.scheduledAt;
       return project;
     }));
+    });
   }
 
   async function list(url) {
-    await publishDue();
     return db.transaction(async () => {
+    await publishDue();
     const trash = url.searchParams.get('trash') === '1';
     return json(
       (await db.prepare(selection+' WHERE p.deleted=? ORDER BY p.position,p.slug').all(+trash)).map(projectFromRow),
@@ -156,7 +158,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       const previous = existing ? JSON.parse(existing.data) : {};
       const data = applyBrandChange({ ...previous, ...fields },previous,fields);
       await validateKitMembership(data,previous);
-      normalizeSchedule(data,p.scheduledAt);
+      normalizeSchedule(data,p.scheduledAt===undefined?(p.published?null:previous.scheduledAt):p.scheduledAt);
       // Creation is immutable and server-owned; never infer it from modification time.
       if (!existing) data.createdAt = new Date().toISOString();
       const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);

@@ -3,6 +3,9 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Today":"Bugün",
+  "Show entire month":"Tüm ayı göster",
+  "No scheduled publications on this day.":"Bu gün için planlanmış yayın yok.",
   "Scheduled":"Planlandı",
   "Publication scheduled.":"Yayın planlandı.",
   "Schedule publication (Türkiye time)":"Yayını planla (Türkiye saati)",

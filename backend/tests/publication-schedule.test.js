@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validPublicationTime,publicationState,isEffectivelyPublished,istanbulPublicationTime,publicationCalendarEntries} from '../../frontend/lib/publication-schedule.js';
+import {validPublicationTime,publicationState,isEffectivelyPublished,istanbulPublicationTime,publicationCalendarEntries,publicationMonthGrid} from '../../frontend/lib/publication-schedule.js';
 const at='2027-01-01T09:00:00.000Z';
 const time=offset=>new Date(Date.parse(at)+offset);
 test('future schedule is private until the exact UTC instant',()=>{
@@ -31,4 +31,10 @@ test('calendar entries are deterministic, exclude trashed/manual projects and do
  const before=JSON.stringify(rows);
  assert.deepEqual(publicationCalendarEntries(rows).map(x=>x.slug),['a','b']);
  assert.equal(JSON.stringify(rows),before);
+});
+
+test('month grid starts Monday and handles leap years, year boundaries and invalid inputs',()=>{
+ const jan=publicationMonthGrid('2027-01');assert.equal(jan[0].day,'2026-12-28');assert.equal(jan.filter(c=>c.inMonth).length,31);assert.equal(jan.length%7,0);
+ const leap=publicationMonthGrid('2028-02');assert.equal(leap.filter(c=>c.inMonth).length,29);assert(leap.some(c=>c.day==='2028-02-29'&&c.inMonth));
+ assert.deepEqual(publicationMonthGrid('2027-13'),[]);
 });
