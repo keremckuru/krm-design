@@ -1,0 +1,22 @@
+/* Curated gallery wall, distinct from the chronological Latest Work grid. */
+.home-exhibition{--exhibition-wall:color-mix(in srgb,var(--ink) 92%,var(--paper));--exhibition-text:var(--paper);display:grid;gap:clamp(24px,4.5vw,68px);margin-top:clamp(40px,7vw,100px);padding:clamp(20px,5vw,80px);background:var(--exhibition-wall);color:var(--exhibition-text);min-width:0}
+.exhibition-intro{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr);align-items:end;gap:clamp(18px,4vw,60px);border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent);padding-bottom:clamp(18px,3vw,36px)}
+.exhibition-heading,.exhibition-actions{min-width:0}
+.exhibition-intro .eyebrow{color:inherit;opacity:.75;margin:0 0 12px}
+.exhibition-intro h3{font-family:Georgia,serif;font-size:clamp(34px,5.5vw,86px);font-weight:400;line-height:1.02;letter-spacing:-.045em;overflow-wrap:anywhere;margin:0;color:inherit}
+.exhibition-actions p{font-size:14px;line-height:1.65;max-width:38ch;margin:0 0 12px;color:inherit;opacity:.85}
+.exhibition-intro button{display:inline-flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;max-width:100%;background:none;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:999px;color:inherit;font:inherit;font-size:13px;cursor:pointer;padding:8px 18px;text-align:start;overflow-wrap:anywhere}
+.exhibition-intro button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.exhibition-intro button:focus-visible,.exhibition-work:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.exhibition-leads{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:clamp(24px,8vw,120px);align-items:center;padding-inline:clamp(0px,2vw,28px)}
+.exhibition-leads>a:nth-child(2){align-self:end;margin-bottom:clamp(0px,3vw,40px)}
+.exhibition-more{border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);padding-top:clamp(18px,3vw,36px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:clamp(12px,3vw,32px);align-items:start}
+.exhibition-more[hidden]{display:none}
+.exhibition-work{display:block;min-width:0;color:inherit;text-decoration:none}
+.exhibition-art{aspect-ratio:4/5;overflow:hidden;background:color-mix(in srgb,currentColor 8%,transparent);display:grid;place-items:center;outline:1px solid color-mix(in srgb,currentColor 12%,transparent);outline-offset:4px}
+.exhibition-art img{width:100%;height:100%;object-fit:contain;display:block}
+.exhibition-work>span{display:flex;justify-content:space-between;gap:6px;font-size:12px;line-height:1.5;padding:14px 0 0;overflow-wrap:anywhere;color:inherit}
+.exhibition-work i{font-style:normal}
+.exhibition-work:hover>span{text-decoration:underline;text-underline-offset:3px}
+.studio-exhibition-order{padding:0;list-style:none}.studio-exhibition-order li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;overflow-wrap:anywhere}.studio-exhibition-order li>div{display:flex;gap:4px}.studio-exhibition-order button{min-width:40px;min-height:44px}
+@media(max-width:700px){.home-exhibition{gap:30px;padding:24px 18px}.exhibition-intro{grid-template-columns:minmax(0,1fr);gap:14px}.exhibition-leads{grid-template-columns:minmax(0,1fr);gap:24px;padding-inline:4px}.exhibition-leads>a:nth-child(2){width:76%;justify-self:end;margin:0}.exhibition-more{grid-template-columns:repeat(2,minmax(0,1fr))}}

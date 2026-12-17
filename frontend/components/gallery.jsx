@@ -12,7 +12,7 @@ export function Gallery({ images, imageDimensions={}, title, compact = false, hr
     const next = n => { if (count > 1) setSlide(s => galleryIndex(s + n, count)); };
     if (!count) return null;
     return <div className={'gallery ' + (compact ? 'compact' : '')}>
-        <a href={href || '#'} className="gallery-open" aria-label={t('View project') + ' — ' + title}
+        <a href={href || '#'} data-project-cover={index===0&&/^\/projects\/[a-z0-9-]+$/.test(href||'')?href.slice(10):undefined} className="gallery-open" aria-label={t('View project') + ' — ' + title}
             onTouchStart={e => {
                 if (e.touches.length !== 1) { gesture.current = null; suppressUntil.current = performance.now() + 500; return; }
                 suppressUntil.current = 0;

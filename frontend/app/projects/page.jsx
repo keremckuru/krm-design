@@ -1,3 +1,4 @@
+import ProjectTransition from '@/components/creative/project-transition';
 import EasterEgg from '@/components/easter-egg';
 import PublicArchiveStats from '@/components/public-archive-stats';
 import { pageMetadata } from '@/lib/page-metadata';
@@ -13,5 +14,5 @@ export default async function Projects({ searchParams }) {
     }
     catch {
         return <main><SiteHeader /><section className="section-wrap"><h1><T>{"Archive temporarily unavailable"}</T></h1><p><T>{"Please refresh in a moment."}</T></p></section><SiteFooter /></main>;
-    } return <main><SiteHeader /><section className="page-heading"><p className="eyebrow"><T>{"The independent football archive"}</T></p><h1><T>{"Selected"}</T> <em><T>{"work."}</T></em></h1></section><section className="section-wrap archive-section"><PublicArchiveStats projects={p}/><EasterEgg id="portfolio"/><Archive projects={p} initialParams={initialParams} /></section><SiteFooter /></main>;
+    } return <main><ProjectTransition/><SiteHeader /><section className="page-heading"><p className="eyebrow"><T>{"The independent football archive"}</T></p><h1><T>{"Selected"}</T> <em><T>{"work."}</T></em></h1></section><section className="section-wrap archive-section"><PublicArchiveStats projects={p}/><EasterEgg id="portfolio"/><Archive projects={p} initialParams={initialParams} /></section><SiteFooter /></main>;
 }

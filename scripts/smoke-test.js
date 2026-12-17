@@ -15,7 +15,7 @@ const mediaKey=randomUUID()+'.webp';
 db.prepare('INSERT INTO media VALUES(?,?)').run(mediaKey,new Date().toISOString());
 for(const [index,state] of ['published','draft','trashed'].entries()) {
  const seed=JSON.parse(db.prepare('SELECT data FROM projects ORDER BY position LIMIT 1').get().data);
- const p={...seed,slug:fixturePrefix+'-'+state,images:['/api/media/'+mediaKey],published:state==='published',homepage:false,featured:false};
+ const p={...seed,slug:fixturePrefix+'-'+state,images:['/api/media/'+mediaKey],published:state==='published',homepage:false,featured:false,...(state==='published'?{palette:{primary:'#263D63',secondary:'#E8D6A2',additional:['#A34343','#F4F0E6','#59766C']},renderViews:{front:seed.images[0],back:seed.images.find(src=>src!==seed.images[0])||seed.images[0]}}:{})};
  db.prepare('INSERT INTO projects(slug,data,published,deleted,position,updated) VALUES(?,?,?,?,?,?)').run(p.slug,JSON.stringify(p),+p.published,+(state==='trashed'),100+index,new Date().toISOString());
  db.prepare('INSERT INTO project_media VALUES(?,?)').run(p.slug,mediaKey);
 }
@@ -178,7 +178,7 @@ try{
  const login=await fetch(origin+'/api/auth/login',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:'smoke@example.com',password:'only-for-automated-tests'})});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];checks++;
  const authorized=await fetch(origin+'/admin',{headers:{cookie}});assert.equal(authorized.status,200);assert.match(await authorized.text(), /<main\b[^>]*class="[^"]*\badmin studio-shell\b[^"]*"/, 'Authenticated admin workspace shell must render');checks++;
  const projects=await fetch(origin+'/api/projects',{headers:{cookie}});assert.equal(projects.status,200);assert.ok(projects.headers.get('x-order-revision'));const list=await projects.json();checks++;
- if(process.env.KRM_UI_REGRESSION==='1'){const {runUIRegression}=await import('./ui-regression.js');await runUIRegression({origin,cookie});}
+ if(process.env.KRM_UI_REGRESSION==='1'){const {runUIRegression}=await import('./ui-regression.js');await runUIRegression({origin,cookie,paletteFixture:fixturePrefix+'-published'});const {runArchiveStateRegression}=await import('./archive-state-regression.js');await runArchiveStateRegression({origin,cookie,db,fixturePrefix});const {runEditorialExperienceRegression}=await import('./editorial-experience-regression.js');await runEditorialExperienceRegression({origin,cookie,paletteFixture:fixturePrefix+'-published'});const {runEditorialLocalesRegression}=await import('./editorial-locales-regression.js');await runEditorialLocalesRegression({origin,cookie});}
  const save=await fetch(origin+'/api/projects',{method:'POST',headers:{cookie,origin,'content-type':'application/json'},body:JSON.stringify({...list[0],title:'Smoke test update',originalSlug:list[0].slug})});assert.equal(save.status,200);checks++;
  const detail=await fetch(origin+'/projects/'+list[0].slug);assert.match(await detail.text(),/<title>Smoke test update — KRM Design<\/title>/);checks++;
  const logout=await fetch(origin+'/api/auth/logout',{method:'POST',headers:{cookie,origin}});assert.equal(logout.status,200);assert.equal((await fetch(origin+'/api/projects',{headers:{cookie}})).status,401);checks++;

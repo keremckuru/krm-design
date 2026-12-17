@@ -1,0 +1,12 @@
+/* Short, one-shot editorial entrances. Never hide the SSR content pending JS. */
+@media(prefers-reduced-motion:no-preference){
+html:not([data-motion-paused=true]) [data-editorial-hero][data-entering=true] .hero-heading h1{animation:krm-heading-arrive 650ms cubic-bezier(.2,.75,.2,1) both}
+html:not([data-motion-paused=true]) [data-editorial-hero][data-entering=true] .hero-heading h1 em{animation:krm-heading-arrive 720ms 80ms cubic-bezier(.2,.75,.2,1) both}
+html:not([data-motion-paused=true]) [data-editorial-hero][data-entering=true] .hero-image{animation:krm-image-arrive 800ms cubic-bezier(.22,.75,.2,1) both}
+html:not([data-motion-paused=true]) [data-editorial-hero][data-entering=true] .hero-bottom,html:not([data-motion-paused=true]) [data-editorial-hero][data-entering=true] .hero-image>div{animation:krm-detail-arrive 520ms 160ms ease-out both}
+html:not([data-motion-paused=true]) [data-editorial-reveal][data-entering=true]>.section-heading,html:not([data-motion-paused=true]) .home-exhibition[data-entering=true]>.exhibition-intro,html:not([data-motion-paused=true]) .practice-strip[data-entering=true]>h2,html:not([data-motion-paused=true]) .closing[data-entering=true]>a{animation:krm-detail-arrive 620ms ease-out both}
+html:not([data-motion-paused=true]) [data-editorial-reveal][data-entering=true]>.home-world,html:not([data-motion-paused=true]) .home-world[data-entering=true]>*:not(.section-heading),html:not([data-motion-paused=true]) .home-exhibition[data-entering=true] .exhibition-leads{animation:krm-image-arrive 720ms cubic-bezier(.22,.75,.2,1) both}
+}
+@keyframes krm-heading-arrive{from{transform:translateY(18px);clip-path:inset(0 0 36% 0)}to{transform:translateY(0);clip-path:inset(0)}}
+@keyframes krm-image-arrive{from{clip-path:inset(12% 0 0 0);transform:translateY(7px)}to{clip-path:inset(0);transform:translateY(0)}}
+@keyframes krm-detail-arrive{from{opacity:.55;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
