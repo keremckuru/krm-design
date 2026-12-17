@@ -30,3 +30,7 @@ The selected model is **atomic activation on the first catalog, hero or authenti
 
 ## Hardening update
 Older full-save clients omitting scheduledAt retain an existing future schedule unless manually publishing. Explicit null cancels. The catalog/hero/list activation and reads share one transaction per request to avoid an additional remote transaction. The calendar now includes a Monday-first month grid, counts by day, day filtering and a return-to-today action. Privacy guarantees apply to managed uploaded media; public static files and assets already shared by another published project cannot be embargoed retroactively. No external social post is triggered.
+
+
+## Final edge-case review
+Unchanged, valid schedules remain editable when the scheduled instant passes while an owner has the editor open. A new past timestamp is rejected. The first subsequent qualifying read still performs the atomic publication and increments the revision; already-published revisions cannot be overwritten by a stale editor. Private social notes were removed at the owner's request; no social posting or caption/music storage is included.

@@ -24,9 +24,11 @@ export async function runFinalRenderRegression({session,origin,paletteFixture}){
    const front=await rv.locator('.render-view-image img').getAttribute('src');
    assert.ok(!requests.includes('back'),'Back render must not load before selection');
    if(width===320){
+     await rv.locator('.render-view-image').evaluate(el=>{window.__renderRemounts=0;new MutationObserver(rows=>{window.__renderRemounts+=rows.reduce((n,r)=>n+r.addedNodes.length+r.removedNodes.length,0);}).observe(el,{childList:true});});
      failBack=true;await rv.locator('[data-render-side=back]').click();
      await rv.locator('.render-view-feedback button').waitFor();
      assert.equal(await stage.getAttribute('data-shown-side'),'front');assert.equal(await rv.locator('.render-view-image img').getAttribute('src'),front);
+     assert.equal(await page.evaluate(()=>window.__renderRemounts),0,'Pending/error state must not detach and replay the visible render');
      failBack=false;await rv.locator('.render-view-feedback button').click();
    }else await rv.locator('[data-render-side=back]').click();
    await page.waitForFunction(()=>document.querySelector('.render-view-stage')?.dataset.shownSide==='back');

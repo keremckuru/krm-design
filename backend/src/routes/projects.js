@@ -115,11 +115,13 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       }
     });
   }
-  function normalizeSchedule(data, schedule) {
+  function normalizeSchedule(data, schedule, previousSchedule) {
     delete data.scheduledAt;
     if(schedule==null)return;
     if(data.published)fail(400,'A published project cannot have a pending schedule.');
-    if(!validPublicationTime(schedule)||schedule<=clock().toISOString())fail(400,'Choose a publication time in the future.');
+    // An unchanged, already-authorized schedule can cross its due instant while the editor is open.
+    // Preserve it until the atomic due read; still reject any newly chosen past timestamp.
+    if(!validPublicationTime(schedule)||(schedule<=clock().toISOString()&&schedule!==previousSchedule))fail(400,'Choose a publication time in the future.');
     data.scheduledAt=schedule;
   }
   async function catalog() {
@@ -161,7 +163,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       const previous = existing ? JSON.parse(existing.data) : {};
       const data = applyBrandChange({ ...previous, ...fields },previous,fields);
       await validateKitMembership(data,previous);
-      normalizeSchedule(data,p.scheduledAt===undefined?(p.published?null:previous.scheduledAt):p.scheduledAt);
+      normalizeSchedule(data,p.scheduledAt===undefined?(p.published?null:previous.scheduledAt):p.scheduledAt,previous.scheduledAt);
       // Creation is immutable and server-owned; never infer it from modification time.
       if (!existing) data.createdAt = new Date().toISOString();
       const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);
@@ -204,7 +206,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       const previous=JSON.parse(existing.data);
       const data=applyBrandChange({...previous,...fieldsToSave},previous,fields);
       await validateKitMembership(data,previous);
-      normalizeSchedule(data,Object.hasOwn(fields,'scheduledAt')?fields.scheduledAt:Object.hasOwn(fields,'published')?null:previous.scheduledAt);
+      normalizeSchedule(data,Object.hasOwn(fields,'scheduledAt')?fields.scheduledAt:Object.hasOwn(fields,'published')?null:previous.scheduledAt,previous.scheduledAt);
       const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
       if(palette)data.palette=palette;else delete data.palette;
       await snapshot(existing);

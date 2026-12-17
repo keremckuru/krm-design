@@ -43,3 +43,13 @@ test('optional extra colours normalize, preserve order, clear explicitly and nev
  assert.equal(paletteInputValid(extended),true);assert.equal(paletteInputValid({additional:['#fff']}),false);
  const {locales,explicitCopyFor}=await import('../../frontend/lib/translations.js');for(const [locale] of locales)for(const key of ['Tertiary color','Additional color'])assert(explicitCopyFor(key,locale));
 });
+
+
+test('draft recovery preserves ordered additional colours and explicit clearing',async()=>{
+ const {recoveryStore,restoreRecovery}=await import('../../frontend/lib/draft-recovery.js');
+ const map=new Map(),store=recoveryStore({getItem:key=>map.get(key),setItem:(key,value)=>map.set(key,value)},'qa');
+ const saved={slug:'palette-recovery',revision:2,palette:{primary:'#010203',secondary:'#F0F0F0',additional:['#ABCDEF','#FFFFFF']}};
+ const edited={...saved,palette:{...saved.palette,additional:['#FFFFFF','#ABCDEF','#123456']}};
+ store.write(saved.slug,edited);assert.deepEqual(restoreRecovery(saved,store.read(saved.slug)).palette,edited.palette);
+ store.write(saved.slug,{...edited,palette:{...edited.palette,additional:[]}});assert.deepEqual(restoreRecovery(saved,store.read(saved.slug)).palette.additional,[]);
+});

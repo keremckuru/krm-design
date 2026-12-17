@@ -16,11 +16,12 @@ export default function RenderView({entries,title,palette,manualPalette,year,cou
  const {t,theme,locale}=usePreferences(),{running}=useMotionPreferences(),[selected,setSelected]=useState(entries[0].side),[shown,setShown]=useState(null),[pending,setPending]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
  const [loader]=useState(()=>createGalleryLoader(()=>new Image(),2,{recoveryUrl:publicMediaRecoveryUrl}));
  const target=entries.find(entry=>entry.side===selected)||entries[0];
- const slot=useRef(null),copyRequest=useRef(0),[feedback,setFeedback]=useState('');
+ const slot=useRef(null),copyRequest=useRef(0),animation=useRef(null),[feedback,setFeedback]=useState('');
  const presentation=renderPresentation(palette,theme),{colors}=projectIdentity(manualPalette);
  const activeSide=shown?.side||target.side;
  const activeIndex=entries.findIndex(entry=>entry.side===activeSide);
- const number=n=>String(n).padStart(2,'0');
+ const number=n=>n.toLocaleString(locale,{minimumIntegerDigits:2,useGrouping:false});
+ const alt=shown?title+' — '+t(renderSideLabels[shown.side]):'';
  useEffect(()=>{if(!feedback)return;const timer=setTimeout(()=>setFeedback(''),2500);return()=>clearTimeout(timer);},[feedback]);
  useEffect(()=>()=>{copyRequest.current++;},[]);
  async function copy(hex){const token=++copyRequest.current;try{await navigator.clipboard.writeText(hex);if(token===copyRequest.current)setFeedback('HEX copied.');}catch{if(token===copyRequest.current)setFeedback('Copy unavailable. Select the HEX value.');}}
@@ -35,11 +36,13 @@ export default function RenderView({entries,title,palette,manualPalette,year,cou
  useEffect(()=>()=>loader.clear(),[loader]);
  useLayoutEffect(()=>{
    if(!shown||!slot.current)return;
-   const node=shown.node;node.alt=title+' — '+t(renderSideLabels[shown.side]);node.draggable=false;
+   const node=shown.node;node.draggable=false;
    slot.current.append(node);
-   if(running&&typeof node.animate==='function')node.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.2,.75,.25,1)'});
-   return()=>node.remove();
- },[shown,title,t]);
+   if(running&&typeof node.animate==='function')animation.current=node.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.2,.75,.25,1)'});
+   return()=>{animation.current?.cancel();animation.current=null;node.remove();};
+ },[shown]);
+ useLayoutEffect(()=>{if(shown)shown.node.alt=alt;},[shown,alt]);
+ useEffect(()=>{if(!running){animation.current?.cancel();animation.current=null;}},[running]);
  return <section className="render-view render-object" data-motion={running?'on':'off'} aria-label={t('Render view')} style={{'--rv-primary':presentation.primary,'--rv-primary-ink':presentation.accentInk,'--rv-mat':presentation.mat,'--rv-edge':presentation.edge,'--rv-ink':presentation.ink,'--rv-edge-ink':presentation.edgeInk}}>
    <div className="render-object-header"><span className="render-object-kicker">{t('Render view')}</span><span className="render-object-index">{number(activeIndex+1)} <i/> {number(entries.length)}</span></div>
    <div className="project-viewer-stage render-view-stage" aria-busy={pending} data-shown-side={shown?.side||undefined}>
