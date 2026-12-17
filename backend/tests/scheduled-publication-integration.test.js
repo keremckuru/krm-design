@@ -2,14 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {openDatabase} from '../src/database.js';
+import {createClient} from '@libsql/client';
+import {localDatabase,remoteDatabase} from '../src/database-adapter.js';
 import {createApp} from '../src/app.js';
 import {recoveryStore} from '../../frontend/lib/draft-recovery.js';
 import {archiveProjects} from '../../frontend/lib/admin-archive.js';
 import {publicMediaSQL} from '../../workers/media/authorization.js';
-test('schedule is durable, private until a due read, revision guarded and canceled on lifecycle actions',async t=>{
- const db=openDatabase(':memory:');t.after(()=>db.close());
+for(const mode of ['local','libsql-memory'])test(mode+': schedule is durable, private until a due read, revision guarded and canceled on lifecycle actions',async t=>{
+ const raw=openDatabase(':memory:');let db;
+ if(mode==='local')db=localDatabase(raw);
+ else{
+   const client=createClient({url:':memory:'});
+   const ddl=raw.prepare('SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type DESC').all().map(({sql})=>({sql}));
+   for(const table of ['projects','settings','meta','project_identifiers'])for(const row of raw.prepare('SELECT * FROM '+table).all())ddl.push({sql:'INSERT INTO '+table+' VALUES('+Object.keys(row).map(()=>'?').join(',')+')',args:Object.values(row)});
+   raw.close();await client.batch(ddl,'write');db=remoteDatabase(client);
+ }
+ t.after(()=>db.close());
  const token='a'.repeat(64),origin='http://localhost:3000';
- db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),'qa@example.invalid',Date.now()+60000);
+ await db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),'qa@example.invalid',Date.now()+60000);
  let now=new Date('2027-01-01T08:00:00.000Z');
  const at='2027-01-01T09:00:00.000Z',future='2027-01-02T09:00:00.000Z';
  const app=createApp({db,origin,mediaDir:process.cwd(),clock:()=>now});
@@ -25,7 +35,7 @@ test('schedule is durable, private until a due read, revision guarded and cancel
  await call(path,'PATCH',{revision:p.revision,published:true,scheduledAt:at},400);
  p=await call(path,'PATCH',{revision:p.revision,scheduledAt:at});
  assert.equal(p.published,false);assert.equal(p.scheduledAt,at);
- assert.equal(db.prepare('SELECT published FROM projects WHERE slug=?').get(slug).published,0);
+ assert.equal((await db.prepare('SELECT published FROM projects WHERE slug=?').get(slug)).published,0);
  assert(!(await call('catalog','GET',undefined,200,false)).some(x=>x.slug===slug));
  const copy=await call('projects/duplicate','POST',{slug,revision:p.revision});assert.equal(copy.scheduledAt,undefined);assert.equal(copy.published,false);
  await call(path,'PATCH',{revision:p.revision-1,scheduledAt:null},409);
