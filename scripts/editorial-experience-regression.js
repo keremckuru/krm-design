@@ -5,7 +5,8 @@ const require=createRequire(import.meta.url);
 export async function runEditorialExperienceRegression({origin,cookie,paletteFixture}){
  assert.equal(new URL(origin).hostname,'127.0.0.1');
  const {chromium}=require(require.resolve('playwright',{paths:[process.env.KRM_PLAYWRIGHT_DIR||process.cwd()]}));
- const browser=await chromium.launch({headless:true});
+ // Full Chromium's new headless mode, rather than the headless shell, to exercise native navigation.
+ const browser=await chromium.launch({headless:true,channel:'chromium'});
  const headers={cookie,origin,'content-type':'application/json'};
  const getSettings=async()=>{const r=await fetch(origin+'/api/settings',{headers});assert.equal(r.status,200);return r.json();};
  const original=await getSettings();
@@ -21,7 +22,7 @@ export async function runEditorialExperienceRegression({origin,cookie,paletteFix
    const ctx=await browser.newContext({viewport:{width,height:900},locale,reducedMotion:reduced,serviceWorkers:'block'});
    try{
     await ctx.addCookies([{name:'krm-language',value:locale,url:origin}]);
-    await ctx.addInitScript(()=>{window.__krmTransitionProbe={swaps:0,reveals:0};window.addEventListener('pageswap',e=>{if(e.viewTransition)window.__krmTransitionProbe.swaps++;});window.addEventListener('pagereveal',e=>{if(e.viewTransition)window.__krmTransitionProbe.reveals++;});});
+    await ctx.addInitScript(()=>{window.__krmTransitionProbe={swaps:0,reveals:0,events:0,ready:false};window.addEventListener('pageswap',e=>{if(e.viewTransition){window.__krmTransitionProbe.swaps++;try{sessionStorage.setItem('krm-test-outbound','yes');}catch{}}});window.addEventListener('pagereveal',e=>{window.__krmTransitionProbe.events++;if(e.viewTransition){window.__krmTransitionProbe.reveals++;e.viewTransition.ready.then(()=>{window.__krmTransitionProbe.ready=true;},()=>{});}});});
     await ctx.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==new URL(origin).origin)return route.abort();if(route.request().resourceType()==='image')return route.fulfill({status:200,contentType:'image/webp',body:image});if(!['GET','HEAD','OPTIONS'].includes(route.request().method()))return route.abort();return route.continue();});
     const page=await ctx.newPage();await page.goto(origin);
     assert.equal(await page.locator('.home-exhibition').count(),0);
@@ -42,8 +43,16 @@ export async function runEditorialExperienceRegression({origin,cookie,paletteFix
     await page.waitForFunction(()=>{const img=document.querySelector('.explore-editorial-art img');return img?.complete&&img.naturalWidth>0;});
     const href=await cover.getAttribute('href');
     const supported=await page.evaluate(()=>('onpageswap' in window)&&('onpagereveal' in window));
+    if(reduced==='no-preference')await page.waitForFunction(()=>document.documentElement.dataset.motionPaused==='false');
+    await page.evaluate(()=>sessionStorage.removeItem('krm-test-outbound'));
     await cover.click();await page.waitForURL(origin+href);await page.locator('[data-project-hero]').waitFor();
-    if(supported&&reduced==='no-preference')console.log('Native transition observed on destination:',await page.evaluate(()=>window.__krmTransitionProbe.reveals));
+    if(supported&&reduced==='no-preference'){
+     const probe=await page.evaluate(async()=>{const vt=document.activeViewTransition;if(vt)await vt.ready.catch(()=>{});return {...window.__krmTransitionProbe,outbound:sessionStorage.getItem('krm-test-outbound')==='yes',targetName:getComputedStyle(document.querySelector('.project-viewer-layer[data-transition-cover] img')||document.documentElement).viewTransitionName};});
+     console.log('Native transition diagnostic:',JSON.stringify(probe));
+     // Record genuine native support separately from the navigation/visibility assertions.
+     // A skipped transition is not evidence that the cinematic effect passed.
+     if(!probe.ready)console.log('VISUAL REVIEW REQUIRED: native cover transition not confirmed in this runner.');
+    }
     checks++;
     await save(null);
    }finally{await ctx.close();}

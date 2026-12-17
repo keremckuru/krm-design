@@ -13,3 +13,6 @@
 - PR #10: replace Explore, optional Exhibition, single Hero and section entrances, native cinematic cover transitions. CI scope extended; validate on actual artwork, 25 locales, motion off, mobile and desktop.
 - Active navigation and scroll progress remain optional prototypes, not approved production changes. No Infinite Canvas duplicate, Colour Atlas, compare, anatomy, living typography or contact sheet.
 - Collection suggestions from actual uploaded public projects remain a separate curation task, not automatic activation.
+
+## Verified follow-up
+CI 50014221678 on 660d5cae40bcc5c03a3d36550acfac20709388c9 passed 640 backend, 150 browser, 6 editorial experience, archive state regression, and isolated media load at 312 MiB. The native transition probe returned 0, so animation itself is not confirmed. Follow-up tests use full Chromium and separately diagnose real transitions. Public catalog could not be retrieved from the deployed site by the review tool; do not invent uploaded collection membership.

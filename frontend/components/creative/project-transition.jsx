@@ -3,14 +3,17 @@ import {useEffect,useRef} from 'react';
 import {useMotionPreferences} from '../motion-preferences';
 import {eligibleCoverNavigation,projectTransitionName,transitionProjectSlug} from '../../lib/project-transition';
 import './project-transition.css';
-// Opt-in only on public Home, Portfolio and Project pages. Native links stay
-// native: no navigation interception, duplicate fetching or artificial delay.
+// Native anchors are retained. No extra requests or artificial navigation delay.
 export default function ProjectTransition(){
- const {running,paused,reduced}=useMotionPreferences(),motion=useRef({running,paused,reduced});motion.current={running,paused,reduced};
+ const {running,paused,reduced}=useMotionPreferences(),motion=useRef({running,paused,reduced});
+ motion.current={running,paused,reduced};
+ useEffect(()=>{
+  document.documentElement.dataset.coverTransitionDisabled=String(!!paused||!!reduced);
+ },[paused,reduced]);
  useEffect(()=>{
   if(!('onpageswap' in window)||!('onpagereveal' in window))return;
-  let pending=null,marked=null;
-  const clear=()=>{if(marked){marked.style.removeProperty('view-transition-name');marked=null;}pending=null;};
+  let pending=null,marked=null,timer=null;
+  const clear=()=>{clearTimeout(timer);if(marked){marked.style.removeProperty('view-transition-name');marked=null;}pending=null;};
   const capture=e=>{
    clear();
    if(!motion.current.running)return;
@@ -20,13 +23,16 @@ export default function ProjectTransition(){
    if(!eligibleCoverNavigation({href:link.href,origin:location.origin,slug,defaultPrevented:e.defaultPrevented,button:e.button,modified:e.metaKey||e.ctrlKey||e.altKey||e.shiftKey,target:link.target,download:link.hasAttribute('download')}))return;
    const image=link.querySelector('img');
    if(!image?.complete||!image.naturalWidth)return;
+   // Assign before native navigation begins, rather than waiting for a late event.
+   marked=image;marked.style.viewTransitionName=projectTransitionName(slug);
    pending={slug,image,at:performance.now()};
+   timer=setTimeout(clear,12000);
   };
   const swap=e=>{
    if(!e.viewTransition)return;
    const destination=e.activation?.entry?.url;
    if(motion.current.paused||motion.current.reduced||!pending||performance.now()-pending.at>12000||!pending.image.isConnected||transitionProjectSlug(destination,location.origin)!==pending.slug){e.viewTransition.skipTransition();clear();return;}
-   marked=pending.image;marked.style.viewTransitionName=projectTransitionName(pending.slug);
+   clearTimeout(timer);
    e.viewTransition.finished.catch(()=>{}).finally(clear);
   };
   document.addEventListener('click',capture);
@@ -34,5 +40,5 @@ export default function ProjectTransition(){
   window.addEventListener('pageshow',clear);
   return()=>{clear();document.removeEventListener('click',capture);window.removeEventListener('pageswap',swap);window.removeEventListener('pageshow',clear);};
  },[]);
- return <style>{'@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }'}</style>;
+ return null;
 }
