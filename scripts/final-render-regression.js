@@ -28,6 +28,16 @@ export async function runFinalRenderRegression({session,origin,paletteFixture}){
    const stage=rv.locator('.render-view-stage');await page.waitForFunction(()=>document.querySelector('.render-view-stage')?.dataset.shownSide==='front');
    assert.equal(await rv.locator('.render-object-swatches button').count(),5);
    const front=await rv.locator('.render-view-image img').getAttribute('src');
+   const captionGeometry=await stage.evaluate(el=>{const frame=el.querySelector('.render-object-frame').getBoundingClientRect(),caption=el.querySelector('.render-object-caption').getBoundingClientRect();return {inside:caption.bottom<frame.bottom-4&&caption.left>frame.left};});
+   assert.ok(captionGeometry.inside,'Caption must sit inside the frame, clear of its rule');
+   if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+     const toggle=rv.locator('.render-magnify-toggle');await toggle.click();
+     const box=await rv.locator('.render-view-image').boundingBox();
+     await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+     await rv.locator('.render-view-lens').waitFor({state:'visible'});
+     assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+     await toggle.click();await rv.locator('.render-view-lens').waitFor({state:'hidden'});
+   }
    assert.ok(!requests.includes('back'),'Back render must not load before selection');
    if(width===320){
      await rv.locator('.render-view-image').evaluate(el=>{window.__renderRemounts=0;new MutationObserver(rows=>{window.__renderRemounts+=rows.reduce((n,r)=>n+r.addedNodes.length+r.removedNodes.length,0);}).observe(el,{childList:true});});

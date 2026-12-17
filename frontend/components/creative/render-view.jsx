@@ -16,7 +16,7 @@ export default function RenderView({entries,title,palette,manualPalette,year,cou
  const {t,theme,locale}=usePreferences(),{running}=useMotionPreferences(),[selected,setSelected]=useState(entries[0].side),[shown,setShown]=useState(null),[pending,setPending]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
  const [loader]=useState(()=>createGalleryLoader(()=>new Image(),2,{recoveryUrl:publicMediaRecoveryUrl}));
  const target=entries.find(entry=>entry.side===selected)||entries[0];
- const slot=useRef(null),copyRequest=useRef(0),animation=useRef(null),[feedback,setFeedback]=useState('');
+ const slot=useRef(null),lens=useRef(null),[magnify,setMagnify]=useState(false),copyRequest=useRef(0),animation=useRef(null),[feedback,setFeedback]=useState('');
  const presentation=renderPresentation(palette,theme),{colors}=projectIdentity(manualPalette);
  const activeSide=shown?.side||target.side;
  const activeIndex=entries.findIndex(entry=>entry.side===activeSide);
@@ -43,11 +43,30 @@ export default function RenderView({entries,title,palette,manualPalette,year,cou
  },[shown]);
  useLayoutEffect(()=>{if(shown)shown.node.alt=alt;},[shown,alt]);
  useEffect(()=>{if(!running){animation.current?.cancel();animation.current=null;}},[running]);
+ function hideLens(){if(lens.current)lens.current.hidden=true;}
+ useEffect(()=>{hideLens();},[shown,magnify]);
+ function moveLens(e){
+   const overlay=lens.current,node=shown?.node;
+   if(!magnify||!overlay||!node?.naturalWidth||e.pointerType!=='mouse'){hideLens();return;}
+   const r=slot.current.getBoundingClientRect(),scale=Math.min(r.width/node.naturalWidth,r.height/node.naturalHeight);
+   const w=node.naturalWidth*scale,h=node.naturalHeight*scale;
+   const x=e.clientX-r.left-(r.width-w)/2,y=e.clientY-r.top-(r.height-h)/2;
+   if(x<0||y<0||x>w||y>h){hideLens();return;}
+   const size=Math.min(176,r.width,r.height),zoom=2.35,stage=r.left-slot.current.parentElement.getBoundingClientRect().left,top=r.top-slot.current.parentElement.getBoundingClientRect().top;
+   overlay.style.width=size+'px';overlay.style.height=size+'px';
+   overlay.style.left=(stage+Math.max(0,Math.min(r.width-size,e.clientX-r.left-size/2)))+'px';
+   overlay.style.top=(top+Math.max(0,Math.min(r.height-size,e.clientY-r.top-size/2)))+'px';
+   overlay.style.backgroundImage='url('+JSON.stringify(node.currentSrc||node.src)+')';
+   overlay.style.backgroundSize=(w*zoom)+'px '+(h*zoom)+'px';
+   overlay.style.backgroundPosition=(size/2-x*zoom)+'px '+(size/2-y*zoom)+'px';
+   overlay.hidden=false;
+ }
  return <section className="render-view render-object" data-motion={running?'on':'off'} aria-label={t('Render view')} style={{'--rv-primary':presentation.primary,'--rv-primary-ink':presentation.accentInk,'--rv-mat':presentation.mat,'--rv-edge':presentation.edge,'--rv-ink':presentation.ink,'--rv-edge-ink':presentation.edgeInk}}>
-   <div className="render-object-header"><span className="render-object-kicker">{t('Render view')}</span><span className="render-object-index">{number(activeIndex+1)} <i/> {number(entries.length)}</span></div>
+   <div className="render-object-header"><span className="render-object-kicker">{t('Render view')}</span><div className="render-object-tools"><button type="button" className="render-magnify-toggle" aria-pressed={magnify} aria-label={t(magnify?'Zoom out':'Zoom in')} title={t(magnify?'Zoom out':'Zoom in')} disabled={!shown} onClick={()=>setMagnify(v=>!v)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M7.5 10.5h6"/>{!magnify&&<path d="M10.5 7.5v6"/>}</svg></button><span className="render-object-index">{number(activeIndex+1)} <i/> {number(entries.length)}</span></div></div>
    <div className="project-viewer-stage render-view-stage" aria-busy={pending} data-shown-side={shown?.side||undefined}>
      <div className="render-object-frame" aria-hidden="true"/>
-     <div className="render-view-image" ref={slot}/>
+     <div className="render-view-image" ref={slot} data-magnify={magnify?'true':undefined} onPointerMove={moveLens} onPointerLeave={hideLens}/>
+     <div className="render-view-lens" ref={lens} hidden aria-hidden="true"/>
      {!shown&&pending&&<span className="render-view-initial-status" role="status">{t('Loading image…')}</span>}
      {!shown&&error&&<span className="render-view-initial-status" role="status">{t('Image unavailable')}</span>}
      <div className="render-object-caption"><span>{t(renderSideLabels[activeSide])}</span><span>{number(activeIndex+1)} / {number(entries.length)}</span></div>

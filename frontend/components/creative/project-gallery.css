@@ -2,10 +2,18 @@
 .project-viewer{padding:16px clamp(8px,2.5vw,36px);overflow:hidden}
 .project-viewer-modes{--mode-ink:var(--project-ink);--mode-surface:var(--project-mat);display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--mode-ink)}
 .project-viewer[data-render-active=true] .project-viewer-modes{--mode-ink:var(--ink);--mode-surface:var(--paper)}
-.project-mode-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid color-mix(in srgb,var(--mode-ink) 30%,transparent);border-radius:999px}
+.project-mode-switch{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid color-mix(in srgb,var(--mode-ink) 30%,transparent);border-radius:999px}
 .project-viewer .project-viewer-modes button{display:grid;place-items:center;border:0;border-radius:999px;width:48px;height:44px;min-width:44px;padding:0;background:transparent;color:var(--mode-ink);cursor:pointer;transition:background-color 160ms ease,color 160ms ease}
 .project-viewer .project-viewer-modes button:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--mode-ink) 12%,transparent)}
 .project-viewer .project-viewer-modes button[aria-pressed=true]{background:var(--mode-ink);color:var(--mode-surface)}
+.project-mode-switch::before{content:"";position:absolute;z-index:0;inset-inline-start:3px;top:3px;width:48px;height:44px;border-radius:999px;background:var(--mode-ink);transform:translateX(0);opacity:1;pointer-events:none;transition:transform 240ms cubic-bezier(.25,.8,.25,1.15),opacity 150ms ease,background-color 160ms ease}
+.project-viewer[data-view-mode=spatial] .project-mode-switch::before{transform:translateX(50px)}
+.project-viewer[data-view-mode=spatial] .project-mode-switch:dir(rtl)::before{transform:translateX(-50px)}
+.project-viewer[data-view-mode=render] .project-mode-switch::before{opacity:0}
+.project-viewer .project-mode-switch button{position:relative;z-index:1}
+.project-viewer .project-mode-switch button[aria-pressed=true]{background:transparent;color:var(--mode-surface)}
+html[data-motion-paused=true] .project-mode-switch::before{transition:none}
+@media(prefers-reduced-motion:reduce){.project-mode-switch::before{transition:none!important}}
 .project-viewer .project-viewer-modes button:focus-visible{outline:2px solid var(--mode-ink);outline-offset:3px}
 .project-viewer .project-viewer-modes .project-mode-render{width:52px;height:52px;border:1px solid color-mix(in srgb,var(--mode-ink) 30%,transparent)}
 .project-viewer .project-viewer-stage{height:70svh;min-height:280px;max-height:900px;overflow:hidden;touch-action:pan-y pinch-zoom}
