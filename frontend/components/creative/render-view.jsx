@@ -1,6 +1,10 @@
 'use client';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {usePreferences} from '../preferences';
+import {useMotionPreferences} from '../motion-preferences';
+import {projectIdentity} from '../../lib/project-identity';
+import {paletteRoleLabel} from '../../lib/palette-colours';
+import {renderPresentation} from '../../lib/render-presentation';
 import {renderSideLabels} from '../../lib/render-views';
 import {createGalleryLoader} from '../../lib/gallery-navigation';
 import {mediaImageUrl,publicMediaRecoveryUrl} from '../../lib/media';
@@ -8,11 +12,18 @@ import './render-view.css';
 
 // Request only the chosen render, and keep a successfully decoded frame visible
 // until its replacement is ready. The loader reuses native decoded nodes.
-export default function RenderView({entries,title}){
- const {t}=usePreferences(),[selected,setSelected]=useState(entries[0].side),[shown,setShown]=useState(null),[pending,setPending]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
+export default function RenderView({entries,title,palette,manualPalette,year,country}){
+ const {t,theme,locale}=usePreferences(),{running}=useMotionPreferences(),[selected,setSelected]=useState(entries[0].side),[shown,setShown]=useState(null),[pending,setPending]=useState(true),[error,setError]=useState(false),[retry,setRetry]=useState(0);
  const [loader]=useState(()=>createGalleryLoader(()=>new Image(),2,{recoveryUrl:publicMediaRecoveryUrl}));
  const target=entries.find(entry=>entry.side===selected)||entries[0];
- const slot=useRef(null);
+ const slot=useRef(null),copyRequest=useRef(0),[feedback,setFeedback]=useState('');
+ const presentation=renderPresentation(palette,theme),{colors}=projectIdentity(manualPalette);
+ const activeSide=shown?.side||target.side;
+ const activeIndex=entries.findIndex(entry=>entry.side===activeSide);
+ const number=n=>String(n).padStart(2,'0');
+ useEffect(()=>{if(!feedback)return;const timer=setTimeout(()=>setFeedback(''),2500);return()=>clearTimeout(timer);},[feedback]);
+ useEffect(()=>()=>{copyRequest.current++;},[]);
+ async function copy(hex){const token=++copyRequest.current;try{await navigator.clipboard.writeText(hex);if(token===copyRequest.current)setFeedback('HEX copied.');}catch{if(token===copyRequest.current)setFeedback('Copy unavailable. Select the HEX value.');}}
  useEffect(()=>{
    let active=true;
    setError(false);setPending(true);
@@ -26,17 +37,29 @@ export default function RenderView({entries,title}){
    if(!shown||!slot.current)return;
    const node=shown.node;node.alt=title+' — '+t(renderSideLabels[shown.side]);node.draggable=false;
    slot.current.append(node);
+   if(running&&typeof node.animate==='function')node.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.2,.75,.25,1)'});
    return()=>node.remove();
  },[shown,title,t]);
- return <div className="render-view">
-   <div className="project-viewer-stage render-view-stage" aria-busy={pending}>
+ return <section className="render-view render-object" data-motion={running?'on':'off'} aria-label={t('Render view')} style={{'--rv-primary':presentation.primary,'--rv-primary-ink':presentation.accentInk,'--rv-mat':presentation.mat,'--rv-edge':presentation.edge,'--rv-ink':presentation.ink,'--rv-edge-ink':presentation.edgeInk}}>
+   <div className="render-object-header"><span className="render-object-kicker">{t('Render view')}</span><span className="render-object-index">{number(activeIndex+1)} <i/> {number(entries.length)}</span></div>
+   <div className="project-viewer-stage render-view-stage" aria-busy={pending} data-shown-side={shown?.side||undefined}>
+     <div className="render-object-frame" aria-hidden="true"/>
      <div className="render-view-image" ref={slot}/>
      {!shown&&pending&&<span className="render-view-initial-status" role="status">{t('Loading image…')}</span>}
      {!shown&&error&&<span className="render-view-initial-status" role="status">{t('Image unavailable')}</span>}
+     <div className="render-object-caption"><span>{t(renderSideLabels[activeSide])}</span><span>{number(activeIndex+1)} / {number(entries.length)}</span></div>
    </div>
-   <div className="render-view-controls" role="group" aria-label={t('Render view')}>
-     {entries.map(entry=><button type="button" key={entry.side} aria-pressed={entry.side===(shown?.side||target.side)} onClick={()=>setSelected(entry.side)}>{t(renderSideLabels[entry.side])}</button>)}
+   <div className="render-object-dock">
+     <div className="render-object-identity"><span>{[country?t(country):'',year||''].filter(Boolean).join(' / ')}</span><h3>{title}</h3></div>
+     <div className="render-view-controls" role="group" aria-label={t('Render view')} onKeyDown={e=>{
+       if(entries.length<2||!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+       e.preventDefault();const rtl=getComputedStyle(e.currentTarget).direction==='rtl';const step=(e.key==='ArrowRight'?1:-1)*(rtl?-1:1);
+       const next=entries[(entries.findIndex(entry=>entry.side===target.side)+step+entries.length)%entries.length];setSelected(next.side);e.currentTarget.querySelector('[data-render-side="'+next.side+'"]')?.focus();
+     }}>
+       {entries.map(entry=><button type="button" key={entry.side} data-render-side={entry.side} data-pending={pending&&entry.side===target.side&&entry.side!==activeSide?'true':undefined} aria-pressed={entry.side===activeSide} onClick={()=>setSelected(entry.side)}><span>{t(renderSideLabels[entry.side])}</span></button>)}
+     </div>
+     {colors.length>0&&<div className="render-object-palette" aria-label={t('Project palette')}><span className="render-object-palette-label">{t('Project palette')}</span><div className="render-object-swatches">{colors.map(({role,hex})=><button type="button" key={role} title={t(paletteRoleLabel(role))+' — '+hex} aria-label={t(paletteRoleLabel(role))+' — '+t('Copy HEX')+' '+hex} onClick={()=>copy(hex)}><span style={{background:hex}} aria-hidden="true"/><code>{hex}</code></button>)}</div></div>}
    </div>
-   <div className="render-view-feedback" role="status">{error?<>{shown&&<span>{t('Image unavailable')}</span>} <button type="button" onClick={()=>setRetry(n=>n+1)}>{t('Try again')}</button></>:pending&&shown?t('Loading image…'):null}</div>
- </div>;
+   <div className="render-view-feedback" role="status">{error?<>{shown&&<span>{t('Image unavailable')}</span>} <button type="button" onClick={()=>setRetry(n=>n+1)}>{t('Try again')}</button></>:pending&&shown?t('Loading image…'):feedback?t(feedback):null}</div>
+ </section>;
 }

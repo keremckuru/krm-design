@@ -79,7 +79,7 @@ export default function ProjectGallery({project}){
   <button type="button" className="project-mode-spatial" aria-pressed={mode==='spatial'} onClick={()=>setMode('spatial')}>{t('Spatial')}</button>
   {renders.length>0&&<button type="button" aria-pressed={renderActive} onClick={()=>setMode('render')}>{t('Render view')}</button>}
  </div>
- {renderActive?<RenderView entries={renders} title={project.title}/>:<>
+ {renderActive?<RenderView entries={renders} title={project.title} palette={palette} manualPalette={project.palette} country={project.country} year={project.year}/>:<>
  {spatial?<Desktop project={project} index={index} onNavigate={move} running={running&&!inspect&&!busy} loader={loader}/>:<div className="creative-project-frame project-viewer-stage" ref={stage} aria-busy={busy} onPointerDown={e=>{
   if(!mobile||e.pointerType==='mouse'||count<2)return;
   pointers.current.add(e.pointerId);

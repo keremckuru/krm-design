@@ -15,7 +15,7 @@ const mediaKey=randomUUID()+'.webp';
 db.prepare('INSERT INTO media VALUES(?,?)').run(mediaKey,new Date().toISOString());
 for(const [index,state] of ['published','draft','trashed'].entries()) {
  const seed=JSON.parse(db.prepare('SELECT data FROM projects ORDER BY position LIMIT 1').get().data);
- const p={...seed,slug:fixturePrefix+'-'+state,images:['/api/media/'+mediaKey],published:state==='published',homepage:false,featured:false,...(state==='published'?{palette:{primary:'#263D63',secondary:'#E8D6A2',additional:['#A34343','#F4F0E6','#59766C']}}:{})};
+ const p={...seed,slug:fixturePrefix+'-'+state,images:['/api/media/'+mediaKey],published:state==='published',homepage:false,featured:false,...(state==='published'?{palette:{primary:'#263D63',secondary:'#E8D6A2',additional:['#A34343','#F4F0E6','#59766C']},renderViews:{front:seed.images[0],back:seed.images.find(src=>src!==seed.images[0])||seed.images[0]}}:{})};
  db.prepare('INSERT INTO projects(slug,data,published,deleted,position,updated) VALUES(?,?,?,?,?,?)').run(p.slug,JSON.stringify(p),+p.published,+(state==='trashed'),100+index,new Date().toISOString());
  db.prepare('INSERT INTO project_media VALUES(?,?)').run(p.slug,mediaKey);
 }

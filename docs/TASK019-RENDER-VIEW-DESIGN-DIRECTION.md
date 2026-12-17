@@ -11,3 +11,6 @@ The owner will select a direction after viewing real project renders. Exhibition
 - Test actual dark, light, monochrome and multicolour kits at 320–1920 px, including real iOS Safari when available. Confirm image requests are on-demand, memory budget and recovery unchanged.
 
 The current lab uses synthetic placeholders and manually supplied renders. Owner review is required before TASK 019 implementation. Prototype code is isolated from the production route.
+
+## Selected direction — Object / Exhibition
+Owner delegated final selection. Implemented a single responsive product stage, understated editorial framing, integrated front/back segmented control, saved palette HEX swatches including extras, theme-aware primary/secondary colour fields and on-demand decoded artwork. No garment filters or cropping. Existing loader and media authorisation retained. Final visual review on real production renders and iOS Safari remains required; CI uses isolated fixtures.
