@@ -100,3 +100,14 @@ html[data-motion-paused=true] .project-viewer .creative-project-image{transition
         border-radius:12px;
     }
 }
+/* One-shot entry choreography on an explicit single-to-Spatial switch. */
+@media(max-width:767px) and (prefers-reduced-motion:no-preference){
+ .project-viewer[data-spatial-intro=true] .mobile-spatial-preview{animation:krm-spatial-enter-left 340ms cubic-bezier(.2,.72,.25,1) both}
+ .project-viewer[data-spatial-intro=true] .mobile-spatial-preview[data-side=right]{animation-name:krm-spatial-enter-right}
+ .project-viewer[data-spatial-intro=true] .project-viewer-layer:not(.is-outgoing){animation:krm-spatial-enter-focus 340ms cubic-bezier(.2,.72,.25,1) both}
+ @keyframes krm-spatial-enter-left{from{opacity:0;transform:translateX(-5%) scale(.94) rotate(-1deg)}to{opacity:.35;transform:translateX(calc(-29% + var(--gallery-drag,0px)*.4)) scale(.87) rotate(-6deg)}}
+ @keyframes krm-spatial-enter-right{from{opacity:0;transform:translateX(5%) scale(.94) rotate(1deg)}to{opacity:.35;transform:translateX(calc(29% + var(--gallery-drag,0px)*.4)) scale(.87) rotate(6deg)}}
+ @keyframes krm-spatial-enter-focus{from{inset:0}to{inset:3% 13%}}
+ .project-viewer[data-spatial-intro=true] [data-dragging] .mobile-spatial-preview,.project-viewer[data-spatial-intro=true] [data-dragging] .project-viewer-layer{animation:none}
+ html[data-motion-paused=true] .project-viewer[data-spatial-intro=true] .mobile-spatial-preview,html[data-motion-paused=true] .project-viewer[data-spatial-intro=true] .project-viewer-layer{animation:none}
+}

@@ -23,14 +23,15 @@ function ViewIcon({kind}){
 }
 export default function ProjectGallery({project}){
  const {t,theme,locale}=usePreferences(),ref=useRef(null),running=useAutonomousMotion(ref);
- const [selectedIndex,setIndex]=useState(0),[outgoing,setOutgoing]=useState(null),[busy,setBusy]=useState(false),[inspect,setInspect]=useState(null),[galleryMode,setGalleryMode]=useState(null),[renderRequested,setRenderRequested]=useState(false),[viewportMobile,setViewportMobile]=useState(null),[colors,setColors]=useState([]),[error,setError]=useState(''),[swiped,setSwiped]=useState(false);
+ const [selectedIndex,setIndex]=useState(0),[outgoing,setOutgoing]=useState(null),[busy,setBusy]=useState(false),[inspect,setInspect]=useState(null),[spatialIntro,setSpatialIntro]=useState(false),[galleryMode,setGalleryMode]=useState(null),[renderRequested,setRenderRequested]=useState(false),[viewportMobile,setViewportMobile]=useState(null),[colors,setColors]=useState([]),[error,setError]=useState(''),[swiped,setSwiped]=useState(false);
  const stage=useRef(null),current=useRef(null),gesture=useRef(null),pointers=useRef(new Set()),suppressClick=useRef(0),navigation=useRef(null),displayed=useRef(0);
  const [loader]=useState(()=>createGalleryLoader(()=>new Image(),8,{recoveryUrl:publicMediaRecoveryUrl}));
  const mobile=viewportMobile??true;
  const count=project.images?.length||0;
  const renders=renderViewEntries(project),renderActive=renderRequested&&renders.length>0;
  const mode=renderActive?'render':(galleryMode??(mobile?'spatial':'gallery'));
- const selectGallery=next=>{setGalleryMode(next);setRenderRequested(false);};
+ const selectGallery=next=>{if(next!==mode)setSpatialIntro(next==='spatial'&&mode==='gallery'&&running);setGalleryMode(next);setRenderRequested(false);};
+ useEffect(()=>{if(!spatialIntro)return;const timer=setTimeout(()=>setSpatialIntro(false),450);return()=>clearTimeout(timer);},[spatialIntro]);
  const index=galleryIndex(selectedIndex,count);
  const imagesKey=JSON.stringify(project.images);
  useEffect(()=>{const query=matchMedia('(max-width: 767px)'),update=()=>setViewportMobile(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
@@ -78,7 +79,7 @@ export default function ProjectGallery({project}){
  const neighbors=mobile&&mode==='spatial'?adjacentIndices(index,count,typeof navigator==='undefined'?undefined:navigator.connection).filter(i=>project.images[i]!==project.images[index]):[];
  const spatial=mode==='spatial'&&!mobile;
  const number=n=>n.toLocaleString(locale);
- return <section className={'creative-project creative-surface project-viewer'+(renders.length?' has-render-views':'')} ref={ref} tabIndex={0} aria-label={t('Image gallery')} data-project-hero={project.slug} data-image-index={index} data-render-active={renderActive?'true':undefined} data-view-mode={mode} data-view-ready={viewportMobile!==null?'true':undefined} style={{'--project-mat':bg,'--project-ink':readableInk(bg)}} onKeyDown={e=>{
+ return <section className={'creative-project creative-surface project-viewer'+(renders.length?' has-render-views':'')} ref={ref} tabIndex={0} aria-label={t('Image gallery')} data-project-hero={project.slug} data-image-index={index} data-render-active={renderActive?'true':undefined} data-view-mode={mode} data-spatial-intro={spatialIntro&&running&&mode==='spatial'?'true':undefined} data-view-ready={viewportMobile!==null?'true':undefined} style={{'--project-mat':bg,'--project-ink':readableInk(bg)}} onKeyDown={e=>{
   if(renderActive||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   if(e.target!==e.currentTarget&&!e.target.classList.contains('creative-project-image'))return;
   e.preventDefault();move(e.key==='ArrowRight'?1:-1);
@@ -88,10 +89,10 @@ export default function ProjectGallery({project}){
    <button type="button" data-gallery-mode="gallery" aria-label={t('Image gallery')} title={t('Image gallery')} aria-pressed={mode==='gallery'} onClick={()=>selectGallery('gallery')}><ViewIcon kind="gallery"/></button>
    <button type="button" data-gallery-mode="spatial" aria-label={t('Spatial')} title={t('Spatial')} aria-pressed={mode==='spatial'} onClick={()=>selectGallery('spatial')}><ViewIcon kind="spatial"/></button>
   </div>
-  {renders.length>0&&<button type="button" className="project-mode-render" data-gallery-mode="render" aria-label={t('Render view')} title={t('Render view')} aria-pressed={renderActive} onClick={()=>setRenderRequested(v=>!v)}><ViewIcon kind="render"/></button>}
+  {renders.length>0&&<button type="button" className="project-mode-render" data-gallery-mode="render" aria-label={t('Render view')} title={t('Render view')} aria-pressed={renderActive} onClick={()=>{setSpatialIntro(false);setRenderRequested(v=>!v);}}><ViewIcon kind="render"/></button>}
  </div>
  {renderActive?<RenderView entries={renders} title={project.title} palette={palette} manualPalette={project.palette} country={project.country} year={project.year}/>:<>
- {spatial?<Desktop project={project} index={index} onNavigate={move} running={running&&!inspect&&!busy} loader={loader}/>:<div className="creative-project-frame project-viewer-stage" ref={stage} aria-busy={busy} onPointerDown={e=>{
+ {spatial?<Desktop project={project} index={index} onNavigate={move} running={running&&!inspect&&!busy} intro={spatialIntro&&running} loader={loader}/>:<div className="creative-project-frame project-viewer-stage" ref={stage} aria-busy={busy} onPointerDown={e=>{
   if(!mobile||e.pointerType==='mouse'||count<2)return;
   pointers.current.add(e.pointerId);
   if(pointers.current.size>1){gesture.current=null;suppressClick.current=performance.now()+500;resetDrag();return;}

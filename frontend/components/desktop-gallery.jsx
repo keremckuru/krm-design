@@ -5,7 +5,7 @@ import {GalleryArtwork} from './creative/gallery-artwork';
 import {usePreferences} from './preferences';
 import {galleryIndex,distinctGalleryIndices} from '@/lib/gallery-navigation';
 
-export function DesktopGallery({project,index,onNavigate,running,loader}) {
+export function DesktopGallery({project,index,onNavigate,running,loader,intro=false}) {
     const {t}=usePreferences();
     const [held,setHeld]=useState(false);
     const count=project.images.length;
@@ -32,7 +32,7 @@ export function DesktopGallery({project,index,onNavigate,running,loader}) {
                     setHeld(false);
             }}
         >
-            <AnimatePresence initial={false}>
+            <AnimatePresence initial={intro}>
                 {visible.map(i=>{
                     let diff=i-index;
                     if(diff>Math.floor(count/2)) diff-=count;
@@ -47,7 +47,11 @@ export function DesktopGallery({project,index,onNavigate,running,loader}) {
                         <motion.div
                             key={i}
                             className={'project-spatial-card'+(center?' is-current':'')}
-                            initial={running?{
+                            initial={intro?{
+                                opacity:center?.96:.28,
+                                x:`${x*.18}%`,
+                                scale:center?.98:.84
+                            }:running?{
                                 opacity:0,
                                 x:`${Math.sign(diff)*150}%`,
                                 scale:.5
@@ -59,7 +63,7 @@ export function DesktopGallery({project,index,onNavigate,running,loader}) {
                                 filter:`brightness(${center?1:abs===1?.6:.3})`
                             }}
                             exit={{opacity:0,scale:.5}}
-                            transition={running?{
+                            transition={intro?{duration:.32,delay:abs*.025,ease:[.2,.72,.25,1]}:running?{
                                 type:'spring',
                                 stiffness:300,
                                 damping:30
