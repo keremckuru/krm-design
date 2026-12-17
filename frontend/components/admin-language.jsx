@@ -3,6 +3,15 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Blank means unknown. This is not the season or archive creation date.": "Boş bırakılırsa tarih bilinmiyor kabul edilir. Bu, sezon veya arşiv oluşturma tarihi değildir.",
+  "Emphasize opening paragraph": "İlk paragrafı vurgula",
+  "Emphasize closing paragraph": "Son paragrafı vurgula",
+  "Preview typography": "Tipografiyi önizle",
+  "Colors & palette": "Renkler ve palet",
+  "Inspiration & story": "İlham ve hikâye",
+  "Publishing": "Yayınlama",
+  "Local draft": "Yerel taslak",
+  "Reorder with arrows or drag in Portfolio order, without filters.": "Filtre yokken portfolyo sırasında oklarla veya sürükleyerek sırala.",
   "Render views": "Render görünümleri",
   "Optional. Use transparent PNGs on matching 4:5 canvases (1600 × 2000 recommended). Keep the jersey in the same position in both views.": "İsteğe bağlı. Aynı 4:5 tuvalde şeffaf PNG kullan (1600 × 2000 önerilir). Formayı iki görünümde de aynı konumda tut.",
   "Replace render": "Renderı değiştir",
@@ -79,7 +88,7 @@ const words={
   "Failed uploads are not stored in local drafts. Leave these files and keep the recoverable edits?": "Başarısız dosya yüklemeleri yerel taslağa dahil edilmez. Bu dosyaları bırakıp kurtarılabilir değişiklikleri saklayalım mı?",
   "Signing out clears local project drafts and unsaved changes. Continue?": "Çıkış yapmak yerel proje taslaklarını ve kaydedilmemiş değişiklikleri siler. Devam edilsin mi?",
   "Not saved yet": "Henüz kaydedilmedi",
-  "Last modified ": "Son düzenleme ",
+  "Last modified": "Son düzenleme",
   "Save project": "Projeyi kaydet",
   "View Live Project ↗": "Yayındaki projeyi aç ↗",
   "Copy Project URL": "Proje bağlantısını kopyala",
@@ -251,4 +260,4 @@ const Context=createContext({locale:'en',setLocale:()=>{}});
 export function AdminLanguageProvider({children}){const [locale,setValue]=useState('en');useEffect(()=>{try{if(localStorage.getItem('krm-admin-language')==='tr')setValue('tr')}catch{}},[]);const setLocale=v=>{if(!['en','tr'].includes(v))return;setValue(v);try{localStorage.setItem('krm-admin-language',v)}catch{}};return <Context.Provider value={{locale,setLocale}}>{children}</Context.Provider>}
 export function useAdminPreferences(){const site=useSitePreferences(),{locale,setLocale}=useContext(Context);return {...site,locale,setLocale,t:(s,values={})=>{if(typeof s!=='string')return s;const key=s.trim();const custom=locale==='tr'&&Object.hasOwn(words,key)?words[key]:null;return custom?s.replace(key,custom).replace(/\{(\w+)\}/g,(m,k)=>Object.hasOwn(values,k)?String(values[k]):m):translate(s,locale,values)}}}
 export function T({children}){const {t}=useAdminPreferences();return <>{typeof children==='string'?t(children):children}</>}
-export function AdminControls(){const {locale,setLocale,theme,toggleTheme,changing}=useAdminPreferences();return <div className="studio-language-controls"><select aria-label="Admin language / Panel dili" value={locale} onChange={e=>setLocale(e.target.value)}><option value="en">English</option><option value="tr">Türkçe</option></select><button type="button" disabled={changing} aria-label={locale==='tr'?'Renk modunu değiştir':'Toggle color mode'} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();toggleTheme(r.left+r.width/2,r.top+r.height/2)}}>{theme==='dark'?'☀':'☾'}</button></div>}
+export function AdminControls(){const {locale,setLocale,theme,toggleTheme,changing}=useAdminPreferences();return <div className="studio-language-controls"><select aria-label="Admin language / Panel dili" value={locale} onChange={e=>setLocale(e.target.value)}><option value="en">English</option><option value="tr">Türkçe</option></select><button type="button" className="studio-theme-toggle" disabled={changing} aria-pressed={theme==='dark'} aria-label={locale==='tr'?'Renk modunu değiştir':'Toggle color mode'} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();toggleTheme(r.left+r.width/2,r.top+r.height/2)}}><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{theme==='dark'?<><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></>:<path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/>}</svg></button></div>}

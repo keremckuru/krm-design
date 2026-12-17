@@ -103,3 +103,15 @@ main.admin.studio-shell .brand-editor-add{justify-self:start}
 .render-editor-slot input[type=file] { width:100%; min-width:0; max-width:100%; font-size:11px; }
 .render-editor-slot button { align-self:start; min-height:36px; }
 @media(max-width:640px){.render-editor-fields{grid-template-columns:1fr}}
+
+/* A single consistent control row for the Studio header. */
+main.admin.studio-shell>header{gap:12px;}
+main.admin.studio-shell>header .studio-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-inline-start:auto;flex-wrap:wrap;max-width:100%;}
+main.admin.studio-shell>header .studio-language-controls{gap:8px;flex-wrap:nowrap;}
+main.admin.studio-shell>header .studio-header-actions select,main.admin.studio-shell>header .studio-header-actions button{box-sizing:border-box;height:40px;min-height:40px;min-width:0;margin:0;padding:0 12px;border:1px solid var(--studio-line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:12px;line-height:1;}
+main.admin.studio-shell>header .studio-header-actions button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;}
+main.admin.studio-shell>header .studio-header-actions .studio-theme-toggle{width:40px;padding:0;}
+main.admin.studio-shell>header .studio-header-actions select{max-width:none;width:110px;}
+main.admin.studio-shell>header .studio-header-actions button:hover:not(:disabled){background:var(--studio-soft);}
+main.admin.studio-shell>header .studio-header-actions :focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+@media(max-width:480px){main.admin.studio-shell>header .studio-header-actions{width:100%;justify-content:flex-end;}main.admin.studio-shell>header>span{flex:1;min-width:0;}}
