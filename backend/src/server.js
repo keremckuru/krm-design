@@ -7,6 +7,7 @@ import { createR2Storage } from './r2-storage.js';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createApp } from './app.js';
+import { createMediaAdmission, mediaWeight } from './media-admission.js';
 
 let db;
 try { db = await configuredDatabase(config); }
@@ -21,8 +22,35 @@ const app = createApp({
   config: {...config,analyticsEnabled:process.env.ANALYTICS_ENABLED==='true',analyticsGeoSecret:process.env.ANALYTICS_GEO_PROXY_SECRET,providerUsage:providerConfiguration(process.env)},
 });
 
+const admission = createMediaAdmission();
+const mb = bytes => Math.round(bytes / 1048576);
+function logMemory() {
+  const m = process.memoryUsage();
+  console.log(JSON.stringify({ event: 'memory-sample', rssMiB: mb(m.rss), heapUsedMiB: mb(m.heapUsed), heapTotalMiB: mb(m.heapTotal), externalMiB: mb(m.external), arrayBuffersMiB: mb(m.arrayBuffers), media: admission.snapshot() }));
+}
+const memoryTimer = config.cloud ? setInterval(logMemory, 30000) : null;
+memoryTimer?.unref();
+if (config.cloud) logMemory();
+
 const server = createServer(async (req, res) => {
+  let release;
+  const disconnected = new AbortController();
+  const onClose = () => disconnected.abort();
+  res.once('close', onClose);
   try {
+    const pathname = new URL(req.url, 'http://backend').pathname;
+    const weight = mediaWeight(req.method, pathname);
+    if (weight) {
+      release = await admission.acquire(weight, disconnected.signal);
+      if (disconnected.signal.aborted) return;
+      if (!release) {
+        const origin = req.headers.origin;
+        const cors = origin === config.origin && pathname.startsWith('/api/transfers/') ? {'Access-Control-Allow-Origin': config.origin, 'Vary': 'Origin'} : {};
+        res.writeHead(503, {'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '2', 'Connection': 'close', ...cors});
+        res.end('{"error":"Media service busy. Please retry shortly."}');
+        return;
+      }
+    }
     const headers = new Headers();
     for (const [key, value] of Object.entries(req.headers)) {
       if (value) headers.set(key, Array.isArray(value) ? value.join(', ') : value);
@@ -59,6 +87,9 @@ const server = createServer(async (req, res) => {
       res.writeHead(error.status || 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     }
     res.end('{"error":"Request failed."}');
+  } finally {
+    res.removeListener('close', onClose);
+    release?.();
   }
 });
 
