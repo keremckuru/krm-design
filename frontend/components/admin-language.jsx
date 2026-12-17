@@ -3,6 +3,14 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Tertiary color":"Üçüncül renk",
+  "Additional color":"Ek renk",
+  "Additional colors":"Ek renkler",
+  "Optional display colors. Only primary and secondary affect the interface.":"İsteğe bağlı gösterim renkleri. Arayüzü yalnızca ana ve ikincil renk etkiler.",
+  "Add color":"Renk ekle",
+  "Move color earlier":"Rengi öne taşı",
+  "Move color later":"Rengi arkaya taşı",
+  "Remove color":"Rengi kaldır",
   "Blank means unknown. This is not the season or archive creation date.": "Boş bırakılırsa tarih bilinmiyor kabul edilir. Bu, sezon veya arşiv oluşturma tarihi değildir.",
   "Emphasize opening paragraph": "İlk paragrafı vurgula",
   "Emphasize closing paragraph": "Son paragrafı vurgula",

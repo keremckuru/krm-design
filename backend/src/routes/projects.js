@@ -2,6 +2,7 @@ import {kitCollectionId,kitCollectionTitleLimit,kitRoles} from '../../../fronten
 import {applyBrandChange,brandIdentityError,MAX_COLLABORATIONS} from '../../../frontend/lib/brand-identity.js';
 import {validDesignDate} from '../../../frontend/lib/design-date.js';
 import { z } from 'zod';
+import {MAX_EXTRA_COLOURS} from '../../../frontend/lib/palette-colours.js';
 import { initializeHomepageHero } from '../homepage-hero.js';
 import { projectFromRow } from '../database.js';
 import { stringField, integerField } from '../validation.js';
@@ -10,11 +11,13 @@ import {instagramPostUrl,projectImageSources} from '../project-content.js';
 const imagePath = z.string().regex(/^\/(images\/[a-zA-Z0-9_-]+\.(webp|png|jpg)|api\/media\/[a-f0-9-]+\.webp)$/);
 const contentBlock=z.object({heading:stringField({trim:true,max:200}).optional(),description:stringField({max:10000}).optional(),category:z.enum(['Inspiration','Design Details','Design Process','Behind the Scenes','Custom']).optional(),images:z.array(z.object({src:imagePath,alt:stringField({max:300}).optional(),decorative:z.boolean().optional()}).strict()).min(1).max(12)}).strict();
 const paletteColor=z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).transform(value=>value.toUpperCase()).nullable().optional();
-export const paletteSchema=z.object({primary:paletteColor,secondary:paletteColor}).strict().nullable().optional();
+const additionalPaletteColor=z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).transform(value=>value.toUpperCase());
+export const paletteSchema=z.object({primary:paletteColor,secondary:paletteColor,additional:z.array(additionalPaletteColor).max(MAX_EXTRA_COLOURS).nullable().optional()}).strict().nullable().optional();
 export function mergePalette(previous,change){
   if(change===null)return undefined;
   const next={...(previous||{})};
   for(const key of ['primary','secondary'])if(change&&Object.hasOwn(change,key)){if(change[key]===null)delete next[key];else if(change[key]!==undefined)next[key]=change[key];}
+  if(change&&Object.hasOwn(change,'additional')){if(change.additional?.length)next.additional=change.additional;else if(change.additional!==undefined)delete next.additional;}
   return Object.keys(next).length?next:undefined;
 }
 

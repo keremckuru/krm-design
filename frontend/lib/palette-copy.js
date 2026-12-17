@@ -1,0 +1,5 @@
+// Additional public palette roles, all current interface locales.
+const rows={
+ tr:['Üçüncül renk','Ek renk'],es:['Color terciario','Color adicional'],de:['Tertiärfarbe','Zusätzliche Farbe'],fr:['Couleur tertiaire','Couleur supplémentaire'],nb:['Tertiærfarge','Tilleggsfarge'],it:['Colore terziario','Colore aggiuntivo'],pt:['Cor terciária','Cor adicional'],nl:['Tertiaire kleur','Extra kleur'],hr:['Tercijarna boja','Dodatna boja'],sv:['Tertiär färg','Extra färg'],da:['Tertiær farve','Ekstra farve'],pl:['Kolor trzeciorzędny','Dodatkowy kolor'],ja:['第三の色','追加色'],ko:['3차 색상','추가 색상'],'pt-BR':['Cor terciária','Cor adicional'],ar:['اللون الثالث','لون إضافي'],'zh-Hans':['第三色','附加色'],id:['Warna tersier','Warna tambahan'],ru:['Третичный цвет','Дополнительный цвет'],'es-419':['Color terciario','Color adicional'],el:['Τριτεύον χρώμα','Πρόσθετο χρώμα'],bg:['Третичен цвят','Допълнителен цвят'],uk:['Третинний колір','Додатковий колір'],th:['สีลำดับที่สาม','สีเพิ่มเติม']
+};
+export function paletteCopy(source,locale){const index=['Tertiary color','Additional color'].indexOf(source);return index>=0?rows[locale]?.[index]:undefined;}

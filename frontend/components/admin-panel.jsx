@@ -4,6 +4,7 @@ import { LayoutDashboard, FolderOpen, CalendarDays, ChartNoAxesCombined, Mail, S
 import './studio-workspace.css';
 import { approvedTermsText, termsMarker, inquiryServiceLabel } from '@/lib/studio-content';
 import PaletteEditor from './creative/palette-editor';
+import {paletteInputValid} from '../lib/palette-colours';
 import ProjectContentEditor from './project-content-editor';
 import {useDraftRecovery} from './use-draft-recovery';
 import {restoreRecovery} from '../lib/draft-recovery';
@@ -176,7 +177,7 @@ function AdminWorkspace({identity}) {
         if(p.designDate && !validDesignDate(p.designDate)){setMsg('Enter a real date using YYYY, YYYY-MM or YYYY-MM-DD.');return;}
         if(p.instagramUrl&&!instagramPostUrl(p.instagramUrl)){setMsg(t('Use an HTTPS Instagram post, reel or share URL.'));return;}
         if((p.contentBlocks||[]).some(block=>!block.images.length)){setMsg(t('Choose at least one image.'));return;}
-        if(['primary','secondary'].some(key=>p.palette?.[key]&&!validHex(p.palette[key]))){setMsg(t('Use #RRGGBB.'));return;}
+        if(!paletteInputValid(p.palette)){setMsg(t('Use #RRGGBB.'));return;}
         saveLock.current=true;setSaving(true);setSaveState('');setBusy(true); try {
             const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p,brandIdentity,imageDimensions:p.imageDimensions?Object.fromEntries(Object.entries(p.imageDimensions).filter(([src])=>projectImageSources(p).includes(src))):undefined, originalSlug: original }) });
             const result = await readResponse(r); recovery.discard({suppress:true}); setP(result); setSaved(fingerprint(result));
