@@ -9,7 +9,7 @@ export function publicationState({published=false,deleted=false,scheduledAt=null
   if(published)return 'published';
   if(!validPublicationTime(scheduledAt))return 'draft';
   const instant=now instanceof Date?now.getTime():Number(now);
-  return Number.isFinite(instant)&&Date.parse(scheduledAt)<=instant?'published':'scheduled';
+  return Number.isFinite(instant)&&Date.parse(scheduledAt)<=instant?'due':'scheduled';
 }
 export function isEffectivelyPublished(project,now=new Date()){
   return publicationState(project,now)==='published';

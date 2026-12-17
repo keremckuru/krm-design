@@ -7,8 +7,9 @@ test('future schedule is private until the exact UTC instant',()=>{
  const p={published:false,scheduledAt:at};
  assert.equal(publicationState(p,time(-1)),'scheduled');
  assert.equal(isEffectivelyPublished(p,time(-1)),false);
- assert.equal(isEffectivelyPublished(p,time(0)),true);
- assert.equal(isEffectivelyPublished(p,time(1)),true);
+ assert.equal(publicationState(p,time(0)),'due');
+ assert.equal(isEffectivelyPublished(p,time(1)),false);
+ assert.equal(isEffectivelyPublished({published:true},time(1)),true);
  assert.equal(publicationState({...p,deleted:true},time(1)),'trashed');
 });
 test('legacy drafts and manual publication remain unchanged and malformed times fail closed',()=>{

@@ -23,6 +23,12 @@ export async function runUIRegression({origin,cookie}){
     try{
       const page=await admin.newPage();
       await page.goto(origin+'/admin');
+      const calendar=page.locator('.studio-publication-calendar');await calendar.waitFor();
+      const month=await calendar.locator('[aria-live]').textContent();
+      await calendar.getByRole('button',{name:'Next month'}).click();
+      assert.notEqual(await calendar.locator('[aria-live]').textContent(),month);
+      await calendar.getByRole('button',{name:'Previous month'}).click();
+      assert.equal(await calendar.locator('[aria-live]').textContent(),month);checks++;
       await page.locator('.studio-nav button[aria-label="Projects"]').click();
       const rows=page.locator('#project-sidebar .admin-project-row .admin-project');
       await rows.nth(2).waitFor();
@@ -39,6 +45,12 @@ export async function runUIRegression({origin,cookie}){
       }
       await page.locator('.studio-language-controls select').selectOption('tr');
       await page.waitForFunction(()=>document.querySelector('.visibility-card h3')?.textContent==='Yayınlama');
+      const publish=page.locator('.visibility-card .visibility-group input').first();
+      if(await publish.isChecked())await publish.uncheck();
+      const schedule=page.locator('.studio-schedule-field input');await schedule.waitFor();
+      const future=new Date(Date.now()+86400000+10800000).toISOString().slice(0,16);
+      await schedule.fill(future);assert.equal(await schedule.inputValue(),future);
+      await page.getByRole('button',{name:'Planı iptal et'}).click();assert.equal(await schedule.inputValue(),'');checks++;
       const heights=await page.locator('.studio-header-actions select,.studio-header-actions button').evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().height)));
       assert.equal(new Set(heights).size,1,'Studio header controls should have matching heights'); checks++;
     }finally{await admin.close();}
