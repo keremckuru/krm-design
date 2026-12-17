@@ -29,6 +29,7 @@ test('owner-only settings preserve exhibition on legacy saves and public output 
  const {exhibition:omitted,...legacy}=settings;r=await call('settings','POST',legacy);assert.equal(r.status,200);settings=await r.json();assert.deepEqual(settings.exhibition,exhibition);
  await db.prepare('UPDATE projects SET published=0 WHERE slug=?').run(slugs[0]);
  assert.equal((await(await call('public-settings','GET',undefined,false)).json()).exhibition,undefined);
+ r=await call('settings','POST',{...settings,exhibition:{...exhibition,enabled:false}});assert.equal(r.status,200);settings=await r.json();assert.equal(settings.exhibition.enabled,false);
  r=await call('settings','POST',{...settings,exhibition:null});assert.equal(r.status,200);
  assert.equal((await(await call('public-settings','GET',undefined,false)).json()).exhibition,undefined);
 });

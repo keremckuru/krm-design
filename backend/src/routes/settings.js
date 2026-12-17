@@ -93,8 +93,11 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       }
     }
     if(fields.exhibition&&JSON.stringify(fields.exhibition)!==JSON.stringify(previous.exhibition)){
-      const available=await exhibitionProjects(db,fields.exhibition.slugs);
-      if(available.filter(p=>p.images?.[0]).length!==fields.exhibition.slugs.length)fail(400,'Choose existing published exhibition projects.');
+      // Disabling or editing a saved draft must remain possible after a project is unpublished.
+      const retained=new Set(previous.exhibition?.slugs||[]);
+      const validateSlugs=fields.exhibition.enabled?fields.exhibition.slugs:fields.exhibition.slugs.filter(slug=>!retained.has(slug));
+      const available=await exhibitionProjects(db,validateSlugs);
+      if(available.filter(p=>p.images?.[0]).length!==validateSlugs.length)fail(400,'Choose existing published exhibition projects.');
     }
     const data={...previous,...fields};
     if(fields.homepageHero && fields.homepageHero!==previous.homepageHero && !(await db.prepare('SELECT 1 FROM projects WHERE slug=? AND published=1 AND deleted=0').get(fields.homepageHero))) fail(400,'Choose an existing published project.');

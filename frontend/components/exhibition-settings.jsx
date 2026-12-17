@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {useAdminPreferences as usePreferences} from './admin-language';
 import {EXHIBITION_MAX,EXHIBITION_MIN} from '../lib/exhibition';
+import './creative/home-exhibition.css';
 export default function ExhibitionSettings({settings,onChange,projects,ready,disabled}){
  const {t}=usePreferences(),[query,setQuery]=useState(''),[candidate,setCandidate]=useState('');
  const value=settings.exhibition||{enabled:false,title:'',description:'',slugs:[]},locked=!ready||disabled;
