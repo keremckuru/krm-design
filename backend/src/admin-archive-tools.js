@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import {loadPublicationNotes,withPublicationNotes} from './publication-notes.js';
 import { mediaObject } from './media-storage.js';
 import { projectImageSources } from './project-content.js';
 
@@ -20,7 +19,6 @@ const projectExport = z.object({
   published: z.boolean(), revision: z.number().int(),
   designDate: text.nullable().optional(),
   scheduledAt: text.nullable().optional(),
-  publicationNotes: z.object({caption:text,music:text}).optional(),
   descriptionEmphasis: z.object({lead:z.boolean(),closing:z.boolean()}).optional(),
   designCount: z.number().int().nullable().optional(),
   palette: z.object({primary: text.optional(), secondary: text.optional(), additional:z.array(text).nullable().optional()}).nullable().optional(),
@@ -122,14 +120,13 @@ export function createAdminArchiveTools({db, auth, json, fail, clock = Date.now}
       const projects = await db.prepare(`SELECT p.*, i.id AS archive_id FROM projects p
         LEFT JOIN project_identifiers i ON i.slug=p.slug ORDER BY p.position,p.slug`).all();
       const settings = await db.prepare('SELECT data FROM settings WHERE id=1').get();
-      const notes=await loadPublicationNotes(db);
       return archiveExport.parse({
         format: 'krm-archive-metadata', version: 1, generatedAt: new Date(clock()).toISOString(),
-        projects: projects.map(row => withPublicationNotes({
+        projects: projects.map(row => ({
           ...JSON.parse(row.data), slug: row.slug, deleted: Boolean(row.deleted), published: Boolean(row.published),
           order: row.position, updated: row.updated, revision: row.revision,
           archiveId: row.archive_id ? 'KRM—' + String(row.archive_id).padStart(3, '0') : undefined,
-        },notes.get(row.slug))),
+        })),
         settings: JSON.parse(settings.data),
         mediaAssociations: await db.prepare('SELECT slug,key FROM project_media ORDER BY slug,key').all(),
         media: await db.prepare('SELECT key,created FROM media ORDER BY key').all(),

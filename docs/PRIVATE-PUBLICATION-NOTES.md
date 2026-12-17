@@ -1,3 +1,0 @@
-# Optional private social notes
-
-Instagram caption (2200 characters) and music notes (1000 characters) are owner-only text fields in Publishing. They use the existing meta table keyed by immutable project slug and the normal project revision-guarded transaction. No new schema or social posting integration. Project JSON and public serialization never contain the notes, including older application versions. Authenticated project list and metadata export include them. Missing input preserves notes for old clients; explicit null clears; trash/restore retains; duplication does not copy. Saved notes persist in the database. Unsaved private notes deliberately do not persist to browser localStorage. No production data has been modified.

@@ -3,11 +3,6 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
-  "Private social notes":"Özel sosyal medya notları",
-  "Only you can see these saved notes. Nothing is posted to Instagram automatically.":"Kaydedilen bu notları yalnızca sen görebilirsin. Instagram'da otomatik paylaşım yapılmaz.",
-  "Instagram caption":"Instagram açıklaması",
-  "Music notes":"Müzik notları",
-  "Clear social notes":"Sosyal medya notlarını temizle",
   "Tertiary color":"Üçüncül renk",
   "Additional color":"Ek renk",
   "Additional colors":"Ek renkler",
