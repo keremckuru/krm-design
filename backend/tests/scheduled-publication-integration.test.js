@@ -47,6 +47,13 @@ for(const mode of ['local','libsql-memory'])test(mode+': schedule is durable, pr
  now=new Date(Date.parse(at)-1);
  assert(!(await call('catalog','GET',undefined,200,false)).some(x=>x.slug===slug));
  now=new Date(at);
+ // The owner may still have the editor open when the scheduled instant arrives.
+ await call(path,'PATCH',{revision:p.revision,scheduledAt:'2026-12-30T09:00:00.000Z'},400);
+ p=await call(path,'PATCH',{revision:p.revision,description:'Edit exactly at due time'});
+ assert.equal(p.scheduledAt,at);assert.equal(p.published,false);
+ const {scheduledAt:dueOmitted,...dueLegacy}=p;
+ p=await call('projects','POST',{...dueLegacy,originalSlug:slug,description:'Legacy edit at due time'});
+ assert.equal(p.scheduledAt,at);assert.equal(p.published,false);
  const due=(await call('catalog','GET',undefined,200,false)).find(x=>x.slug===slug);
  assert.equal(due.published,true);assert.equal(due.scheduledAt,undefined);assert.equal(due.revision,p.revision+1);
  const again=(await call('catalog','GET',undefined,200,false)).find(x=>x.slug===slug);assert.equal(again.revision,due.revision);
