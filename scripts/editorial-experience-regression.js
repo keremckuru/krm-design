@@ -27,16 +27,26 @@ export async function runEditorialExperienceRegression({origin,cookie,paletteFix
     const page=await ctx.newPage();await page.goto(origin);
     assert.equal(await page.locator('.home-exhibition').count(),0);
     assert.equal(await page.locator('.home-hero').count(),1);checks++;
+    await page.goto(origin+'/projects/collections');
+    assert.equal(await page.locator('[data-collection-id="featured"]').count(),0);
+    await page.goto(origin);
     await save({enabled:true,title:'Editorial fixture',description:'Four selected works',slugs});
-    await page.reload();const section=page.locator('.home-exhibition');await section.waitFor();
-    assert.equal(await section.locator('.exhibition-work').count(),2);
-    await section.locator('button').click();assert.equal(await section.locator('.exhibition-work').count(),4);
-    assert.deepEqual(await section.locator('.exhibition-work').evaluateAll(els=>els.map(el=>el.dataset.projectCover)),slugs);
+    await page.reload();
+    assert.equal(await page.locator('.home-exhibition').count(),0,'Collections must not be displayed on the homepage');
     assert.equal(await page.locator('.home-hero').count(),1);
-    assert.ok(await section.evaluate(el=>el.scrollWidth-el.clientWidth<=2));
-    await section.locator('button').click();assert.equal(await section.locator('.exhibition-work').count(),2);checks++;
     if(reduced==='reduce'){assert.equal(await page.locator('.home-hero h1').evaluate(el=>getComputedStyle(el).animationName),'none');}
     else{await page.waitForFunction(()=>document.documentElement.dataset.motionPaused==='false');}
+    await page.goto(origin+'/projects');
+    await page.locator('.portfolio-collection-nav a[href="/projects/collections"]').click();
+    await page.waitForURL(origin+'/projects/collections');
+    const card=page.locator('[data-collection-id="featured"]');await card.waitFor();
+    assert.equal(await card.locator('.portfolio-collection-cover').count(),3);
+    assert.equal(await page.locator('.portfolio-collection-work').count(),0);
+    await card.click();await page.waitForURL(origin+'/projects/collections?collection=featured');
+    const section=page.locator('.portfolio-collection-detail');await section.waitFor();
+    assert.deepEqual(await section.locator('.portfolio-collection-work').evaluateAll(els=>els.map(el=>el.dataset.projectCover)),slugs);
+    assert.ok(await section.evaluate(el=>el.scrollWidth-el.clientWidth<=2));
+    await section.locator('.portfolio-collection-back').click();await card.waitFor();checks++;
     await page.goto(origin+'/projects?view=explore&q='+encodeURIComponent(projects.find(p=>p.slug===paletteFixture).title));
     const explore=page.locator('.archive-editorial-explore');await explore.waitFor();
     const cover=explore.locator('.explore-editorial-art');await cover.scrollIntoViewIfNeeded();

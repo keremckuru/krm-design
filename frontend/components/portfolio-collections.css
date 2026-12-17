@@ -1,0 +1,29 @@
+.portfolio-collection-nav{display:flex;gap:clamp(18px,3vw,36px);border-bottom:1px solid var(--line);margin:0 0 clamp(16px,2.5vw,30px);align-items:center}
+.portfolio-collection-nav a{min-height:44px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-size:14px;position:relative;opacity:.66}
+.portfolio-collection-nav a[aria-current=page]{opacity:1;font-weight:600}
+.portfolio-collection-nav a[aria-current=page]::after{content:'';position:absolute;bottom:-1px;inset-inline:0;height:2px;background:currentColor}
+.portfolio-collections-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,40px);align-items:start;padding-block:8px 50px}
+.portfolio-collection-card,.portfolio-collection-work{min-width:0;color:var(--ink);text-decoration:none;display:block}
+.portfolio-collection-preview{display:grid;grid-template-columns:1fr 1fr;gap:4px;aspect-ratio:1.5;overflow:hidden}
+.portfolio-collection-preview.has-three{grid-template-columns:1.2fr 1fr .8fr;grid-template-rows:1fr;align-items:center}
+.portfolio-collection-preview.has-three .portfolio-collection-cover{aspect-ratio:4/5;width:100%}
+.portfolio-collection-preview:not(.has-three) .portfolio-collection-cover{height:100%}
+.portfolio-collection-cover,.portfolio-collection-art{position:relative;overflow:hidden;min-height:0;min-width:0;background:color-mix(in srgb,var(--ink) 5%,var(--paper))}
+.portfolio-collection-cover img,.portfolio-collection-art img{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}
+.portfolio-collection-caption{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:12px}
+.portfolio-collection-caption h2{font-size:clamp(15px,1.6vw,23px);font-weight:500;letter-spacing:-.025em;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.portfolio-collection-caption span{font-size:12px;opacity:.75}
+.portfolio-collection-caption .portfolio-collection-arrow{font-size:18px}
+.portfolio-collection-card:hover h2,.portfolio-collection-work:hover h2{text-decoration:underline;text-underline-offset:4px}
+.portfolio-collection-back{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:inherit;text-decoration:none;gap:7px}
+.portfolio-collection-heading{display:flex;justify-content:space-between;gap:20px;align-items:end;margin:18px 0 32px;min-width:0}
+.portfolio-collection-heading h1{font-family:inherit;font-size:clamp(32px,5.2vw,72px);line-height:1.04;letter-spacing:-.045em;font-weight:500;margin:0;overflow-wrap:anywhere}
+.portfolio-collection-heading p{font-size:14px;line-height:1.6;max-width:58ch;margin:12px 0 0}
+.portfolio-collection-heading>span{font-size:13px;white-space:nowrap}
+.portfolio-collection-works{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:clamp(16px,2.5vw,32px);padding-bottom:45px}
+.portfolio-collection-art{aspect-ratio:4/5}
+.portfolio-collection-work .portfolio-collection-caption h2{font-size:15px}
+.portfolio-collection-empty{padding:24px 0 60px}
+.portfolio-collection-nav a:focus-visible,.portfolio-collection-card:focus-visible,.portfolio-collection-work:focus-visible,.portfolio-collection-back:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+@media(max-width:900px){.portfolio-collections-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-collection-works{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.portfolio-collections-grid{grid-template-columns:1fr}.portfolio-collection-works{grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-collection-heading{align-items:start;flex-direction:column;gap:8px}}

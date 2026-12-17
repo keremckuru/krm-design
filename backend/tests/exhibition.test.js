@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {openDatabase} from '../src/database.js';
 import {localDatabase} from '../src/database-adapter.js';
 import {createApp} from '../src/app.js';
-import {resolveExhibition,exploreSelection,exhibitionChoices} from '../../frontend/lib/exhibition.js';
+import {resolveExhibition,exploreSelection,exhibitionChoices,portfolioCollections} from '../../frontend/lib/exhibition.js';
 test('curated order, publication safety, disabled and insufficient collections',()=>{
  const projects=['a','b','c','d','e'].map(slug=>({slug,published:true,images:['/images/'+slug+'.webp']}));
  const config={enabled:true,title:'Nordic study',description:'',slugs:['d','b','a','c']};
@@ -41,4 +41,16 @@ test('admin collection choices use explicit kit membership, alphabetical project
  assert.deepEqual(eligible.map(p=>p.slug),['a','b','z']);
  assert.deepEqual(groups.map(g=>g.title),['Nordic kits']);
  assert.deepEqual(groups[0].members.map(p=>p.slug),['a','z']);
+});
+
+test('portfolio collections retain the curated order and expose only published kit sets with two or more members',()=>{
+ const id='12345678-1234-4123-8123-123456789abc',other='22345678-1234-4123-8123-123456789abc';
+ const p=(slug,role,extra={})=>({slug,title:slug,published:true,images:['/cover.webp'],kitCollection:{id,title:'Nordic kits',role},...extra});
+ const projects=[p('away','away'),p('home','home'),p('draft','third',{published:false}),p('single','home',{kitCollection:{id:other,title:'Single',role:'home'}}),p('a','home',{kitCollection:null}),p('b','home',{kitCollection:null})];
+ const config={enabled:true,title:'Selection',slugs:['a','away','b','home']};
+ const sets=portfolioCollections(config,projects);
+ assert.deepEqual(sets.map(c=>c.id),['featured',id]);
+ assert.deepEqual(sets[0].projects.map(p=>p.slug),config.slugs);
+ assert.deepEqual(sets[1].projects.map(p=>p.slug),['home','away']);
+ assert.deepEqual(portfolioCollections({...config,enabled:false},projects).map(c=>c.id),[id]);
 });

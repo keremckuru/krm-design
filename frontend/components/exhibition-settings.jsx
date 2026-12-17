@@ -14,7 +14,7 @@ export default function ExhibitionSettings({settings,onChange,projects,ready,dis
  const matches=p=>[p.title,p.country,p.team,p.brand,p.kitCollection?.title].some(x=>String(x||'').toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale)));
  const available=(selected?selected.members:eligible).filter(p=>!value.slugs.includes(p.slug)&&matches(p));
  const valid=value.title.trim()&&value.slugs.length>=EXHIBITION_MIN&&value.slugs.every(s=>bySlug.has(s));
- return <details className="editor-section studio-exhibition-settings"><summary>{t('Homepage exhibition')}</summary>
+ return <details className="editor-section studio-exhibition-settings"><summary>{t('Portfolio collection')}</summary>
  <p className="admin-hint">{t('Choose 4–6 published projects. The exhibition is hidden when disabled.')}</p>
  <label className="studio-exhibition-toggle"><input type="checkbox" checked={value.enabled} disabled={locked||(!valid&&!value.enabled)} onChange={e=>update({enabled:e.target.checked})}/><span>{t('Show exhibition')}</span></label>
  <div className="studio-exhibition-source">
