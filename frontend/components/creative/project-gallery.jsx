@@ -23,16 +23,17 @@ function ViewIcon({kind}){
 }
 export default function ProjectGallery({project}){
  const {t,theme,locale}=usePreferences(),ref=useRef(null),running=useAutonomousMotion(ref);
- const [selectedIndex,setIndex]=useState(0),[outgoing,setOutgoing]=useState(null),[busy,setBusy]=useState(false),[inspect,setInspect]=useState(null),[galleryMode,setGalleryMode]=useState(null),[renderRequested,setRenderRequested]=useState(false),[mobile,setMobile]=useState(true),[colors,setColors]=useState([]),[error,setError]=useState(''),[swiped,setSwiped]=useState(false);
+ const [selectedIndex,setIndex]=useState(0),[outgoing,setOutgoing]=useState(null),[busy,setBusy]=useState(false),[inspect,setInspect]=useState(null),[galleryMode,setGalleryMode]=useState(null),[renderRequested,setRenderRequested]=useState(false),[viewportMobile,setViewportMobile]=useState(null),[colors,setColors]=useState([]),[error,setError]=useState(''),[swiped,setSwiped]=useState(false);
  const stage=useRef(null),current=useRef(null),gesture=useRef(null),pointers=useRef(new Set()),suppressClick=useRef(0),navigation=useRef(null),displayed=useRef(0);
  const [loader]=useState(()=>createGalleryLoader(()=>new Image(),8,{recoveryUrl:publicMediaRecoveryUrl}));
+ const mobile=viewportMobile??true;
  const count=project.images?.length||0;
  const renders=renderViewEntries(project),renderActive=renderRequested&&renders.length>0;
  const mode=renderActive?'render':(galleryMode??(mobile?'spatial':'gallery'));
  const selectGallery=next=>{setGalleryMode(next);setRenderRequested(false);};
  const index=galleryIndex(selectedIndex,count);
  const imagesKey=JSON.stringify(project.images);
- useEffect(()=>{const query=matchMedia('(max-width: 767px)'),update=()=>setMobile(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
+ useEffect(()=>{const query=matchMedia('(max-width: 767px)'),update=()=>setViewportMobile(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
  useEffect(()=>{let live=true;extractPalette(project.images?.[0]).then(value=>{if(live)setColors(value);});return()=>{live=false;};},[project.images?.[0]]);
  useEffect(()=>{
   const initial=galleryIndex(displayed.current,count);
@@ -77,7 +78,7 @@ export default function ProjectGallery({project}){
  const neighbors=mobile&&mode==='spatial'?adjacentIndices(index,count,typeof navigator==='undefined'?undefined:navigator.connection).filter(i=>project.images[i]!==project.images[index]):[];
  const spatial=mode==='spatial'&&!mobile;
  const number=n=>n.toLocaleString(locale);
- return <section className={'creative-project creative-surface project-viewer'+(renders.length?' has-render-views':'')} ref={ref} tabIndex={0} aria-label={t('Image gallery')} data-project-hero={project.slug} data-image-index={index} data-render-active={renderActive?'true':undefined} data-view-mode={mode} style={{'--project-mat':bg,'--project-ink':readableInk(bg)}} onKeyDown={e=>{
+ return <section className={'creative-project creative-surface project-viewer'+(renders.length?' has-render-views':'')} ref={ref} tabIndex={0} aria-label={t('Image gallery')} data-project-hero={project.slug} data-image-index={index} data-render-active={renderActive?'true':undefined} data-view-mode={mode} data-view-ready={viewportMobile!==null?'true':undefined} style={{'--project-mat':bg,'--project-ink':readableInk(bg)}} onKeyDown={e=>{
   if(renderActive||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   if(e.target!==e.currentTarget&&!e.target.classList.contains('creative-project-image'))return;
   e.preventDefault();move(e.key==='ArrowRight'?1:-1);
