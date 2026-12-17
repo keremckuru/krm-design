@@ -1,3 +1,4 @@
+import {collectionMediaIsPublic} from '../collection-settings.js';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { createLocalMediaStorage, mediaObject } from '../media-storage.js';
@@ -97,7 +98,7 @@ export function createMediaModule({ db, mediaDir, storage = createLocalMediaStor
     if (!(await db.prepare('SELECT 1 FROM media WHERE key=?').get(key))) fail(404, 'Image not found.');
     // Authorize before reading bytes or generating a delivery representation.
     // Revision history retains files but never grants anonymous visibility.
-    if (!transferAuthorized && !(await auth.getUser(req)) && (original || !(await db.prepare('SELECT 1 FROM project_media m JOIN projects p ON p.slug=m.slug WHERE m.key=? AND p.published=1 AND p.deleted=0 LIMIT 1').get(key)))) {
+    if (!transferAuthorized && !(await auth.getUser(req)) && (original || !(await db.prepare('SELECT 1 FROM project_media m JOIN projects p ON p.slug=m.slug WHERE m.key=? AND p.published=1 AND p.deleted=0 LIMIT 1').get(key)) && !(await collectionMediaIsPublic(db,key)))) {
       fail(404, 'Image not found.');
     }
     if (original) {

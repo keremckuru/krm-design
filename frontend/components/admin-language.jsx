@@ -3,6 +3,23 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Collections":"Koleksiyonlar",
+  "Editorial collection":"Tematik koleksiyon",
+  "Manage portfolio collections.":"Portfolyo koleksiyonlarını yönet.",
+  "Featured collection":"Öne çıkan koleksiyon",
+  "Thumbnail":"Kapak görseli",
+  "Banner":"Banner",
+  "Automatic preview":"Otomatik önizleme",
+  "Choose a project image":"Proje görseli seç",
+  "Upload image":"Görsel yükle",
+  "View published collection":"Yayındaki koleksiyonu gör",
+  "Remove collection":"Koleksiyonu kaldır",
+  "Remove this collection? Projects will not be deleted.":"Bu koleksiyon kaldırılsın mı? Projeler silinmeyecek.",
+  "Kit membership is assigned in the project editor. Here you can change the collection presentation and order.":"Forma üyeliği proje düzenleyicisinde belirlenir. Burada koleksiyon sunumunu ve sıralamasını değiştirebilirsin.",
+  "A published collection needs a title and at least two published projects.":"Yayınlanacak koleksiyon için ad ve en az iki yayında proje gerekli.",
+  "Collection management is not available on this backend yet.":"Koleksiyon yönetimi sunucuda henüz hazır değil.",
+  "Uploading collection image…":"Koleksiyon görseli yükleniyor…",
+  "Collection image uploaded. Save settings to publish changes.":"Görsel yüklendi. Değişiklikleri yayınlamak için ayarları kaydet.",
   "Existing kit collections":"Mevcut forma koleksiyonları",
   "All projects":"Tüm projeler",
   "Published projects in this collection: {count}":"Bu koleksiyondaki yayında olan projeler: {count}",

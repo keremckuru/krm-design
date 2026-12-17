@@ -1,3 +1,4 @@
+import {collectionMediaSources} from '../../frontend/lib/collection-studio.js';
 import {renderViewEntries} from '../../frontend/lib/render-views.js';
 import {brandOptions} from '../../frontend/lib/brand-identity.js';
 import {summarizeDesignCounts} from './admin-archive-tools.js';
@@ -17,7 +18,7 @@ export function usageWarning(bytes,limit,thresholds=[75,90,100]) {
 
 // Pure accounting: ledger keys, not checksums, are physical identities. Equal bytes
 // stored under two different keys still consume storage twice.
-export function calculateArchiveStatistics({rows,media,objects,revisions,meta}) {
+export function calculateArchiveStatistics({rows,media,objects,revisions,meta,collections=[]}) {
   const projects=rows.map(row=>({...JSON.parse(row.data),slug:row.slug,published:!!row.published,deleted:!!row.deleted}));
   const active=projects.filter(p=>!p.deleted), ledger=new Map(objects.map(o=>[o.key,o]));
   const mappings=new Map(meta.filter(m=>m.key.startsWith('originalWebp:')).map(m=>[m.key.slice(13),JSON.parse(m.value)]));
@@ -42,6 +43,7 @@ export function calculateArchiveStatistics({rows,media,objects,revisions,meta}) 
     for(const block of p.contentBlocks||[])for(const key of keysFor(block.images.map(i=>i.src)))(block.category==='Inspiration'?inspiration:other).add(key);
     for(const key of keysFor(renderViewEntries(p).map(i=>i.src)))other.add(key);
   }
+  const collectionUrls=collectionMediaSources(collections);own('collection-studio',collectionUrls,current);for(const key of keysFor(collectionUrls))other.add(key);
   for(const row of revisions)own(row.slug,sources(JSON.parse(row.data)),history);
   const projectStats=projects.map(p=>{
     const galleryUrls=unique(p.images||[]), inspirationUrls=unique((p.contentBlocks||[]).filter(b=>b.category==='Inspiration').flatMap(b=>b.images.map(i=>i.src)));
@@ -85,7 +87,8 @@ export function createArchiveStatistics({db,auth,json,config={},diagnostics=()=>
       const objects=await db.prepare('SELECT key,size,variant FROM storage_objects').all();
       const revisions=await db.prepare('SELECT slug,data FROM revisions').all();
       const meta=await db.prepare("SELECT key,value FROM meta WHERE key='storageInventoryVerified' OR key LIKE 'originalWebp:%'").all();
-      const result=calculateArchiveStatistics({rows,media,objects,revisions,meta});
+      const settings=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
+      const result=calculateArchiveStatistics({rows,media,objects,revisions,meta,collections:settings.collections});
       const reservations=await db.prepare('SELECT COUNT(*) AS count,COALESCE(SUM(size),0) AS bytes FROM storage_reservations').get();
       result.storage.pendingReservationBytes=reservations.bytes;
       result.storage.pendingReservations=reservations.count;

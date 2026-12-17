@@ -1,3 +1,4 @@
+import {collectionsSchema,validateCollections,publicCollectionCatalog} from '../collection-settings.js';
 import { z } from 'zod';
 import {exhibitionSchema,exhibitionProjects,publicExhibition} from '../exhibition-settings.js';
 import {locales} from '../../../frontend/lib/locale-registry.js';
@@ -58,6 +59,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
   async function publicSettings() {
     const data=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
     const exhibition=await publicExhibition(db,data.exhibition);delete data.exhibition;if(exhibition)data.exhibition=exhibition;
+    const collectionCatalog=await publicCollectionCatalog(db,data);delete data.collections;if(collectionCatalog!==undefined)data.collectionCatalog=collectionCatalog;
     return json(data);
   }
 
@@ -65,7 +67,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
     await auth.requireAdmin(req);
     await initializeHomepageHero(db);
     const row = (await db.prepare('SELECT * FROM settings WHERE id=1').get());
-    return json({ seasonal:defaultSeasonal, ...JSON.parse(row.data), revision: row.revision });
+    return json({ seasonal:defaultSeasonal, ...JSON.parse(row.data), revision: row.revision, collectionStudioVersion:1 });
   }
 
   async function save(req) {
@@ -79,6 +81,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       homepageHeroMode: z.enum(['manual','daily-random']).optional(),
       seasonal: seasonalSchema.optional(),
       exhibition: exhibitionSchema,
+      collections: collectionsSchema,
     }).parse(await parseBody(req));
     const previous=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
     if(fields.seasonal?.heroes){
@@ -99,6 +102,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       const available=await exhibitionProjects(db,validateSlugs);
       if(available.filter(p=>p.images?.[0]).length!==validateSlugs.length)fail(400,'Choose existing published exhibition projects.');
     }
+    await validateCollections(db,fields.collections,previous,fail);
     const data={...previous,...fields};
     if(fields.homepageHero && fields.homepageHero!==previous.homepageHero && !(await db.prepare('SELECT 1 FROM projects WHERE slug=? AND published=1 AND deleted=0').get(fields.homepageHero))) fail(400,'Choose an existing published project.');
     const changed = (await db.prepare('UPDATE settings SET data=?,revision=revision+1 WHERE id=1 AND revision=?').run(
@@ -106,7 +110,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       revision
     ));
     if (!changed.changes) fail(409, 'Settings changed in another session. Reload before saving.');
-    return json({ ...data, revision: revision + 1 });
+    return json({ ...data, revision: revision + 1, collectionStudioVersion:1 });
     });
   }
 

@@ -24,10 +24,12 @@ export async function runEditorialLocalesRegression({origin,cookie}){
     await ctx.addCookies([{name:'krm-language',value:locale,url:origin},{name:'krm-theme',value:locale==='ar'||locale==='ru'?'dark':'light',url:origin}]);
     await ctx.route('**/*',route=>{const r=route.request();if(new URL(r.url()).origin!==new URL(origin).origin||!['GET','HEAD','OPTIONS'].includes(r.method()))return route.abort();return r.resourceType()==='image'?route.fulfill({status:200,contentType:'image/webp',body:img}):route.continue();});
     const page=await ctx.newPage();await page.goto(origin);
-    const ex=page.locator('.home-exhibition');await ex.waitFor();
-    assert.equal(await ex.locator('button').textContent().then(s=>s.trim()),(exhibitionCopy('View collection',locale)||'View collection')+' ↗',locale);
-    assert.ok(await ex.evaluate(el=>el.scrollWidth-el.clientWidth<=2),locale+' exhibition overflow');
+    assert.equal(await page.locator('.home-exhibition').count(),0);
     assert.equal(await page.locator('.home-hero').count(),1);
+    await page.goto(origin+'/projects/collections');
+    const ex=page.locator('.portfolio-collections-grid');await ex.waitFor();
+    assert.equal(await page.locator('.portfolio-collection-nav a[aria-current="page"]').textContent().then(s=>s.trim()),exhibitionCopy('Collections',locale)||'Collections',locale);
+    assert.ok(await ex.evaluate(el=>el.scrollWidth-el.clientWidth<=2),locale+' collection overflow');
     await page.goto(origin+'/projects?view=explore');
     const explore=page.locator('.archive-editorial-explore');await explore.waitFor();
     const rows=explore.locator('.explore-editorial-rows button');await rows.nth(1).waitFor();

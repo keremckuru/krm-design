@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {openDatabase} from '../src/database.js';
+import {localDatabase} from '../src/database-adapter.js';
+import {createApp} from '../src/app.js';
+import {collectionRecord,collectionRecords,resolveCollectionRecords} from '../../frontend/lib/collection-studio.js';
+import {collectionMediaIsPublic} from '../src/collection-settings.js';
+test('legacy curated selection is retained and kit records follow dynamic membership',()=>{
+ const id='12345678-1234-4123-8123-123456789abc';
+ const p=(slug,role,published=true)=>({slug,published,images:['/images/a.webp'],kitCollection:{id,title:'Kit',role}});
+ const projects=[p('home','home'),p('away','away'),p('draft','third',false)];
+ const old={exhibition:{title:'Nordic',enabled:true,slugs:['away','home'],description:'test'}};
+ const records=collectionRecords(old,projects);assert.equal(records.length,2);
+ assert.deepEqual(records[0].slugs,['away','home']);assert.equal(records[0].featured,true);
+ const publicRecords=resolveCollectionRecords(records,projects);assert.deepEqual(publicRecords.map(c=>c.slugs),[['away','home'],['home','away']]);
+ records[1].enabled=false;assert.equal(resolveCollectionRecords(records,projects).length,1);
+ assert.equal(resolveCollectionRecords(records,projects.map(p=>({...p,published:false}))).length,0);
+});
+test('collection settings are owner-only, keep drafts private, and grant only published collection art',async t=>{
+ const db=localDatabase(openDatabase(':memory:'));t.after(()=>db.close());
+ const token='f'.repeat(64),origin='http://localhost:3000';
+ await db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),'qa@example.invalid',Date.now()+60000);
+ const app=createApp({db,origin,mediaDir:process.cwd()});
+ const call=(path,method='GET',body,owner=true)=>app(new Request(origin+'/api/'+path,{method,headers:{origin,...(owner?{cookie:'krm-session='+token}:{}),'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}));
+ let settings=await(await call('settings')).json();assert.equal(settings.collectionStudioVersion,1);
+ const projects=await(await call('catalog')).json(),slugs=projects.slice(0,2).map(p=>p.slug);
+ const key='12345678-1234-4123-8123-123456789abc.webp';await db.prepare('INSERT INTO media VALUES(?,?)').run(key,new Date().toISOString());
+ const record={...collectionRecord('22345678-1234-4123-8123-123456789abc'),title:'Draft secret',slugs,banner:'/api/media/'+key};
+ const save=async collections=>{const r=await call('settings','POST',{...settings,collections});assert.equal(r.status,200,await r.clone().text());settings=await r.json();};
+ assert.equal((await call('settings','POST',{...settings,collections:[record]},false)).status,401);
+ await save([record]);let pub=await(await call('public-settings','GET',undefined,false)).json();assert.equal(pub.collections,undefined);assert.deepEqual(pub.collectionCatalog,[]);assert.equal(await collectionMediaIsPublic(db,key),false);
+ await save([{...record,enabled:true}]);pub=await(await call('public-settings','GET',undefined,false)).json();assert.equal(pub.collectionCatalog[0].banner,record.banner);assert.equal(await collectionMediaIsPublic(db,key),true);
+ await db.prepare('UPDATE projects SET published=0 WHERE slug=?').run(slugs[0]);assert.equal(await collectionMediaIsPublic(db,key),false);
+ await save([{...record,enabled:false}]);assert.equal(await collectionMediaIsPublic(db,key),false);
+});

@@ -12,7 +12,8 @@ export default async function Collections({searchParams}){
  let collections;
  try{
   const [projects,settings]=await Promise.all([catalog(),siteSettings().catch(()=>({}))]);
-  collections=portfolioCollections(settings.exhibition,sliceForClient(projects));
+  const compact=sliceForClient(projects),bySlug=new Map(compact.map(p=>[p.slug,p]));
+  collections=Array.isArray(settings.collectionCatalog)?settings.collectionCatalog.map(c=>({...c,projects:c.slugs.map(s=>bySlug.get(s)).filter(Boolean)})).filter(c=>c.projects.length>=2):portfolioCollections(settings.exhibition,compact);
  }catch{
   return <main><SiteHeader/><section className="section-wrap"><h1><T>Archive temporarily unavailable</T></h1><p><T>Please refresh in a moment.</T></p></section><SiteFooter/></main>;
  }
