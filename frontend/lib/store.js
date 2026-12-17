@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { initialProjects } from './catalog.js';
 import { backendBase, cloudEnvironment } from './backend.js';
 import {discoveryMetadata} from './portfolio-discovery.js';
+import {publicReadTimeout} from './public-read-budget.js';
 
 function getBackendBase() {
     return backendBase();
@@ -15,7 +16,7 @@ async function get(path, authenticated = false) {
     const response = await fetch(getBackendBase() + '/api/' + path, {
         cache: 'no-store',
         headers,
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(publicReadTimeout(path, authenticated, cloudEnvironment())),
     });
     if (!response.ok) throw new Error('Portfolio service unavailable');
     return response.json();
