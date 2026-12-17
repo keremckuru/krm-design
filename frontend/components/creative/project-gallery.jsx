@@ -9,6 +9,7 @@ import {readableInk,validHex} from '@/lib/creative';
 import {publicMediaRecoveryUrl} from '@/lib/media';
 import {renderViewEntries} from '@/lib/render-views';
 import RenderView from './render-view';
+import {projectTransitionName} from '@/lib/project-transition';
 import {adjacentIndices,createGalleryLoader,createGalleryNavigation,GALLERY_FADE_MS,galleryIndex,swipeAxis,swipeDirection} from '@/lib/gallery-navigation';
 import './creative.css';
 import './project-gallery.css';
@@ -101,7 +102,7 @@ export default function ProjectGallery({project}){
    if(performance.now()<suppressClick.current){e.preventDefault();return;}
    setInspect({index,trigger:e.currentTarget});
   }}>
-   {[...new Set([outgoing,index].filter(i=>i!==null&&i>=0&&i<count))].map(i=><span key={project.images[i]} ref={i===index?current:undefined} className={'project-viewer-layer'+(i!==index?' is-outgoing':'')} aria-hidden={i!==index?true:undefined}>
+   {[...new Set([outgoing,index].filter(i=>i!==null&&i>=0&&i<count))].map(i=><span key={project.images[i]} ref={i===index?current:undefined} data-transition-cover={i===0&&i===index?project.slug:undefined} style={i===0&&i===index?{'--krm-cover-transition':projectTransitionName(project.slug)}:undefined} className={'project-viewer-layer'+(i!==index?' is-outgoing':'')} aria-hidden={i!==index?true:undefined}>
     <GalleryArtwork project={project} index={i} loader={loader}/>
    </span>)}
   </button>

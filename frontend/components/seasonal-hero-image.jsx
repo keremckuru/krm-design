@@ -38,6 +38,7 @@ export default function SeasonalHeroImage({
     return (
         <Link
             className="hero-image"
+            data-project-cover={hero.slug}
             href={'/projects/'+hero.slug}
         >
             <Image

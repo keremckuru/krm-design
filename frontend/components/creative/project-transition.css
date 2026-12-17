@@ -1,0 +1,11 @@
+/* Cross-document transition is a progressive enhancement, scoped to opt-in
+public pages. An unsupported browser follows the same original anchor link. */
+.project-viewer-layer[data-transition-cover] img{view-transition-name:var(--krm-cover-transition)}
+::view-transition-group(*){animation-duration:540ms;animation-timing-function:cubic-bezier(.22,.75,.2,1)}
+::view-transition-group(root){animation-duration:260ms}
+::view-transition-old(root){animation:krm-page-out 220ms ease-out both}
+::view-transition-new(root){animation:krm-page-in 280ms ease-out both}
+@keyframes krm-page-out{to{opacity:0}}
+@keyframes krm-page-in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+html[data-motion-paused=true]::view-transition-group(*),html[data-motion-paused=true]::view-transition-old(*),html[data-motion-paused=true]::view-transition-new(*){animation:none!important}

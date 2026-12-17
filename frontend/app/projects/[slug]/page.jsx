@@ -1,3 +1,4 @@
+import ProjectTransition from '@/components/creative/project-transition';
 import {DesignDate} from '@/components/design-date';
 import { T } from '@/components/preferences';
 import { notFound } from 'next/navigation';
@@ -38,6 +39,7 @@ export default async function Project({ params, searchParams }) {
     const {lang:sharedLocale}=await searchParams;
     return (
         <main>
+            <ProjectTransition/>
             <SiteHeader />
             <section className="page-heading">
                 <ArchiveReturnLink/>
