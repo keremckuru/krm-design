@@ -17,7 +17,13 @@ export async function runFinalRenderRegression({session,origin,paletteFixture}){
      await route.fulfill({status:200,contentType:'image/webp',body:fixtures[back?1:0]});
    });
    await page.goto(origin+'/projects/'+paletteFixture);
-   await page.locator('.project-viewer-modes button').last().click();
+   const viewer=page.locator('.project-viewer'),modes=viewer.locator('.project-viewer-modes');
+   const single=modes.locator('[data-gallery-mode=gallery]'),spatial=modes.locator('[data-gallery-mode=spatial]'),render=modes.locator('[data-gallery-mode=render]');
+   await page.waitForFunction(w=>document.querySelector('.project-viewer')?.dataset.viewMode===(w<768?'spatial':'gallery'),width);
+   for(const control of [single,spatial,render]){assert.ok(await control.isVisible());assert.ok(await control.getAttribute('aria-label'));const box=await control.boundingBox();assert.ok(box.width>=44&&box.height>=44);}
+   await single.click();assert.equal(await viewer.getAttribute('data-view-mode'),'gallery');assert.equal(await single.getAttribute('aria-pressed'),'true');assert.equal(await viewer.locator('.mobile-spatial-preview').count(),0);
+   await spatial.click();assert.equal(await viewer.getAttribute('data-view-mode'),'spatial');assert.equal(await spatial.getAttribute('aria-pressed'),'true');
+   await render.click();assert.equal(await viewer.getAttribute('data-view-mode'),'render');assert.equal(await spatial.getAttribute('aria-pressed'),'false');assert.equal(await render.getAttribute('aria-pressed'),'true');
    const rv=page.locator('.render-object');await rv.waitFor();
    const stage=rv.locator('.render-view-stage');await page.waitForFunction(()=>document.querySelector('.render-view-stage')?.dataset.shownSide==='front');
    assert.equal(await rv.locator('.render-object-swatches button').count(),5);
@@ -38,7 +44,9 @@ export async function runFinalRenderRegression({session,origin,paletteFixture}){
    await page.waitForFunction(()=>document.querySelector('.render-view-stage')?.dataset.shownSide==='front');
    assert.equal(await rv.locator('.render-view-image img').getAttribute('src'),front);
    const geometry=await rv.evaluate(el=>{const img=el.querySelector('.render-view-image img'),r=img.getBoundingClientRect(),s=el.querySelector('.render-view-stage').getBoundingClientRect();return {fit:getComputedStyle(img).objectFit,filter:getComputedStyle(img).filter,overflow:el.scrollWidth-el.clientWidth,contained:r.left>=s.left-1&&r.right<=s.right+1&&r.top>=s.top-1&&r.bottom<=s.bottom+1};});
-   assert.equal(geometry.fit,'contain');assert.equal(geometry.filter,'none');assert.ok(geometry.contained&&geometry.overflow<=2,JSON.stringify({width,locale,geometry}));checks++;
+   assert.equal(geometry.fit,'contain');assert.equal(geometry.filter,'none');assert.ok(geometry.contained&&geometry.overflow<=2,JSON.stringify({width,locale,geometry}));
+   await render.click();assert.equal(await viewer.getAttribute('data-view-mode'),'spatial');assert.equal(await spatial.getAttribute('aria-pressed'),'true');
+   await single.click();assert.equal(await viewer.getAttribute('data-view-mode'),'gallery');checks++;
   }finally{await ctx.close();}
  }
  console.log('PASS '+checks+' final Render View responsive checks.');
