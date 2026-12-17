@@ -26,6 +26,10 @@ const outfit = Outfit({
     display: 'swap',
 });
 
+// Leave headroom for the bounded public cold-start read on Vercel Fluid Compute.
+// Confirm the deployment project's function-duration entitlement before release.
+export const maxDuration = 90;
+
 export const metadata = {
     metadataBase: new URL('https://krmdesign.vercel.app'),
     title: "KRM Design — Football, Reframed",
