@@ -2,6 +2,8 @@ import {kitCollectionId,kitCollectionTitleLimit,kitRoles} from '../../../fronten
 import {applyBrandChange,brandIdentityError,MAX_COLLABORATIONS} from '../../../frontend/lib/brand-identity.js';
 import {validDesignDate} from '../../../frontend/lib/design-date.js';
 import { z } from 'zod';
+import {MAX_EXTRA_COLOURS} from '../../../frontend/lib/palette-colours.js';
+import {validPublicationTime} from '../../../frontend/lib/publication-schedule.js';
 import { initializeHomepageHero } from '../homepage-hero.js';
 import { projectFromRow } from '../database.js';
 import { stringField, integerField } from '../validation.js';
@@ -10,11 +12,13 @@ import {instagramPostUrl,projectImageSources} from '../project-content.js';
 const imagePath = z.string().regex(/^\/(images\/[a-zA-Z0-9_-]+\.(webp|png|jpg)|api\/media\/[a-f0-9-]+\.webp)$/);
 const contentBlock=z.object({heading:stringField({trim:true,max:200}).optional(),description:stringField({max:10000}).optional(),category:z.enum(['Inspiration','Design Details','Design Process','Behind the Scenes','Custom']).optional(),images:z.array(z.object({src:imagePath,alt:stringField({max:300}).optional(),decorative:z.boolean().optional()}).strict()).min(1).max(12)}).strict();
 const paletteColor=z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).transform(value=>value.toUpperCase()).nullable().optional();
-export const paletteSchema=z.object({primary:paletteColor,secondary:paletteColor}).strict().nullable().optional();
+const additionalPaletteColor=z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).transform(value=>value.toUpperCase());
+export const paletteSchema=z.object({primary:paletteColor,secondary:paletteColor,additional:z.array(additionalPaletteColor).max(MAX_EXTRA_COLOURS).nullable().optional()}).strict().nullable().optional();
 export function mergePalette(previous,change){
   if(change===null)return undefined;
   const next={...(previous||{})};
   for(const key of ['primary','secondary'])if(change&&Object.hasOwn(change,key)){if(change[key]===null)delete next[key];else if(change[key]!==undefined)next[key]=change[key];}
+  if(change&&Object.hasOwn(change,'additional')){if(change.additional?.length)next.additional=change.additional;else if(change.additional!==undefined)delete next.additional;}
   return Object.keys(next).length?next:undefined;
 }
 
@@ -38,6 +42,7 @@ export const projectSchema = z.object({
   descriptionEmphasis: z.object({lead:z.boolean(),closing:z.boolean()}).strict().optional(),
   designCount: z.number().int().min(0).max(10000).nullable().optional(),
   published: z.boolean(),
+  scheduledAt: z.string().refine(validPublicationTime,'Choose a valid UTC publication time.').nullable().optional(),
   featured: z.boolean(),
   homepage: z.boolean().default(true),
   revision: integerField().positive().optional(),
@@ -49,7 +54,7 @@ export const projectSchema = z.object({
   instagramUrl:z.string().trim().max(500).refine(value=>!!instagramPostUrl(value),'Use an HTTPS Instagram post, reel or share URL.').transform(instagramPostUrl).nullable().optional(),
 });
 
-export function createProjectsModule({ db, fail, json, parseBody }) {
+export function createProjectsModule({ db, fail, json, parseBody, clock = () => new Date() }) {
   const orderRevision = async () =>
     Number((await db.prepare("SELECT value FROM meta WHERE key='orderRevision'").get()).value);
 
@@ -94,12 +99,43 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
     }
   }
 
+  // A single durable transition, serialized with all revision-guarded mutations.
+  // No background cron, no early visibility, no change to Worker authorization.
+  async function publishDue() {
+    const now=clock().toISOString();
+    return db.transaction(async()=>{
+      const rows=await db.prepare(selection+" WHERE p.deleted=0 AND p.published=0 AND json_extract(p.data,'$.scheduledAt') IS NOT NULL AND json_extract(p.data,'$.scheduledAt')<=? ORDER BY p.slug").all(now);
+      for(const row of rows){
+        const data=JSON.parse(row.data);
+        if(!validPublicationTime(data.scheduledAt)||data.scheduledAt>now)continue;
+        await snapshot(row);
+        delete data.scheduledAt;
+        data.published=true;
+        await db.prepare('UPDATE projects SET data=?,published=1,revision=revision+1,updated=? WHERE slug=? AND revision=? AND deleted=0 AND published=0').run(JSON.stringify(data),now,row.slug,row.revision);
+      }
+    });
+  }
+  function normalizeSchedule(data, schedule) {
+    delete data.scheduledAt;
+    if(schedule==null)return;
+    if(data.published)fail(400,'A published project cannot have a pending schedule.');
+    if(!validPublicationTime(schedule)||schedule<=clock().toISOString())fail(400,'Choose a publication time in the future.');
+    data.scheduledAt=schedule;
+  }
   async function catalog() {
-    return json((await db.prepare(selection+' WHERE p.deleted=0 AND p.published=1 ORDER BY p.position,p.slug').all()).map(projectFromRow));
+    return db.transaction(async()=>{
+    await publishDue();
+    return json((await db.prepare(selection+' WHERE p.deleted=0 AND p.published=1 ORDER BY p.position,p.slug').all()).map(row=>{
+      const project=projectFromRow(row);
+      delete project.scheduledAt;
+      return project;
+    }));
+    });
   }
 
   async function list(url) {
     return db.transaction(async () => {
+    await publishDue();
     const trash = url.searchParams.get('trash') === '1';
     return json(
       (await db.prepare(selection+' WHERE p.deleted=? ORDER BY p.position,p.slug').all(+trash)).map(projectFromRow),
@@ -125,6 +161,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const previous = existing ? JSON.parse(existing.data) : {};
       const data = applyBrandChange({ ...previous, ...fields },previous,fields);
       await validateKitMembership(data,previous);
+      normalizeSchedule(data,p.scheduledAt===undefined?(p.published?null:previous.scheduledAt):p.scheduledAt);
       // Creation is immutable and server-owned; never infer it from modification time.
       if (!existing) data.createdAt = new Date().toISOString();
       const palette=mergePalette(existing?JSON.parse(existing.data).palette:undefined,p.palette);
@@ -167,6 +204,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const previous=JSON.parse(existing.data);
       const data=applyBrandChange({...previous,...fieldsToSave},previous,fields);
       await validateKitMembership(data,previous);
+      normalizeSchedule(data,Object.hasOwn(fields,'scheduledAt')?fields.scheduledAt:Object.hasOwn(fields,'published')?null:previous.scheduledAt);
       const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
       if(palette)data.palette=palette;else delete data.palette;
       await snapshot(existing);
@@ -199,8 +237,9 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const row = await record(p.slug);
       checkRevision(row, p.revision);
       await snapshot(row);
-      (await db.prepare('UPDATE projects SET deleted=1,published=0,revision=revision+1,updated=? WHERE slug=?').run(
-        new Date().toISOString(),
+      const data=JSON.parse(row.data);delete data.scheduledAt;data.published=false;
+      (await db.prepare('UPDATE projects SET data=?,deleted=1,published=0,revision=revision+1,updated=? WHERE slug=?').run(
+        JSON.stringify(data),new Date().toISOString(),
         p.slug
       ));
       await bumpOrder();
@@ -215,8 +254,9 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       checkRevision(row, p.revision);
       if (!row.deleted) fail(409, 'Project is already active.');
       await snapshot(row);
-      (await db.prepare('UPDATE projects SET deleted=0,published=0,revision=revision+1,updated=? WHERE slug=?').run(
-        new Date().toISOString(),
+      const data=JSON.parse(row.data);delete data.scheduledAt;data.published=false;
+      (await db.prepare('UPDATE projects SET data=?,deleted=0,published=0,revision=revision+1,updated=? WHERE slug=?').run(
+        JSON.stringify(data),new Date().toISOString(),
         p.slug
       ));
       await bumpOrder();
@@ -236,6 +276,7 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       const data={...JSON.parse(source.data),slug,published:false,featured:false,designCount:null,designDate:null,createdAt:now};
       // Duplicating a project must not silently create another kit in a set.
       delete data.kitCollection;
+      delete data.scheduledAt;
       data.title=(data.title+' — Copy').slice(0,150);
       await db.prepare('INSERT INTO projects(slug,data,published,position,updated) VALUES(?,?,?,?,?)').run(slug,JSON.stringify(data),0,(await db.prepare('SELECT COALESCE(MAX(position),-1)+1 AS n FROM projects').get()).n,now);
       await db.prepare('INSERT OR IGNORE INTO project_identifiers(slug) VALUES(?)').run(slug);
@@ -269,5 +310,5 @@ export function createProjectsModule({ db, fail, json, parseBody }) {
       return json({updated:records.length});
     });
   }
-  return { assignDesignYear, catalog, list, save, patch, reorder, remove, restore, duplicate };
+  return { assignDesignYear, catalog, list, save, patch, reorder, remove, restore, duplicate, publishDue };
 }

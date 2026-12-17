@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {openDatabase} from '../src/database.js';
 import {createApp} from '../src/app.js';
-import {paletteSchema,projectSchema} from '../src/routes/projects.js';
+import {paletteSchema,projectSchema,mergePalette} from '../src/routes/projects.js';
 test('palette contract accepts only normalized six-digit HEX and explicit clear semantics',()=>{
  assert.deepEqual(paletteSchema.parse({primary:'#aBcDeF',secondary:null}),{primary:'#ABCDEF',secondary:null});
  for(const palette of [{primary:'#fff'},{primary:'red'},{secondary:123},{primary:'#gg0000'},{unexpected:'#123456'},[],'#123456'])assert.equal(paletteSchema.safeParse(palette).success,false);
@@ -25,4 +25,21 @@ test('POST/partial PATCH preserve, clear, publish, protect revisions and authori
  r=await call('/api/projects/palette-fixture','PATCH',{revision:p.revision,palette:{primary:null}});p=await r.json();assert.equal(p.palette,undefined);
  assert.equal((await call('/api/projects/palette-fixture','PATCH',{palette:{primary:'#123456'}})).status,409);
  assert.equal(projectSchema.safeParse(seed).success,true);
+ r=await call('/api/projects/palette-fixture','PATCH',{revision:p.revision,palette:{additional:['#aabbcc','#000000']}});assert.equal(r.status,200);p=await r.json();assert.deepEqual(p.palette.additional,['#AABBCC','#000000']);
+ r=await call('/api/projects','POST',{...p,palette:{primary:'#010203'}});assert.equal(r.status,200);p=await r.json();assert.deepEqual(p.palette.additional,['#AABBCC','#000000']);
+ const exported=await(await call('/api/admin/archive/export','GET')).json();assert.deepEqual(exported.projects.find(x=>x.slug===p.slug).palette.additional,p.palette.additional);
+ r=await call('/api/projects/palette-fixture','PATCH',{revision:p.revision,palette:{additional:[]}});assert.equal(r.status,200);p=await r.json();assert.equal(p.palette.additional,undefined);
+});
+
+test('optional extra colours normalize, preserve order, clear explicitly and never change theme accents',async()=>{
+ const {projectIdentity}=await import('../../frontend/lib/project-identity.js');const {paletteInputValid}=await import('../../frontend/lib/palette-colours.js');
+ const old={primary:'#123ABC',secondary:'#FFCC00'};const next=paletteSchema.parse({additional:['#aabbcc','#123456','#000000']});
+ assert.deepEqual(next.additional,['#AABBCC','#123456','#000000']);const extended=mergePalette(old,next);
+ assert.deepEqual(mergePalette(extended,{primary:'#FFFFFF'}).additional,next.additional);
+ assert.deepEqual(mergePalette(extended,{additional:[]}),old);assert.deepEqual(mergePalette(extended,{additional:null}),old);
+ assert.equal(projectIdentity(extended).accent,projectIdentity(old).accent);assert.equal(projectIdentity({additional:['#123456']}).accent,null);
+ assert.deepEqual(projectIdentity(extended).colors.map(c=>c.role),['primary','secondary','tertiary','additional-1','additional-2']);
+ for(const additional of [['red'],[null],Array(7).fill('#123456'),'#FFFFFF'])assert.equal(paletteSchema.safeParse({additional}).success,false);
+ assert.equal(paletteInputValid(extended),true);assert.equal(paletteInputValid({additional:['#fff']}),false);
+ const {locales,explicitCopyFor}=await import('../../frontend/lib/translations.js');for(const [locale] of locales)for(const key of ['Tertiary color','Additional color'])assert(explicitCopyFor(key,locale));
 });

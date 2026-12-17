@@ -18,9 +18,10 @@ const projectExport = z.object({
   year: text.optional(), status: text.optional(), category: text.optional(), featured: z.boolean().optional(), homepage: z.boolean().optional(),
   published: z.boolean(), revision: z.number().int(),
   designDate: text.nullable().optional(),
+  scheduledAt: text.nullable().optional(),
   descriptionEmphasis: z.object({lead:z.boolean(),closing:z.boolean()}).optional(),
   designCount: z.number().int().nullable().optional(),
-  palette: z.object({primary: text.optional(), secondary: text.optional()}).nullable().optional(),
+  palette: z.object({primary: text.optional(), secondary: text.optional(), additional:z.array(text).nullable().optional()}).nullable().optional(),
   contentBlocks: z.array(z.object({
     heading: text.optional(), description: text.optional(), category: text.optional(),
     images: z.array(z.object({src:text, alt:text.optional(), decorative:z.boolean().optional()})),

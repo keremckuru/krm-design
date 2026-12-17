@@ -6,6 +6,7 @@ import {useMotionPreferences} from './motion-preferences';
 import {useMediaRecovery} from './use-media-recovery';
 import {mediaImageUrl} from '@/lib/media';
 import {projectIdentity} from '@/lib/project-identity';
+import {paletteRoleLabel} from '@/lib/palette-colours';
 import './project-inspiration.css';
 
 function InspirationImage({image,heading,title,expanded,imageId}) {
@@ -19,7 +20,7 @@ export function ProjectPalette({palette}) {
  useEffect(()=>()=>{request.current++;},[]);
  if(!colors.length)return null;
  async function copy(hex){const token=++request.current;try{await navigator.clipboard.writeText(hex);if(token===request.current)setFeedback('HEX copied.');}catch{if(token===request.current)setFeedback('Copy unavailable. Select the HEX value.');}}
- return <section className="project-color-notes" aria-label={t('Project palette')}><span className="eyebrow">{t('Project palette')}</span><div className="project-color-list">{colors.map(({role,hex})=><div className="project-color-item" key={role}><button type="button" onClick={()=>copy(hex)} aria-label={`${t(role==='primary'?'Primary color':'Secondary color')} — ${t('Copy HEX')} ${hex}`}><span className="project-color-chip" style={{background:hex}} aria-hidden="true"/><span>{t(role==='primary'?'Primary color':'Secondary color')}</span></button><code tabIndex={0}>{hex}</code></div>)}</div><span className="project-color-feedback" role="status">{feedback?t(feedback):''}</span></section>;
+ return <section className="project-color-notes" aria-label={t('Project palette')}><span className="eyebrow">{t('Project palette')}</span><div className="project-color-list" data-extended={colors.some(c=>c.role==='tertiary')?'true':undefined}>{colors.map(({role,hex})=><div className="project-color-item" data-role={role} data-extra={role!=='primary'&&role!=='secondary'?'true':undefined} key={role}><button type="button" onClick={()=>copy(hex)} aria-label={`${t(paletteRoleLabel(role))} — ${t('Copy HEX')} ${hex}`}><span className="project-color-chip" style={{background:hex}} aria-hidden="true"/><span>{t(paletteRoleLabel(role))}</span></button><code tabIndex={0}>{hex}</code></div>)}</div><span className="project-color-feedback" role="status">{feedback?t(feedback):''}</span></section>;
 }
 export function ProjectInspiration({entries,title,palette}) {
  const {t}=usePreferences(),{running}=useMotionPreferences(),[open,setOpen]=useState(null),id=useId(),identity=projectIdentity(palette),composition=useRef(null),[height,setHeight]=useState(null);
