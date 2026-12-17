@@ -18,9 +18,10 @@ const projectExport = z.object({
   year: text.optional(), status: text.optional(), category: text.optional(), featured: z.boolean().optional(), homepage: z.boolean().optional(),
   published: z.boolean(), revision: z.number().int(),
   designDate: text.nullable().optional(),
+  scheduledAt: text.nullable().optional(),
   descriptionEmphasis: z.object({lead:z.boolean(),closing:z.boolean()}).optional(),
   designCount: z.number().int().nullable().optional(),
-  palette: z.object({primary: text.optional(), secondary: text.optional()}).nullable().optional(),
+  palette: z.object({primary: text.optional(), secondary: text.optional(), additional:z.array(text).nullable().optional()}).nullable().optional(),
   contentBlocks: z.array(z.object({
     heading: text.optional(), description: text.optional(), category: text.optional(),
     images: z.array(z.object({src:text, alt:text.optional(), decorative:z.boolean().optional()})),
@@ -41,7 +42,7 @@ const archiveExport = z.object({
   media: z.array(z.object({key: text, created: text})),
   identifiers: z.array(z.object({slug: slugSchema, id: z.number().int().positive()})),
   settings: z.object({email: text.optional(), terms: text.optional(),
-    homepageHero: slugSchema.nullable().optional(), homepageHeroMode: z.enum(['manual', 'daily-random']).optional()}),
+    homepageHero: slugSchema.nullable().optional(), homepageHeroMode: z.enum(['manual', 'daily-random']).optional(),exhibition:z.object({enabled:z.boolean(),title:text,description:text,slugs:z.array(slugSchema)}).nullable().optional()}),
 });
 
 export function summarizeDesignCounts(projects) {

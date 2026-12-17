@@ -5,6 +5,8 @@ export const MAX_BRAND_LENGTH = 150;
 const separator = /\s*×\s*|\s+[xX]\s+/u;
 export const cleanBrand = value => typeof value === 'string' ? value.normalize('NFC').trim().replace(/\s+/gu, ' ') : '';
 export const brandKey = value => cleanBrand(value).toLocaleLowerCase('en-US');
+// Archive display casing must not inherit Turkish dotted-I transformations.
+export const uppercaseBrandLabel = value => cleanBrand(value).toLocaleUpperCase('en-US');
 const splitLegacy = value => {
   const raw = cleanBrand(value);
   const parts = raw.split(separator).map(cleanBrand);

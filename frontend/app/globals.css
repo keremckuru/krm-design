@@ -3052,6 +3052,8 @@ html[data-motion-paused="true"] [data-slot="select-content"] {
     outline-offset: 3px;
 }
 .project-meta-brand-separator { color: var(--muted); }
+/* Brand display casing is computed independently of interface language. */
+.project-metadata-tags .project-meta-brands { text-transform: none; }
 @media (max-width: 700px) {
     .case-tags.project-metadata-tags {
         justify-content: flex-start;
