@@ -90,14 +90,16 @@ export function createR2Storage(config, injectedClient) {
       try {
         const collect = async () => {
           if (!result.Body[Symbol.asyncIterator]) return Buffer.from(await result.Body.transformToByteArray());
-          const chunks = [];
+          const output = Buffer.allocUnsafe(result.ContentLength);
           let length = 0;
           for await (const chunk of result.Body) {
-            length += chunk.length;
-            if (length > result.ContentLength || length > maximum) { result.Body.destroy?.(); throw new StorageError('OBJECT_LIMIT'); }
-            chunks.push(chunk);
+            const next = length + chunk.length;
+            if (next > result.ContentLength || next > maximum) { result.Body.destroy?.(); throw new StorageError('OBJECT_LIMIT'); }
+            output.set(chunk, length);
+            length = next;
           }
-          return Buffer.concat(chunks, length);
+          if (length !== result.ContentLength) throw new StorageError('CHECKSUM');
+          return output;
         };
         bytes = await Promise.race([
           collect(),

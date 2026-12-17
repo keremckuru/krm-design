@@ -10,6 +10,8 @@ import { mediaTiming } from '../media-timing.js';
 // size) also depends on this setting, not just its quality and effort values.
 const concurrency = sharp.concurrency();
 if (concurrency > 1) sharp.concurrency(Math.max(1, Math.floor(concurrency / 2)));
+// Retain a small native operation cache; image quality and output sizes are unchanged.
+if (process.env.RENDER) sharp.cache({memory: 16, files: 0, items: 32});
 
 // Matches the existing Next image sizes, with the two persisted variant sizes.
 const widths = new Set([16, 32, 48, 64, 96, 128, 256, 384, 600, 640, 750, 828, 1080, 1200, 1800, 1920, 2048, 3840]);

@@ -176,7 +176,7 @@ try{
  const privateApi=await fetch(origin+'/api/projects');assert.equal(privateApi.status,401);checks++;
  const missing=await fetch(origin+'/projects/does-not-exist');assert.equal(missing.status,404);checks++;
  const login=await fetch(origin+'/api/auth/login',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:'smoke@example.com',password:'only-for-automated-tests'})});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];checks++;
- const authorized=await fetch(origin+'/admin',{headers:{cookie}});assert.equal(authorized.status,200);assert.match(await authorized.text(),/admin-layout/);checks++;
+ const authorized=await fetch(origin+'/admin',{headers:{cookie}});assert.equal(authorized.status,200);assert.match(await authorized.text(), /<main\b[^>]*class="[^"]*\badmin studio-shell\b[^"]*"/, 'Authenticated admin workspace shell must render');checks++;
  const projects=await fetch(origin+'/api/projects',{headers:{cookie}});assert.equal(projects.status,200);assert.ok(projects.headers.get('x-order-revision'));const list=await projects.json();checks++;
  const save=await fetch(origin+'/api/projects',{method:'POST',headers:{cookie,origin,'content-type':'application/json'},body:JSON.stringify({...list[0],title:'Smoke test update',originalSlug:list[0].slug})});assert.equal(save.status,200);checks++;
  const detail=await fetch(origin+'/projects/'+list[0].slug);assert.match(await detail.text(),/<title>Smoke test update — KRM Design<\/title>/);checks++;
