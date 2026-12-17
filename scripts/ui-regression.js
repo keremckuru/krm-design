@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+const require=createRequire(import.meta.url);
+const localeCodes=['en','tr','es','de','fr','nb','it','pt','nl','hr','sv','da','pl','ja','ko','pt-BR','ar','zh-Hans','id','ru','es-419','el','bg','uk','th'];
+const check=(value,message)=>assert.ok(value,message);
+export async function runUIRegression({origin,cookie}){
+  const base=new URL(origin);
+  assert.equal(base.hostname,'127.0.0.1','Browser regression requires isolated loopback fixtures');
+  const {chromium}=require(require.resolve('playwright',{paths:[process.env.KRM_PLAYWRIGHT_DIR||process.cwd()]}));
+  const browser=await chromium.launch({headless:true});
+  let checks=0;
+  async function session(locale,width,height,admin=false,mobile=false){
+    const ctx=await browser.newContext({viewport:{width,height},locale,reducedMotion:'reduce',isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,serviceWorkers:'block'});
+    const cookies=[{name:'krm-language',value:locale,url:origin},{name:'krm-theme',value:'light',url:origin}];
+    if(admin){const i=cookie.indexOf('=');cookies.push({name:cookie.slice(0,i),value:cookie.slice(i+1),url:origin});}
+    await ctx.addCookies(cookies);
+    await ctx.route('**/*',route=>new URL(route.request().url()).origin!==base.origin||!['GET','HEAD','OPTIONS'].includes(route.request().method())?route.abort():route.continue());
+    return ctx;
+  }
+  try{
+    const admin=await session('en',1440,900,true);
+    try{
+      const page=await admin.newPage();
+      await page.goto(origin+'/admin');
+      await page.locator('.studio-nav button[aria-label="Projects"]').click();
+      const rows=page.locator('#project-sidebar .admin-project-row .admin-project');
+      await rows.nth(2).waitFor();
+      for(let i=0;i<30;i++){
+        const button=rows.nth(i%3);
+        const label=await button.locator('span').first().textContent();
+        await button.click();
+        await page.waitForFunction(()=>document.querySelectorAll('#project-sidebar .admin-project[aria-current="true"]').length===1);
+        await button.getAttribute('aria-current').then(v=>assert.equal(v,'true'));
+        assert.equal(await page.locator('.kit-editor').count(),1,'Kit editor must not multiply');
+        assert.equal(await page.locator('.render-editor').count(),1,'Render editor must not multiply');
+        assert.equal(await page.locator('.editor-action-title strong').textContent(),label,'Selected editor must match project');
+        checks++;
+      }
+      await page.locator('.studio-language-controls select').selectOption('tr');
+      await page.waitForFunction(()=>document.querySelector('.visibility-card h3')?.textContent==='Yayınlama');
+      const heights=await page.locator('.studio-header-actions select,.studio-header-actions button').evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().height)));
+      assert.equal(new Set(heights).size,1,'Studio header controls should have matching heights'); checks++;
+    }finally{await admin.close();}
+    const tr=await session('tr',390,844);
+    try{
+      const p=await tr.newPage(); await p.goto(origin+'/projects/fenerbahce-adidas');
+      const brands=p.locator('.project-meta-brands');await brands.waitFor();
+      const info=await brands.evaluate(el=>({text:el.textContent,transform:getComputedStyle(el).textTransform}));
+      check(info.text.includes('ADIDAS')&&!info.text.includes('ADİDAS'),'Turkish interface must preserve ADIDAS brand casing');
+      assert.equal(info.transform,'none');checks++;
+    }finally{await tr.close();}
+    for(const [width,height,codes] of [[1440,900,localeCodes],[768,900,['ru','tr','de','ar','th']],[390,844,['ru','tr','de','ar','th','en']]]){
+      for(const locale of codes){
+        const ctx=await session(locale,width,height);
+        try{
+          const p=await ctx.newPage();await p.goto(origin+'/');
+          await p.locator('.creative-home-gallery').scrollIntoViewIfNeeded();
+          const comp=p.locator('.creative-editorial-composition');await comp.waitFor();
+          await p.evaluate(()=>document.fonts.ready);
+          for(let i=0;i<3;i++){
+            await p.waitForFunction(layout=>document.querySelector('.creative-editorial-composition')?.dataset.layout===String(layout),i);
+            const geometry=await comp.evaluate(el=>{
+              const h=el.querySelector('h2'),main=el.querySelector('.creative-editorial-main'),range=document.createRange();range.selectNodeContents(h);
+              const hb=h.getBoundingClientRect(),mb=main.getBoundingClientRect(),rects=[...range.getClientRects()].filter(r=>r.width>1&&r.height>1);
+              return {overflow:h.scrollWidth-h.clientWidth, outside:rects.some(r=>r.left<hb.left-3||r.right>hb.right+3),overlap:rects.some(r=>Math.min(r.right,mb.right)-Math.max(r.left,mb.left)>3&&Math.min(r.bottom,mb.bottom)-Math.max(r.top,mb.top)>3)};
+            });
+            check(geometry.overflow<=3&&!geometry.outside&&!geometry.overlap,'Editorial text collision '+locale+' '+width+' layout '+i+' '+JSON.stringify(geometry));checks++;
+            if(i<2)await p.locator('.creative-editorial .creative-controls button').last().click();
+          }
+        }finally{await ctx.close();}
+      }
+    }
+    const mobile=await session('en',390,844,false,true);
+    try{
+      const p=await mobile.newPage();await p.goto(origin+'/');
+      await p.locator('.creative-home-gallery .creative-mode-bar button').last().click();
+      const stage=p.locator('.mobile-only-gallery .krm-spatial-stage');
+      await stage.scrollIntoViewIfNeeded();
+      const current=stage.locator('.krm-spatial-card[data-current="true"] .krm-spatial-action');await current.waitFor();
+      const toolbar=p.locator('.mobile-only-gallery .krm-spatial-toolbar span');
+      const before=await toolbar.textContent();
+      const cdp=await mobile.newCDPSession(p);
+      async function swipe(dx,dy){
+        await stage.scrollIntoViewIfNeeded();const b=await stage.boundingBox();check(b,'Visible touch stage');
+        const x=b.x+b.width*.5,y=Math.min(760,Math.max(100,b.y+b.height*.5));
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+        for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/8,y:y+dy*i/8,id:1}]});await p.waitForTimeout(20);}
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }
+      await swipe(-120,0);
+      await p.waitForFunction(v=>document.querySelector('.mobile-only-gallery .krm-spatial-toolbar span')?.textContent!==v,before);
+      const moved=await toolbar.textContent();check(moved!==before,'Horizontal swipe must advance');checks++;
+      await p.waitForTimeout(600);
+      await swipe(120,0);
+      await p.waitForFunction(v=>document.querySelector('.mobile-only-gallery .krm-spatial-toolbar span')?.textContent===v,before);checks++;
+      await p.waitForTimeout(600);await swipe(0,-100);await p.waitForTimeout(400);
+      assert.equal(await toolbar.textContent(),before,'Vertical scrolling must not advance');checks++;
+    }finally{await mobile.close();}
+  }finally{await browser.close();}
+  console.log('PASS '+checks+' isolated browser UI integrity checks (admin switching, brand casing, editorial locales, real touch events).');
+}

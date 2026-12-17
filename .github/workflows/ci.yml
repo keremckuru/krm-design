@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
@@ -32,8 +32,16 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-      - name: Run smoke tests
+      - name: Install isolated browser regression tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/krm-browser" --no-save --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/krm-browser/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Run smoke and browser regression tests
         run: npm run test:smoke
+        env:
+          KRM_UI_REGRESSION: '1'
+          KRM_PLAYWRIGHT_DIR: ${{ runner.temp }}/krm-browser
 
       - name: Backend media load test (512 MiB, isolated)
         run: |

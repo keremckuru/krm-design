@@ -34,8 +34,8 @@ export function HomeSpatialView({projects,mobile=false}){
  };
  const gestureHandlers=mobile?{
   onPointerDown:e=>{if(e.pointerType==='mouse'||count<2)return;pointers.current.add(e.pointerId);if(pointers.current.size>1){gesture.current=null;suppressClick.current=performance.now()+500;reset();return;}gesture.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),axis:null};},
-  onPointerMove:e=>{const g=gesture.current;if(!g||g.id!==e.pointerId||pointers.current.size!==1||!stage.current)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis)g.axis=swipeAxis(dx,dy);if(g.axis==='x'){stage.current.setPointerCapture(e.pointerId);const limit=stage.current.clientWidth*.4;stage.current.style.setProperty('--krm-spatial-drag',`${Math.max(-limit,Math.min(limit,dx))}px`);}else if(g.axis==='y')suppressClick.current=performance.now()+500;},
-  onPointerUp:finish,onPointerCancel:e=>finish(e,true),onLostPointerCapture:e=>finish(e,true)
+  onPointerMove:e=>{const g=gesture.current;if(!g||g.id!==e.pointerId||pointers.current.size!==1||!stage.current)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis)g.axis=swipeAxis(dx,dy);if(g.axis==='x'){if(!stage.current.hasPointerCapture(e.pointerId))stage.current.setPointerCapture(e.pointerId);const limit=stage.current.clientWidth*.4;stage.current.style.setProperty('--krm-spatial-drag',`${Math.max(-limit,Math.min(limit,dx))}px`);}else if(g.axis==='y')suppressClick.current=performance.now()+500;},
+  onPointerUp:e=>finish(e),onPointerCancel:e=>finish(e,true),onLostPointerCapture:e=>{if(e.target===e.currentTarget)finish(e,true);},onClickCapture:e=>{if(performance.now()<suppressClick.current){e.preventDefault();e.stopPropagation();}}
  }:{};
  if(!project)return null;
  const previousLabel=t('Previous project'),nextLabel=t('Next project');
