@@ -2,6 +2,7 @@ import {kitCollectionId,kitCollectionTitleLimit,kitRoles} from '../../../fronten
 import {applyBrandChange,brandIdentityError,MAX_COLLABORATIONS} from '../../../frontend/lib/brand-identity.js';
 import {validDesignDate} from '../../../frontend/lib/design-date.js';
 import { z } from 'zod';
+import {publicationNotesSchema,loadPublicationNotes,readPublicationNotes,savePublicationNotes,withPublicationNotes} from '../publication-notes.js';
 import {MAX_EXTRA_COLOURS} from '../../../frontend/lib/palette-colours.js';
 import {validPublicationTime} from '../../../frontend/lib/publication-schedule.js';
 import { initializeHomepageHero } from '../homepage-hero.js';
@@ -42,6 +43,7 @@ export const projectSchema = z.object({
   descriptionEmphasis: z.object({lead:z.boolean(),closing:z.boolean()}).strict().optional(),
   designCount: z.number().int().min(0).max(10000).nullable().optional(),
   published: z.boolean(),
+  publicationNotes: publicationNotesSchema,
   scheduledAt: z.string().refine(validPublicationTime,'Choose a valid UTC publication time.').nullable().optional(),
   featured: z.boolean(),
   homepage: z.boolean().default(true),
@@ -63,6 +65,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
 
   const selection='SELECT p.*, i.id AS archive_id FROM projects p LEFT JOIN project_identifiers i ON i.slug=p.slug';
   const record = async (slug) => (await db.prepare(selection+' WHERE p.slug=?').get(slug));
+  const adminRecord=async slug=>withPublicationNotes(projectFromRow(await record(slug)),await readPublicationNotes(db,slug));
 
   const checkRevision = (row, revision) => {
     if (!row) fail(404, 'Project not found.');
@@ -137,8 +140,9 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
     return db.transaction(async () => {
     await publishDue();
     const trash = url.searchParams.get('trash') === '1';
+    const notes=await loadPublicationNotes(db);
     return json(
-      (await db.prepare(selection+' WHERE p.deleted=? ORDER BY p.position,p.slug').all(+trash)).map(projectFromRow),
+      (await db.prepare(selection+' WHERE p.deleted=? ORDER BY p.position,p.slug').all(+trash)).map(row=>withPublicationNotes(projectFromRow(row),notes.get(row.slug))),
       200,
       { 'X-Order-Revision': String(await orderRevision()) }
     );
@@ -157,7 +161,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       } else if (p.revision || p.originalSlug) {
         fail(409, 'This project no longer exists.');
       }
-      const { revision, originalSlug, ...fields } = p;
+      const { revision, originalSlug, publicationNotes, ...fields } = p;
       const previous = existing ? JSON.parse(existing.data) : {};
       const data = applyBrandChange({ ...previous, ...fields },previous,fields);
       await validateKitMembership(data,previous);
@@ -186,7 +190,8 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       }
       await db.prepare('INSERT OR IGNORE INTO project_identifiers(slug) VALUES(?)').run(p.slug);
       await mediaRefs(data);
-      return projectFromRow(await record(p.slug));
+      await savePublicationNotes(db,p.slug,publicationNotes);
+      return adminRecord(p.slug);
     });
     return json(result);
   }
@@ -200,7 +205,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       if(existing.deleted)fail(409,'Restore this project from the trash first.');
       const fields=Object.fromEntries(Object.entries(input).filter(([key])=>Object.hasOwn(raw,key)));
       const merged=projectSchema.parse({...JSON.parse(existing.data),...fields,slug});
-      const {revision,originalSlug,...fieldsToSave}=merged;
+      const {revision,originalSlug,publicationNotes,...fieldsToSave}=merged;
       const previous=JSON.parse(existing.data);
       const data=applyBrandChange({...previous,...fieldsToSave},previous,fields);
       await validateKitMembership(data,previous);
@@ -211,7 +216,8 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       for(const key of ['contentBlocks','instagramUrl','imageDimensions','renderViews'])if(data[key]===null)delete data[key];
       await db.prepare('UPDATE projects SET data=?,published=?,revision=revision+1,updated=? WHERE slug=?').run(JSON.stringify(data),+data.published,new Date().toISOString(),slug);
       await mediaRefs(data);
-      return json(projectFromRow(await record(slug)));
+      await savePublicationNotes(db,slug,publicationNotes);
+      return json(await adminRecord(slug));
     });
   }
 
@@ -260,7 +266,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
         p.slug
       ));
       await bumpOrder();
-      return projectFromRow(await record(p.slug));
+      return adminRecord(p.slug);
     });
     return json(restored);
   }
