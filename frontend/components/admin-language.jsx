@@ -3,6 +3,13 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Existing kit collections":"Mevcut forma koleksiyonları",
+  "All projects":"Tüm projeler",
+  "Published projects in this collection: {count}":"Bu koleksiyondaki yayında olan projeler: {count}",
+  "Add collection projects":"Koleksiyon projelerini ekle",
+  "Not enough space for the whole collection. Select individual projects below.":"Koleksiyonun tamamı için yeterli yer yok. Aşağıdan tek tek proje seçebilirsin.",
+  "Add projects from one or more existing collections, or choose manually. The selection is saved independently.":"Bir veya birden fazla mevcut forma koleksiyonundan proje ekle veya manuel seç. Ana sayfa seçimi bağımsız olarak kaydedilir.",
+  "Selected projects: {count} / 6":"Seçilen projeler: {count} / 6",
   "Homepage exhibition":"Ana sayfa koleksiyonu",
   "Choose 4–6 published projects. The exhibition is hidden when disabled.":"Yayındaki 4–6 projeyi seç. Kapalıyken koleksiyon görünmez.",
   "Show exhibition":"Koleksiyonu göster",

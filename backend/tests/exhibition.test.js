@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {openDatabase} from '../src/database.js';
 import {localDatabase} from '../src/database-adapter.js';
 import {createApp} from '../src/app.js';
-import {resolveExhibition,exploreSelection} from '../../frontend/lib/exhibition.js';
+import {resolveExhibition,exploreSelection,exhibitionChoices} from '../../frontend/lib/exhibition.js';
 test('curated order, publication safety, disabled and insufficient collections',()=>{
  const projects=['a','b','c','d','e'].map(slug=>({slug,published:true,images:['/images/'+slug+'.webp']}));
  const config={enabled:true,title:'Nordic study',description:'',slugs:['d','b','a','c']};
@@ -32,4 +32,13 @@ test('owner-only settings preserve exhibition on legacy saves and public output 
  r=await call('settings','POST',{...settings,exhibition:{...exhibition,enabled:false}});assert.equal(r.status,200);settings=await r.json();assert.equal(settings.exhibition.enabled,false);
  r=await call('settings','POST',{...settings,exhibition:null});assert.equal(r.status,200);
  assert.equal((await(await call('public-settings','GET',undefined,false)).json()).exhibition,undefined);
+});
+
+test('admin collection choices use explicit kit membership, alphabetical project order and publication safety',()=>{
+ const id='12345678-1234-4123-8123-123456789abc',kitCollection={id,title:'Nordic kits',role:'home'};
+ const project=(title,slug,extra={})=>({title,slug,published:true,images:['/cover.webp'],kitCollection,...extra});
+ const {eligible,groups}=exhibitionChoices([project('Zebra','z'),project('alpha','a'),project('Draft','d',{published:false}),project('Deleted','x',{deleted:true}),project('No cover','n',{images:[]}),project('Beta','b',{kitCollection:null})]);
+ assert.deepEqual(eligible.map(p=>p.slug),['a','b','z']);
+ assert.deepEqual(groups.map(g=>g.title),['Nordic kits']);
+ assert.deepEqual(groups[0].members.map(p=>p.slug),['a','z']);
 });

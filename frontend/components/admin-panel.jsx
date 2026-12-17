@@ -27,7 +27,7 @@ import Image from 'next/image';
 import { mediaThumbnailUrl } from '@/lib/media';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {sortLabels} from '@/lib/portfolio-discovery';
 import { archiveProjects } from '../lib/admin-archive';
 import {AdminLanguageProvider, AdminControls, T, useAdminPreferences as usePreferences} from './admin-language';
@@ -87,9 +87,11 @@ function AdminWorkspace({identity}) {
     const [commandOpen,setCommandOpen]=useState(false),[commandQuery,setCommandQuery]=useState('');
     const commandRef=useRef(null);
     const sections=[['Overview','Overview',LayoutDashboard],['Projects','Projects',FolderOpen],['Seasonal Editions','Seasonal Editions',CalendarDays],['Analytics','Analytics',ChartNoAxesCombined],['Inquiries','Inbox',Mail],['Settings','Website Settings',Settings],['Translations','Translations',Languages],['Statistics','Storage & System',Database]].map(([id,name,Icon])=>[id,t(name),Icon]);
+    const previousTab=useRef(tab);
+    useLayoutEffect(()=>{if(previousTab.current!==tab){previousTab.current=tab;window.scrollTo({top:0,left:0,behavior:'instant'});}},[tab]);
     const go=id=>{if(busy||saveLock.current||uploadLock.current)return;setTab(id);setMsg('');setCommandOpen(false);};
     useEffect(()=>{const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setCommandQuery('');}if(e.key==='Escape')setCommandOpen(false);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
-    useEffect(()=>{if(commandOpen)commandRef.current?.focus();},[commandOpen]);
+    useEffect(()=>{if(commandOpen)commandRef.current?.focus({preventScroll:true});},[commandOpen]);
     async function load() {
         try {
             const r = await fetch('/api/projects');
@@ -113,7 +115,7 @@ function AdminWorkspace({identity}) {
         if(sidebarRef.current)sidebarRef.current.scrollTop=sidebarScroll.current;
         if(revealSlug.current && sidebarRef.current){
             const row=Array.from(sidebarRef.current.querySelectorAll('[data-project]')).find(el=>el.dataset.project===revealSlug.current);
-            if(row){row.scrollIntoView({block:'nearest'}); revealSlug.current='';}
+            if(row){const container=sidebarRef.current,box=container.getBoundingClientRect(),item=row.getBoundingClientRect();if(item.top<box.top)container.scrollTop+=item.top-box.top;else if(item.bottom>box.bottom)container.scrollTop+=item.bottom-box.bottom;revealSlug.current='';}
         }
     },[list,collapsed,tab,searchQ,filterCategory,filterStatus,sort]);
     function reveal(slug){revealSlug.current=slug;setSearchQ('');setFilterCategory('All');setFilterStatus('All');setDateFilter('');setCollapsed(false);}
