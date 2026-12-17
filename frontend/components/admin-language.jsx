@@ -4,6 +4,7 @@ import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
   "Collections":"Koleksiyonlar",
+  "Preview collection":"Koleksiyon önizlemesi",
   "Editorial collection":"Tematik koleksiyon",
   "Manage portfolio collections.":"Portfolyo koleksiyonlarını yönet.",
   "Featured collection":"Öne çıkan koleksiyon",

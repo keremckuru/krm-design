@@ -193,7 +193,7 @@ test('settings accepts boundary lengths, strips extras, preserves errors and con
   const email = 'a'.repeat(188) + '@example.com'; assert.equal(email.length, 200);
   const payload = { email, terms: 'a'.repeat(30000), revision: 1, private: 'strip' };
   const saved = await (await f.request('settings', 'POST', payload)).json();
-  assert.deepEqual(saved, { email, terms: payload.terms, revision: 2 });
+  assert.deepEqual(saved, { email, terms: payload.terms, revision: 2, collectionStudioVersion: 1 });
   await f.unchangedFailure('settings', 'POST', payload, 409, { error: 'Settings changed in another session. Reload before saving.' });
   await f.unchangedFailure('settings', 'POST', payload, 401, { error: 'Please sign in again.' }, false);
 });
