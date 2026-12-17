@@ -24,3 +24,6 @@ The foundation module distinguishes draft, scheduled, published and trashed stat
 
 ## Release
 Keep this feature branch independent from infrastructure remediation. Do not merge or enable scheduling until all visibility paths and integration tests pass, then validate staging Turso/R2/Worker and frontend deployment order. Do not write to production DB during development.
+
+## Implementation update
+The selected model is **atomic activation on the first catalog, hero or authenticated project-list request at or after the scheduled time**. This is deliberately not exact-second delivery without traffic; a direct Worker media request before that transition remains denied. Once the transition commits, existing Worker and backend authorization both use the same durable published flag. No Worker redeploy or visibility predicate change is needed. ScheduledAt is removed at activation, revision incremented, and previous record snapshotted. Schedule cancellation, duplication, trash and restore clear it. The initial calendar is an owner-only month-filtered list in Overview; it is not a full grid or social posting tool. Production enablement still requires local/remote and media authorization tests, cold-start validation and owner review.

@@ -1,6 +1,6 @@
 export function archiveProjects(list, query, category, status, sort) {
   const q=query.trim().toLocaleLowerCase();
-  const results=list.filter(p=>(!q||[p.title,p.team,p.country,p.brand].some(v=>v?.toLocaleLowerCase().includes(q)))&&(category==='All'||p.kind===category)&&(status==='All'||p.published===(status==='Published')));
+  const results=list.filter(p=>(!q||[p.title,p.team,p.country,p.brand].some(v=>v?.toLocaleLowerCase().includes(q)))&&(category==='All'||p.kind===category)&&(status==='All'||(status==='Published'?p.published:status==='Scheduled'?!p.published&&!!p.scheduledAt:!p.published&&!p.scheduledAt)));
   if(sort==='Newest'||sort==='Oldest') results.sort((a,b)=>{
     const x=Date.parse(a.createdAt),y=Date.parse(b.createdAt);
     if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(x)?-1:Number.isFinite(y)?1:a.slug.localeCompare(b.slug);

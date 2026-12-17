@@ -80,6 +80,7 @@ export function createApp({
   origin = 'http://localhost:3000',
   allowedOrigins = [],
   config = {},
+  clock = () => new Date(),
 }) {
   db = localDatabase(db);
   config = { ...config, origin };
@@ -87,7 +88,7 @@ export function createApp({
 
   // Instantiate submodules
   const auth = createAuthModule({ db, origin, secure, fail, json, parseBody });
-  const projects = createProjectsModule({ db, fail, json, parseBody });
+  const projects = createProjectsModule({ db, fail, json, parseBody, clock });
   const media = createMediaModule({ db, mediaDir, storage, auth, fail, json, config });
   const inquiries = createInquiriesModule({ db, auth, json, parseBody });
   const settings = createSettingsModule({ db, auth, fail, json, parseBody });
@@ -147,7 +148,7 @@ export function createApp({
       // Public Catalog & Settings
       if (path === '/api/catalog' && method === 'GET') return await projects.catalog();
       if (path === '/api/public-settings' && method === 'GET') return await settings.publicSettings();
-      if (path === '/api/homepage-hero' && method === 'GET') return await settings.hero();
+      if (path === '/api/homepage-hero' && method === 'GET') { await projects.publishDue(); return await settings.hero(); }
 
       // Projects (Admin)
       if (path === '/api/projects') {

@@ -3,6 +3,17 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Scheduled":"Planlandı",
+  "Publication scheduled.":"Yayın planlandı.",
+  "Schedule publication (Türkiye time)":"Yayını planla (Türkiye saati)",
+  "Save the project to schedule. Publication activates on the first catalog or hero request after this time.":"Planlamak için projeyi kaydet. Yayın bu saatten sonraki ilk katalog veya ana sayfa kapak isteğinde etkinleşir.",
+  "Cancel schedule":"Planı iptal et",
+  "Publication calendar":"Yayın takvimi",
+  "No scheduled publications this month.":"Bu ay planlanmış yayın yok.",
+  "Previous month":"Önceki ay",
+  "Next month":"Sonraki ay",
+  "Choose a publication time in the future.":"Gelecekte bir yayın zamanı seç.",
+  "A published project cannot have a pending schedule.":"Yayındaki bir projeye bekleyen yayın planı eklenemez.",
   "Blank means unknown. This is not the season or archive creation date.": "Boş bırakılırsa tarih bilinmiyor kabul edilir. Bu, sezon veya arşiv oluşturma tarihi değildir.",
   "Emphasize opening paragraph": "İlk paragrafı vurgula",
   "Emphasize closing paragraph": "Son paragrafı vurgula",

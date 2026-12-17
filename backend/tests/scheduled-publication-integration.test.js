@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {openDatabase} from '../src/database.js';
+import {createApp} from '../src/app.js';
+import {recoveryStore} from '../../frontend/lib/draft-recovery.js';
+import {archiveProjects} from '../../frontend/lib/admin-archive.js';
+test('schedule is durable, private until a due read, revision guarded and canceled on lifecycle actions',async t=>{
+ const db=openDatabase(':memory:');t.after(()=>db.close());
+ const token='a'.repeat(64),origin='http://localhost:3000';
+ db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),'qa@example.invalid',Date.now()+60000);
+ let now=new Date('2027-01-01T08:00:00.000Z');
+ const at='2027-01-01T09:00:00.000Z',future='2027-01-02T09:00:00.000Z';
+ const app=createApp({db,origin,mediaDir:process.cwd(),clock:()=>now});
+ async function call(path,method='GET',body,expected=200,owner=true){
+  const res=await app(new Request(origin+'/api/'+path,{method,headers:{origin,...(owner?{cookie:'krm-session='+token}:{}),'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}));
+  assert.equal(res.status,expected,await res.clone().text());return res.json();
+ }
+ const seed=(await call('projects')).find(p=>p.slug==='sweden-acne');
+ let p=await call('projects/duplicate','POST',{slug:seed.slug,revision:seed.revision});
+ const path='projects/'+p.slug,slug=p.slug;
+ await call(path,'PATCH',{revision:p.revision,scheduledAt:at},401,false);
+ await call(path,'PATCH',{revision:p.revision,scheduledAt:'2026-12-31T00:00:00.000Z'},400);
+ await call(path,'PATCH',{revision:p.revision,published:true,scheduledAt:at},400);
+ p=await call(path,'PATCH',{revision:p.revision,scheduledAt:at});
+ assert.equal(p.published,false);assert.equal(p.scheduledAt,at);
+ assert.equal(db.prepare('SELECT published FROM projects WHERE slug=?').get(slug).published,0);
+ assert(!(await call('catalog','GET',undefined,200,false)).some(x=>x.slug===slug));
+ const copy=await call('projects/duplicate','POST',{slug,revision:p.revision});assert.equal(copy.scheduledAt,undefined);assert.equal(copy.published,false);
+ await call(path,'PATCH',{revision:p.revision-1,scheduledAt:null},409);
+ p=await call(path,'PATCH',{revision:p.revision,description:'Scheduled edit'});
+ assert.equal(p.scheduledAt,at);
+ now=new Date(Date.parse(at)-1);
+ assert(!(await call('catalog','GET',undefined,200,false)).some(x=>x.slug===slug));
+ now=new Date(at);
+ const due=(await call('catalog','GET',undefined,200,false)).find(x=>x.slug===slug);
+ assert.equal(due.published,true);assert.equal(due.scheduledAt,undefined);assert.equal(due.revision,p.revision+1);
+ const again=(await call('catalog','GET',undefined,200,false)).find(x=>x.slug===slug);assert.equal(again.revision,due.revision);
+ await call(path,'PATCH',{revision:p.revision,scheduledAt:null},409);
+ p=await call(path,'PATCH',{revision:due.revision,published:false,scheduledAt:future});
+ assert.equal(p.scheduledAt,future);
+ p=await call(path,'PATCH',{revision:p.revision,published:false});assert.equal(p.scheduledAt,undefined);
+ p=await call(path,'PATCH',{revision:p.revision,scheduledAt:future});
+ await call('projects','DELETE',{slug,revision:p.revision});
+ const trashed=(await call('projects?trash=1')).find(x=>x.slug===slug);assert.equal(trashed.scheduledAt,undefined);
+ p=await call('projects/restore','POST',{slug,revision:trashed.revision});assert.equal(p.scheduledAt,undefined);assert.equal(p.published,false);
+});
+test('scheduled drafts have a separate filter and preserve a nullable recovery value',()=>{
+ const rows=[{slug:'a',published:false,scheduledAt:'2027-01-01T09:00:00.000Z'},{slug:'b',published:false},{slug:'c',published:true}];
+ assert.deepEqual(archiveProjects(rows,'','All','Scheduled','Portfolio order').map(p=>p.slug),['a']);
+ assert.deepEqual(archiveProjects(rows,'','All','Draft','Portfolio order').map(p=>p.slug),['b']);
+ const map=new Map(),store=recoveryStore({getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},'qa');
+ store.write('a',{...rows[0],revision:1});assert.equal(store.read('a').project.scheduledAt,rows[0].scheduledAt);
+ store.write('a',{...rows[0],scheduledAt:null});assert.equal(store.read('a').project.scheduledAt,null);
+});
