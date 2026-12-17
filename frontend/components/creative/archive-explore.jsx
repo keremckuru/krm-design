@@ -15,7 +15,7 @@ export default function ArchiveExplore({projects,onExit,initialPage=1,onPage}){
  const {items,start,selected:project}=exploreSelection(projects,page,selected,PAGE_SIZE);
  const key=()=> 'krm-explore-selection:'+location.pathname+location.search;
  useEffect(()=>{let saved;try{saved=safeRead(sessionStorage,key());}catch{}setSelected(typeof saved==='string'?saved:'');return()=>clearTimeout(timer.current);},[page,projects]);
- const choose=(p,scroll=false)=>{clearTimeout(timer.current);setSelected(p.slug);try{safeWrite(sessionStorage,key(),p.slug);}catch{}if(scroll&&matchMedia('(max-width:767px)').matches)preview.current?.scrollIntoView({block:'nearest',behavior:'instant'});};
+ const choose=(p,scroll=false)=>{clearTimeout(timer.current);setSelected(p.slug);try{safeWrite(sessionStorage,key(),p.slug);}catch{}if(scroll&&matchMedia('(max-width:767px)').matches){const rect=preview.current?.getBoundingClientRect();if(rect&&rect.bottom<120)preview.current.scrollIntoView({block:'start',behavior:'instant'});}};
  const hover=(e,p)=>{if(e.pointerType!=='mouse'||!matchMedia('(hover:hover)').matches)return;clearTimeout(timer.current);timer.current=setTimeout(()=>choose(p),100);};
  if(!project)return <Empty/>;
  const num=n=>n.toLocaleString(locale,{minimumIntegerDigits:2,useGrouping:false});
