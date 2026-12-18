@@ -213,7 +213,7 @@ function AdminWorkspace({identity}) {
         saveLock.current=true;setBusy(true);
         try{
             const data=await readResponse(await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)}));
-            setSettings(data);setSavedSettings(JSON.stringify(data));setMsg('Settings saved.');
+            setSettings(data);setSavedSettings(JSON.stringify(data));if(settings.removeKitCollections?.length){await load();await loadTrash();}setMsg('Settings saved.');
         }catch(error){setMsg(error.message);}finally{saveLock.current=false;setBusy(false);}
     }
     async function signOut(){
