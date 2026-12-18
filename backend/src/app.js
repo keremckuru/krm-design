@@ -135,6 +135,10 @@ export function createApp({
 
       // Health
       if(path==='/api/admin/statistics'&&method==='GET')return await statistics.get(req);
+      // Process liveness must not depend on the database transaction queue.
+      if (path === '/api/live' && method === 'GET') {
+        return json({ ok: true });
+      }
       if (path === '/api/health' && method === 'GET') {
         await db.prepare('SELECT 1').get();
         return json({ ok: true });
