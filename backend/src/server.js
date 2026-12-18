@@ -1,5 +1,6 @@
 import {providerConfiguration} from './provider-usage.js';
 import { createServer } from 'node:http';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { join } from 'node:path';
 import { config } from './config.js';
 import { configuredDatabase } from './database-adapter.js';
@@ -24,9 +25,12 @@ const app = createApp({
 
 const admission = createMediaAdmission();
 const mb = bytes => Math.round(bytes / 1048576);
+const eventLoop = config.cloud ? monitorEventLoopDelay({ resolution: 20 }) : null;
+eventLoop?.enable();
 function logMemory() {
   const m = process.memoryUsage();
-  console.log(JSON.stringify({ event: 'memory-sample', rssMiB: mb(m.rss), heapUsedMiB: mb(m.heapUsed), heapTotalMiB: mb(m.heapTotal), externalMiB: mb(m.external), arrayBuffersMiB: mb(m.arrayBuffers), media: admission.snapshot() }));
+  console.log(JSON.stringify({ event: 'memory-sample', rssMiB: mb(m.rss), heapUsedMiB: mb(m.heapUsed), heapTotalMiB: mb(m.heapTotal), externalMiB: mb(m.external), arrayBuffersMiB: mb(m.arrayBuffers), media: admission.snapshot(), eventLoopP99Ms: eventLoop ? Math.round(eventLoop.percentile(99) / 1e6) : null, eventLoopMaxMs: eventLoop ? Math.round(eventLoop.max / 1e6) : null }));
+  eventLoop?.reset();
 }
 const memoryTimer = config.cloud ? setInterval(logMemory, 30000) : null;
 memoryTimer?.unref();
@@ -102,6 +106,7 @@ server.listen(config.port, config.host, () =>
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () =>
     server.close(() => {
+      eventLoop?.disable();
       app.analytics.close();
       db.close();
       storage?.close();
