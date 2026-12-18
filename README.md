@@ -12,10 +12,22 @@ Football, fashion and culture, presented through an artwork-led digital experien
 
 | Release | Interface languages | Seasonal editions | Regression tests |
 | :---: | :---: | :---: | :---: |
-| **1.1.0** | **25** | **21** | **617 passed** |
+| **1.2.0 (current code)** | **25** | **21** | Latest main CI passed before this documentation update |
+| 1.1.0 | 25 | 21 | 617 passed |
 | 1.0.0 | 15 | 21 | 552 passed |
 
 Version 1.0 was released on 15 December 2026. The test result refers to application commit `b680673`, not a live performance measurement.
+
+## What is new in v1.2
+
+- **Editorial motion:** optional entrance animations, gallery transitions and refined project navigation, with reduced-motion support.
+- **Portfolio discovery:** redesigned Explore and dedicated collection presentation rather than a duplicated homepage project grid.
+- **Collection Studio:** dedicated admin workspace for editorial and kit collections, thumbnail/banner selection, ordering, preview, draft/public and featured controls. Collection removal is designed to retain projects and media.
+- **Render View:** neutral light/dark presentation, front/back selector with project palette accent, optional detail magnification and compact gallery mode controls.
+- **Publishing:** scheduled publication and calendar; activation occurs on a qualifying request after the scheduled Istanbul time, not through a guaranteed background cron.
+- **Palette:** optional additional saved colours for presentation.
+
+The latest main code CI passed at `1409f07` before this documentation update. Staging CI, current deployment identity and authenticated live collection deletion were not independently verified in this documentation review. Showcase images below are historical captures, not current v1.2 screenshots.
 
 ## What is new in v1.1
 
