@@ -30,7 +30,7 @@ export default function CollectionStudio({settings,onChange,projects,ready,disab
  const move=(from,to)=>{if(from===to||from<0||to<0||to>=chosen.length)return;const slugs=[...chosen];slugs.splice(to,0,slugs.splice(from,1)[0]);patch({slugs});};
  const publishedCount=selectedMembers.filter(p=>p.published&&p.images?.[0]).length,valid=!!selected?.title.trim()&&publishedCount>=2;
  function create(){const id=crypto.randomUUID();persist([...records,collectionRecord(id)]);setSelectedId(id);setQuery('');setCandidate('');}
- function remove(){if(!window.confirm(t('Remove this collection? Projects will not be deleted.')))return;persist(records.filter(c=>c.id!==selected.id));setSelectedId('');}
+ function remove(){if(!window.confirm(t('Remove this collection? Projects will not be deleted.')))return;onChange(current=>({...current,collections:records.filter(c=>c.id!==selected.id),...(selected.kind==='kit'?{removeKitCollections:[...new Set([...(current.removeKitCollections||[]),selected.id])]}:{})}));setSelectedId('');}
  function select(id){setSelectedId(id);setQuery('');setCandidate('');}
  let saved=[];try{const prev=JSON.parse(savedSettings);saved=collectionRecords(prev,projects).filter(c=>c.enabled);}catch{}
  return <div className="collection-studio">
@@ -48,7 +48,7 @@ export default function CollectionStudio({settings,onChange,projects,ready,disab
  <ol className="collection-member-list">{chosen.map((slug,i)=>{const project=bySlug.get(slug);return <li key={slug} draggable={!locked} onDragStart={()=>drag.current=i} onDragEnd={()=>drag.current=null} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag.current!==null)move(drag.current,i);drag.current=null;}}>{project?.images?.[0]&&<img draggable={false} src={mediaThumbnailUrl(project.images[0])} alt=""/>}<span>{project?.title||slug}<small>{t(project?.published?'Published':project?'Draft':'Unavailable')}</small></span><div><button type="button" disabled={locked||i===0} aria-label={t('Move image earlier')} onClick={()=>move(i,i-1)}>↑</button><button type="button" disabled={locked||i===chosen.length-1} aria-label={t('Move image later')} onClick={()=>move(i,i+1)}>↓</button>{selected.kind==='editorial'&&<button type="button" disabled={locked} aria-label={t('Remove')} onClick={()=>patch({slugs:chosen.filter(s=>s!==slug)})}>×</button>}</div></li>})}</ol>
  {selected.kind==='editorial'&&<div className="collection-studio-add"><input aria-label={t('Search projects')} placeholder={t('Search projects')} value={query} disabled={locked} onChange={e=>{setQuery(e.target.value);setCandidate('');}}/><select aria-label={t('Selected project /')} value={available.some(p=>p.slug===candidate)?candidate:''} disabled={locked} onChange={e=>setCandidate(e.target.value)}><option value="">—</option>{available.map(p=><option key={p.slug} value={p.slug}>{p.title}{p.published?'':' ('+t('Draft')+')'}</option>)}</select><button type="button" disabled={locked||chosen.length>=collectionProjectLimit||!available.some(p=>p.slug===candidate)} onClick={()=>{patch({slugs:[...chosen,candidate]});setCandidate('');}}>{t('Add project')}</button></div>}
  {!valid&&<p className="admin-hint">{t('A published collection needs a title and at least two published projects.')}</p>}
- {selected.kind==='editorial'&&<button type="button" disabled={locked} onClick={remove}>{t('Remove collection')}</button>}
+ <button type="button" disabled={locked} onClick={remove}>{t('Remove collection')}</button>
  </section>:<p>{t('Create new collection')}</p>}
  </div>;
 }
