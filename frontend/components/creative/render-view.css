@@ -14,7 +14,7 @@
 .render-object-identity h3{font-size:clamp(18px,2.2vw,32px);font-weight:500;letter-spacing:-.035em;line-height:1.15;margin:6px 0 0;overflow-wrap:anywhere}
 .render-view-controls{display:flex;justify-content:center;gap:4px;padding:4px;border:1px solid color-mix(in srgb,currentColor 27%,transparent);border-radius:26px;min-width:0}
 .render-view-controls button{min-height:44px;flex:1 1 0;min-width:0;padding:8px 10px;border:0;border-radius:22px;background:transparent;color:inherit;font:inherit;font-size:12px;line-height:1.3;overflow-wrap:anywhere;cursor:pointer;transition:background-color 180ms ease,color 180ms ease}
-.render-view-controls button[aria-pressed=true]{background:var(--rv-edge-ink);color:var(--rv-edge)}
+.render-view-controls button[aria-pressed=true]{background:var(--rv-accent,var(--rv-edge-ink));color:var(--rv-accent-ink,var(--rv-edge))}
 .render-view-controls button[data-pending=true]{text-decoration:underline;text-underline-offset:4px}
 .render-object-palette{min-width:0}.render-object-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,62px),1fr));gap:6px;margin-top:8px}
 .render-object-swatches button{min-height:44px;display:grid;gap:4px;justify-items:center;align-content:center;padding:3px 1px;border:0;background:transparent;color:inherit;cursor:pointer;min-width:0}
