@@ -37,6 +37,7 @@ export function createAuthModule({ db, origin, secure, fail, json, parseBody }) 
       fail(401, 'Email or password is incorrect.');
     }
     const token = randomBytes(32).toString('hex');
+    (await db.prepare("DELETE FROM rate_limits WHERE key='login'").run());
     (await db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now()));
     (await db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(token), account.email, Date.now() + 8 * 3600000));
     return json({ ok: true }, 200, { 'Set-Cookie': makeCookie(token, 8 * 3600) });

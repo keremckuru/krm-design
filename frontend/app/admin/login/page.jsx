@@ -1,11 +1,14 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { PreferenceControls, T } from '@/components/preferences';
 
 export default function Login() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        fetch('/api/health', { cache: 'no-store' }).catch(() => {});
+    }, []);
     return (
         <main className="brutalist-login">
             <style>{`
@@ -307,18 +310,33 @@ export default function Login() {
                     setBusy(true);
                     setError('');
                     const form = new FormData(event.currentTarget);
-                    try {
-                        const response = await fetch('/api/auth/login', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(Object.fromEntries(form))
-                        });
-                        const result = await response.json();
-                        if (!response.ok) throw new Error(result.error);
-                        location.assign('/admin');
-                    } catch (error) {
-                        setError(error.message);
-                        setBusy(false);
+                    const payload = JSON.stringify(Object.fromEntries(form));
+                    let lastError = 'Service temporarily unavailable. Please try again.';
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        let retryable = false;
+                        try {
+                            const response = await fetch('/api/auth/login', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: payload
+                            });
+                            let result = null;
+                            try { result = await response.json(); } catch {}
+                            if (response.ok) {
+                                location.assign('/admin');
+                                return;
+                            }
+                            lastError = result?.error || lastError;
+                            retryable = [502, 503, 504].includes(response.status);
+                        } catch {
+                            retryable = true;
+                        }
+                        if (!retryable || attempt === 2) {
+                            setError(lastError);
+                            setBusy(false);
+                            return;
+                        }
+                        await new Promise(resolve => setTimeout(resolve, 4000));
                     }
                 }}>
                     <div className="brutal-input">

@@ -117,8 +117,15 @@ export async function configuredDatabase(config) {
   const client = await remoteClient(config);
   const db = remoteDatabase(client);
   try {
-    await validateRemoteSchema(db);
-    return db;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await db.transaction(() => validateRemoteSchema(db));
+        return db;
+      } catch (error) {
+        if (attempt === 1) throw error;
+        await new Promise(resolve => setTimeout(resolve, 400));
+      }
+    }
   } catch (error) {
     client.close();
     throw error;

@@ -1,5 +1,6 @@
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 90;
 import { revalidatePath } from 'next/cache';
 import { backendBase } from '../../../lib/backend.js';
 import {analyticsGeoHeaders} from '../../../lib/analytics-geo-proxy.js';
@@ -17,9 +18,22 @@ async function proxy(request, { params }) {
         const authorization = request.headers.get('authorization');
         if (authorization) headers.set('authorization', authorization);
     }
+    const isCloud = ['staging', 'production'].includes(process.env.APP_ENV) || (!process.env.APP_ENV && !!process.env.VERCEL);
+    const idempotentPublicRead = !media && ['GET', 'HEAD'].includes(request.method) && !headers.has('cookie') && !headers.has('authorization') && isCloud;
+    const attempts = idempotentPublicRead ? 2 : 1;
     try {
         const started = performance.now();
-        const upstream = await fetch(target, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, duplex: 'half', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(30000) });
+        let upstream;
+        for (let attempt = 0; attempt < attempts; attempt++) {
+            try {
+                upstream = await fetch(target, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, duplex: 'half', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(idempotentPublicRead ? 25000 : 30000) });
+                if (![502, 503, 504].includes(upstream.status) || attempt + 1 >= attempts || performance.now() - started >= 20000) break;
+                await upstream.body?.cancel().catch(() => {});
+            } catch (error) {
+                if (attempt + 1 >= attempts || performance.now() - started >= 20000) throw error;
+            }
+            await new Promise(resolve => setTimeout(resolve, 1500));
+        }
         const outgoing = new Headers(); for (const key of ['content-type', 'set-cookie', 'cache-control', 'cdn-cache-control', 'surrogate-control', 'vary', 'content-length', 'content-disposition', 'x-order-revision', 'x-content-type-options']) { const value = upstream.headers.get(key); if (value) outgoing.set(key, value); }
         if (media) {
             if (process.env.MEDIA_TIMING === '1') outgoing.set('server-timing', [upstream.headers.get('server-timing'), `proxy;dur=${(performance.now()-started).toFixed(2)}`].filter(Boolean).join(', '));

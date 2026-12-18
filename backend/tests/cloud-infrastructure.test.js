@@ -394,3 +394,16 @@ test('read-only reconciliation finds missing/changed objects and never invokes r
   const result = await reconcile(manifest, { ...f.storage, remove: async () => { deletes++; } });
   assert.deepEqual(result.missing, ['abcd.original']); assert.deepEqual(result.changed, ['abcd.webp']); assert.equal(deletes, 0);
 });
+test('libsql-memory: single-transaction schema validation and login rate-limit reset', async t => {
+  const f = await fixture(t, 'libsql-memory');
+  await f.db.prepare("INSERT INTO meta(key,value) VALUES('cloudSchema','1') ON CONFLICT(key) DO NOTHING").run();
+  const { validateRemoteSchema } = await import('../src/database-adapter.js');
+  await f.db.transaction(() => validateRemoteSchema(f.db));
+
+  const { passwordHash } = await import('../src/database.js');
+  await f.db.prepare('INSERT INTO users(email,password) VALUES(?,?)').run('owner@example.com', passwordHash('correct-passcode-123'));
+  assert.equal((await f.call('/api/auth/login', { method: 'POST', owner: false, data: { email: 'owner@example.com', password: 'wrong' } })).status, 401);
+  assert.equal((await f.db.prepare("SELECT count FROM rate_limits WHERE key='login'").get()).count, 1);
+  assert.equal((await f.call('/api/auth/login', { method: 'POST', owner: false, data: { email: 'owner@example.com', password: 'correct-passcode-123' } })).status, 200);
+  assert.equal(await f.db.prepare("SELECT count FROM rate_limits WHERE key='login'").get(), undefined);
+});
