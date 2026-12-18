@@ -1,5 +1,7 @@
 import {collectionsSchema,validateCollections,publicCollectionCatalog} from '../collection-settings.js';
 import { z } from 'zod';
+import {kitCollectionId} from '../../../frontend/lib/kit-collections.js';
+import {projectFromRow} from '../database.js';
 import {exhibitionSchema,exhibitionProjects,publicExhibition} from '../exhibition-settings.js';
 import {locales} from '../../../frontend/lib/locale-registry.js';
 import { initializeHomepageHero, resolveHomepageHero } from '../homepage-hero.js';
@@ -73,7 +75,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
   async function save(req) {
     await auth.requireAdmin(req);
     return db.transaction(async()=>{
-    const { revision, ...fields } = z.object({
+    const { revision, removeKitCollections, ...fields } = z.object({
       email: z.email().max(200),
       terms: stringField({ max: 30000 }),
       revision: integerField(),
@@ -82,6 +84,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       seasonal: seasonalSchema.optional(),
       exhibition: exhibitionSchema,
       collections: collectionsSchema,
+      removeKitCollections:z.array(z.string().regex(kitCollectionId)).max(200).optional(),
     }).parse(await parseBody(req));
     const previous=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
     if(fields.seasonal?.heroes){
@@ -104,6 +107,15 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
     }
     await validateCollections(db,fields.collections,previous,fail);
     const data={...previous,...fields};
+    for(const id of new Set(removeKitCollections||[])){
+      if(!Array.isArray(fields.collections)||fields.collections.some(c=>c.id===id))fail(400,'Remove the collection record before deleting membership.');
+      const rows=await db.prepare("SELECT * FROM projects WHERE json_extract(data,'$.kitCollection.id')=?").all(id);
+      for(const row of rows){
+        const now=new Date().toISOString(), project=JSON.parse(row.data);delete project.kitCollection;
+        await db.prepare('INSERT INTO revisions(slug,data,created) VALUES(?,?,?)').run(row.slug,JSON.stringify(projectFromRow(row)),now);
+        await db.prepare('UPDATE projects SET data=?,revision=revision+1,updated=? WHERE slug=?').run(JSON.stringify(project),now,row.slug);
+      }
+    }
     if(fields.homepageHero && fields.homepageHero!==previous.homepageHero && !(await db.prepare('SELECT 1 FROM projects WHERE slug=? AND published=1 AND deleted=0').get(fields.homepageHero))) fail(400,'Choose an existing published project.');
     const changed = (await db.prepare('UPDATE settings SET data=?,revision=revision+1 WHERE id=1 AND revision=?').run(
       JSON.stringify(data),
