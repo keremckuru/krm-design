@@ -10,7 +10,7 @@ export function collectionRecords(settings,projects){
  ]:[];
  const ids=new Set(records.map(c=>c.id));
  for(const group of kitCollectionOptions(projects)){
-  if(ids.has(group.id))continue;
+  if(ids.has(group.id)||settings.removeKitCollections?.includes(group.id))continue;
   records.push({...collectionRecord(group.id,'kit',group.title),enabled:true});
  }
  return records;
