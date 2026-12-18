@@ -24,12 +24,13 @@ const app = createApp({
 });
 
 const admission = createMediaAdmission();
+const requestStats = { received: 0, finished: 0, aborted: 0, sockets: 0, clientErrors: 0 };
 const mb = bytes => Math.round(bytes / 1048576);
 const eventLoop = config.cloud ? monitorEventLoopDelay({ resolution: 20 }) : null;
 eventLoop?.enable();
 function logMemory() {
   const m = process.memoryUsage();
-  console.log(JSON.stringify({ event: 'memory-sample', rssMiB: mb(m.rss), heapUsedMiB: mb(m.heapUsed), heapTotalMiB: mb(m.heapTotal), externalMiB: mb(m.external), arrayBuffersMiB: mb(m.arrayBuffers), media: admission.snapshot(), eventLoopP99Ms: eventLoop ? Math.round(eventLoop.percentile(99) / 1e6) : null, eventLoopMaxMs: eventLoop ? Math.round(eventLoop.max / 1e6) : null }));
+  console.log(JSON.stringify({ event: 'memory-sample', rssMiB: mb(m.rss), heapUsedMiB: mb(m.heapUsed), heapTotalMiB: mb(m.heapTotal), externalMiB: mb(m.external), arrayBuffersMiB: mb(m.arrayBuffers), media: admission.snapshot(), http: {...requestStats}, eventLoopP99Ms: eventLoop ? Math.round(eventLoop.percentile(99) / 1e6) : null, eventLoopMaxMs: eventLoop ? Math.round(eventLoop.max / 1e6) : null }));
   eventLoop?.reset();
 }
 const memoryTimer = config.cloud ? setInterval(logMemory, 30000) : null;
@@ -37,6 +38,14 @@ memoryTimer?.unref();
 if (config.cloud) logMemory();
 
 const server = createServer(async (req, res) => {
+  requestStats.received++;
+  res.once('finish', () => { requestStats.finished++; });
+  res.once('close', () => { if (!res.writableFinished) requestStats.aborted++; });
+  if (req.method === 'GET' && req.url === '/api/live') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end('{"ok":true}');
+    return;
+  }
   let release;
   const disconnected = new AbortController();
   const onClose = () => disconnected.abort();
@@ -97,6 +106,15 @@ const server = createServer(async (req, res) => {
   }
 });
 
+server.on('connection', socket => {
+  requestStats.sockets++;
+  socket.once('close', () => { requestStats.sockets--; });
+});
+server.on('clientError', (error, socket) => {
+  requestStats.clientErrors++;
+  if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+  else socket.destroy();
+});
 server.requestTimeout = 60000;
 server.headersTimeout = 15000;
 server.listen(config.port, config.host, () =>
