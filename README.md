@@ -6,17 +6,24 @@
 
 Football, fashion and culture, presented through an artwork-led digital experience. KRM Design combines a multilingual public portfolio with an owner-operated content management system, publication-aware media delivery and a calendar-driven visual identity.
 
-[Explore the live website](https://krmdesign.vercel.app) · [Engineering case study](docs/PORTFOLIO-CASE-STUDY.md) · [v1.1 release notes](docs/RELEASE-v1.1.0.md) · [v1.0 release notes](docs/RELEASE-v1.0.0.md)
+[Explore the live website](https://krmdesign.vercel.app) · [Engineering case study](docs/PORTFOLIO-CASE-STUDY.md) · [v1.3 release notes](docs/RELEASE-v1.3.0.md) · [v1.1 release notes](docs/RELEASE-v1.1.0.md) · [v1.0 release notes](docs/RELEASE-v1.0.0.md)
 
 ![KRM Design homepage, dark mode](docs/showcase/01-home-hero.webp)
 
 | Release | Interface languages | Seasonal editions | Regression tests |
 | :---: | :---: | :---: | :---: |
-| **1.2.0 (current code)** | **25** | **21** | Latest main CI passed before this documentation update |
+| **1.3.0 (current code)** | **25** | **21** | [CI runs](https://github.com/keremckuru/krm-design/actions) |
+| 1.2.0 | 25 | 21 | Passed at `1409f07` |
 | 1.1.0 | 25 | 21 | 617 passed |
 | 1.0.0 | 15 | 21 | 552 passed |
 
 Version 1.0 was released on 15 December 2026. The test result refers to application commit `b680673`, not a live performance measurement.
+
+## What is new in v1.3
+
+Studio Productivity adds reviewed JSON imports, reusable project templates, natural image ordering and multi-folder draft creation. Editing tools include quick metadata changes, undo and redo, and navigation to the next draft. Reloading the admin workspace restores the active project and archive filters.
+
+[Read the publishing guide and copy the JSON example](docs/RELEASE-v1.3.0.md)
 
 ## What is new in v1.2
 
@@ -27,7 +34,7 @@ Version 1.0 was released on 15 December 2026. The test result refers to applicat
 - **Publishing:** scheduled publication and calendar; activation occurs on a qualifying request after the scheduled Istanbul time, not through a guaranteed background cron.
 - **Palette:** optional additional saved colours for presentation.
 
-The latest main code CI passed at `1409f07` before this documentation update. Staging CI, current deployment identity and authenticated live collection deletion were not independently verified in this documentation review. Showcase images below are historical captures, not current v1.2 screenshots.
+The v1.2 main code CI passed at `1409f07` before this documentation update. Staging CI, current deployment identity and authenticated live collection deletion were not independently verified in this documentation review. Showcase images below are historical captures, not current v1.2 screenshots.
 
 ## What is new in v1.1
 
