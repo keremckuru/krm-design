@@ -3,6 +3,12 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {usePreferences as useSitePreferences} from './preferences';
 import {translate} from '@/lib/translations';
 const words={
+  "Delete inquiry":"Talebi sil",
+  "Delete this inquiry permanently?":"Bu talep kalıcı olarak silinsin mi?",
+  "This action cannot be undone.":"Bu işlem geri alınamaz.",
+  "Inquiry deleted.":"Talep silindi.",
+  "Inquiry already removed.":"Talep daha önce silinmiş.",
+  "Could not confirm deletion. Refresh the inbox and try again.":"Silme işlemi doğrulanamadı. Gelen kutusunu yenileyip tekrar dene.",
   "Collections":"Koleksiyonlar",
   "Preview collection":"Koleksiyon önizlemesi",
   "Editorial collection":"Tematik koleksiyon",

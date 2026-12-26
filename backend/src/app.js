@@ -135,6 +135,10 @@ export function createApp({
 
       // Health
       if(path==='/api/admin/statistics'&&method==='GET')return await statistics.get(req);
+      // Process liveness must not depend on the database transaction queue.
+      if (path === '/api/live' && method === 'GET') {
+        return json({ ok: true });
+      }
       if (path === '/api/health' && method === 'GET') {
         await db.prepare('SELECT 1').get();
         return json({ ok: true });
@@ -184,6 +188,9 @@ export function createApp({
       if (path.startsWith('/api/media/') && ['GET', 'HEAD'].includes(method)) return await media.serve(req, path);
 
       // Inquiries
+      if (method === 'DELETE' && path.startsWith('/api/inquiries/')) {
+        return await inquiries.remove(req, path.slice('/api/inquiries/'.length));
+      }
       if (path === '/api/inquiries') {
         if (method === 'GET') return await inquiries.list(req);
         if (method === 'POST') return await inquiries.submit(req);

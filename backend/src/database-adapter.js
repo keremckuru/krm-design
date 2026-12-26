@@ -77,7 +77,20 @@ export function remoteDatabase(client) {
       const previous = tail;
       let release;
       tail = new Promise(resolve => { release = resolve; });
-      await previous;
+      // Bound queue admission without allowing later transactions to bypass the lock.
+      let timer;
+      try {
+        await Promise.race([
+          previous,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new DatabaseUnavailable()), 3000);
+          }),
+        ]);
+      } catch (error) {
+        // Keep our place in the chain until the predecessor actually completes.
+        previous.then(release, release);
+        throw error;
+      } finally { clearTimeout(timer); }
       let tx;
       try { tx = await client.transaction('write'); }
       catch { release(); throw new DatabaseUnavailable(); }
