@@ -73,9 +73,16 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       const quick=page.locator('[data-project="'+selectedSlug+'"] .krm-quick');
       await quick.click();
       await dialog.locator('input').first().fill('Studio quick test');
+      const diagnostics=[];
+      page.on('pageerror',e=>diagnostics.push(e.message));
+      page.on('requestfailed',r=>{if(r.method()==='PATCH')diagnostics.push(r.failure()?.errorText);});
+      page.on('request',r=>{if(r.method()==='PATCH')diagnostics.push(new URL(r.url()).pathname);});
       const update=page.waitForResponse(response=>response.request().method()==='PATCH'&&response.url().endsWith('/api/projects/'+selectedSlug),{timeout:10000});
       await action(dialog,'Save changes').click();
-      const response=await update;
+      const response=await update.catch(async error=>{
+        const alerts=await dialog.locator('[role=alert]').allTextContents();
+        throw Error([error.message,selectedSlug,...alerts,...diagnostics].join(' · '));
+      });
       if(!response.ok())throw Error('Quick edit returned '+response.status()+' '+(await response.text()).slice(0,250));
       await dialog.waitFor({state:'hidden',timeout:5000});
       assert.equal(await title.innerText(),'Studio quick test');

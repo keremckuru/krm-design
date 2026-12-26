@@ -133,14 +133,14 @@ function QuickEdit({tool,busy,patchProject}){
     e.preventDefault();
     try{
       const changed=Object.fromEntries(Object.entries(data).filter(([key,value])=>item[key]!==value));
-      await patchProject(item,metadata(changed));
+      if(Object.keys(changed).length)await patchProject(item,metadata(changed));
     }catch(err){setError(l('Could not save. Check','Kaydedilemedi. Kontrol et')+' · '+err.message);}
   }
-  return <form onSubmit={submit}>
+  return <form onSubmit={submit} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.target.tagName==='INPUT'){e.preventDefault();e.currentTarget.requestSubmit();}}}>
     <p>/{item.slug} · {item.published?l('Changes will be visible immediately.','Değişiklikler hemen yayımlanacak.'):l('Publication settings stay unchanged.','Yayın ayarları korunur.')}</p>
     <Fields values={data} change={patch=>setData({...data,...patch})} title disabled={busy}/>
     {error&&<p role="alert">{error}</p>}
-    <footer><button type="submit" className="krm-primary" disabled={busy||!Object.entries(data).some(([key,value])=>item[key]!==value)}>{l('Save changes','Değişiklikleri kaydet')}</button></footer>
+    <footer><button type="button" onClick={submit} className="krm-primary" disabled={busy||!Object.entries(data).some(([key,value])=>item[key]!==value)}>{l('Save changes','Değişiklikleri kaydet')}</button></footer>
   </form>;
 }
 
