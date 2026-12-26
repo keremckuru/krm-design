@@ -73,22 +73,28 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       const quick=page.locator('[data-project="'+selectedSlug+'"] .krm-quick');
       await quick.click();
       await dialog.locator('input').first().fill('Studio quick test');
-      const diagnostics=[];
-      page.on('pageerror',e=>diagnostics.push(e.message));
-      page.on('requestfailed',r=>{if(r.method()==='PATCH')diagnostics.push(r.failure()?.errorText);});
-      page.on('request',r=>{if(r.method()==='PATCH')diagnostics.push(new URL(r.url()).pathname);});
-      const update=page.waitForResponse(response=>response.request().method()==='PATCH'&&response.url().endsWith('/api/projects/'+selectedSlug),{timeout:10000});
+      // Keep the read-only rule for every other request. Only two revision-checked
+      // title changes to the selected loopback fixture can reach the real API.
+      const fixtureURL=origin+'/api/projects/'+selectedSlug;
+      const allowedTitles=['Studio quick test',selectedTitle];
+      await page.route(fixtureURL,route=>{
+        const req=route.request();
+        if(req.method()!=='PATCH'||req.url()!==fixtureURL)return route.fallback();
+        const data=req.postDataJSON();
+        if(!allowedTitles.length||data.title!==allowedTitles[0]||!Number.isInteger(data.revision)
+          ||Object.keys(data).sort().join(',')!=='revision,title')return route.abort();
+        allowedTitles.shift();
+        return route.continue();
+      },{times:2});
+      const update=page.waitForResponse(response=>response.request().method()==='PATCH'&&response.url()===fixtureURL,{timeout:10000});
       await action(dialog,'Save changes').click();
-      const response=await update.catch(async error=>{
-        const alerts=await dialog.locator('[role=alert]').allTextContents();
-        throw Error([error.message,selectedSlug,...alerts,...diagnostics].join(' · '));
-      });
+      const response=await update;
       if(!response.ok())throw Error('Quick edit returned '+response.status()+' '+(await response.text()).slice(0,250));
       await dialog.waitFor({state:'hidden',timeout:5000});
       assert.equal(await title.innerText(),'Studio quick test');
       await action(page,'Undo quick edit').click();
       await page.waitForFunction(expected=>document.querySelector('.editor-action-title strong')?.innerText===expected,selectedTitle);
-      checks++;
+      assert.equal(allowedTitles.length,0);checks++;
       await page.setViewportSize({width:390,height:844});
       await action(tools,'Bulk upload').click();
       const image=await page.screenshot({type:'png'});
