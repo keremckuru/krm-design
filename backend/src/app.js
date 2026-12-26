@@ -184,6 +184,9 @@ export function createApp({
       if (path.startsWith('/api/media/') && ['GET', 'HEAD'].includes(method)) return await media.serve(req, path);
 
       // Inquiries
+      if (method === 'DELETE' && path.startsWith('/api/inquiries/')) {
+        return await inquiries.remove(req, path.slice('/api/inquiries/'.length));
+      }
       if (path === '/api/inquiries') {
         if (method === 'GET') return await inquiries.list(req);
         if (method === 'POST') return await inquiries.submit(req);

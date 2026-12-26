@@ -44,6 +44,7 @@ import SeasonalUpcoming from './seasonal-upcoming';
 async function readResponse(r) { const data = await r.json(); if (!r.ok) throw new Error(data.error || 'Request failed.'); return data; }
 const fingerprint = value => JSON.stringify(Object.fromEntries(Object.entries(value).filter(([key]) => !['order', 'updated', 'revision'].includes(key))));
 const blank = { slug: '', title: '', team: '', country: 'Türkiye', kind: 'Club', brand: '', year: '2026', description: '', images: [], status: 'Concept', published: false, featured: false };
+const adminSections = [['Overview','Overview',LayoutDashboard],['Projects','Projects',FolderOpen],['Collections','Collections',Layers],['Seasonal Editions','Seasonal Editions',CalendarDays],['Analytics','Analytics',ChartNoAxesCombined],['Inquiries','Inbox',Mail],['Settings','Website Settings',Settings],['Translations','Translations',Languages],['Statistics','Storage & System',Database]];
 export function AdminPanel(props){return <AdminLanguageProvider><AdminWorkspace {...props}/></AdminLanguageProvider>}
 function AdminWorkspace({identity}) {
     const statistics=useArchiveStatistics();
@@ -79,19 +80,45 @@ function AdminWorkspace({identity}) {
     const [filterCategory, setFilterCategory] = useState('All');
     const [filterStatus, setFilterStatus] = useState('All');
     const [selected, setSelected] = useState(new Set());
-    const [list, setList] = useState([]), [p, setP] = useState({ ...blank }), [tab, setTab] = useState('Overview'), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [inbox, setInbox] = useState([]), [settings, setSettings] = useState({ email: '', terms: '' });
+    const [list, setList] = useState([]), [p, setP] = useState({ ...blank }), [tab, selectTab] = useState('Overview'), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [inbox, setInbox] = useState([]), [settings, setSettings] = useState({ email: '', terms: '' });
     const teamSuggestions=useMemo(()=>buildTeamSuggestions(list),[list]);
-    useEffect(()=>{if(!['Settings saved.','Project published.','Draft saved.','Project URL copied.','Project order saved.','Restored as draft.'].includes(msg))return;const timer=setTimeout(()=>setMsg(current=>current===msg?'':current),5000);return()=>clearTimeout(timer)},[msg]);
+    useEffect(()=>{if(!['Inquiry deleted.','Inquiry already removed.','Settings saved.','Project published.','Draft saved.','Project URL copied.','Project order saved.','Restored as draft.'].includes(msg))return;const timer=setTimeout(()=>setMsg(current=>current===msg?'':current),5000);return()=>clearTimeout(timer)},[msg]);
     const [initialEdition,setInitialEdition]=useState('christmas');
     const [compactNav,setCompactNav]=useState(false),[advancedMode,setAdvancedMode]=useState(false),[showFilters,setShowFilters]=useState(false);
     const [commandOpen,setCommandOpen]=useState(false),[commandQuery,setCommandQuery]=useState('');
     const commandRef=useRef(null);
-    const sections=[['Overview','Overview',LayoutDashboard],['Projects','Projects',FolderOpen],['Collections','Collections',Layers],['Seasonal Editions','Seasonal Editions',CalendarDays],['Analytics','Analytics',ChartNoAxesCombined],['Inquiries','Inbox',Mail],['Settings','Website Settings',Settings],['Translations','Translations',Languages],['Statistics','Storage & System',Database]].map(([id,name,Icon])=>[id,t(name),Icon]);
+    const sections = adminSections.map(([id,name,Icon])=>[id,t(name),Icon]);
+    const tabKey = 'krm-admin-tab:' + identity;
+    useLayoutEffect(() => {
+        let saved;
+        try { saved = window.sessionStorage.getItem(tabKey); } catch { /* Storage may be disabled. */ }
+        selectTab(adminSections.some(([id]) => id === saved) ? saved : 'Overview');
+    }, [tabKey]);
+    function setTab(id) {
+        selectTab(id);
+        try { window.sessionStorage.setItem(tabKey, id); } catch { /* Navigation still works. */ }
+    }
     const previousTab=useRef(tab);
     useLayoutEffect(()=>{if(previousTab.current!==tab){previousTab.current=tab;window.scrollTo({top:0,left:0,behavior:'instant'});}},[tab]);
     const go=id=>{if(busy||saveLock.current||uploadLock.current)return;setTab(id);setMsg('');setCommandOpen(false);};
     useEffect(()=>{const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setCommandQuery('');}if(e.key==='Escape')setCommandOpen(false);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
     useEffect(()=>{if(commandOpen)commandRef.current?.focus({preventScroll:true});},[commandOpen]);
+    async function removeInquiry(id) {
+        if (busy) return;
+        setBusy(true);
+        setMsg('');
+        try {
+            const response = await fetch('/api/inquiries/' + encodeURIComponent(id), { method: 'DELETE' });
+            const result = await readResponse(response);
+            if (!result.ok || typeof result.removed !== 'boolean') throw new Error();
+            setInbox(rows => rows.filter(row => row.id !== id));
+            setMsg(result.removed ? 'Inquiry deleted.' : 'Inquiry already removed.');
+        } catch {
+            setMsg('Could not confirm deletion. Refresh the inbox and try again.');
+        } finally {
+            setBusy(false);
+        }
+    }
     async function load() {
         try {
             const r = await fetch('/api/projects');
@@ -473,7 +500,24 @@ function AdminWorkspace({identity}) {
             <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => {upload(e.target.files);e.target.value='';}} /><small>{t("The first image is your cover.")}</small></label></fieldset>{uploadState&&<div className="upload-progress" role="status"><p>{uploadState.completed} completed · {uploadState.total-uploadState.completed} remaining / failed</p><progress max="100" value={uploadState.percent}/><span>{uploadState.name} · {uploadState.percent}%</span></div>}{failedUploads&&<button disabled={busy} onClick={()=>upload(failedUploads.files,failedUploads.blockIndex)}>Retry {failedUploads.files.length} failed / remaining uploads</button>}<label className="design-count-field">{t("Distinct jersey/apparel designs")}<input type="number" min="0" max="10000" step="1" value={p.designCount??''} disabled={busy} onChange={event=>setP({...p,designCount:event.target.value===''?null:event.target.valueAsNumber})}/><small>{t("Number of unique designs. Leave empty if unknown.")}</small></label><div className="studio-technical"><ProjectStorageInfo slug={original} dirty={projectDirty} state={statistics}/></div><details open className="editor-section"><summary>Gallery · {p.images.length} images</summary><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragEnd={()=>imageDrag.current=null} onDragOver={e => e.preventDefault()} onDrop={e => {
                 e.preventDefault(); if (imageDrag.current !== null)
                     moveImage(imageDrag.current, i); imageDrag.current = null;
-            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div></details><div className="project-actions">{original&&<button disabled={busy} onClick={duplicate}>{t("Duplicate project")}</button>}<button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}{(projectDirty||pendingUploads)&&" "+t("Current editor changes and pending uploads will be discarded.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</div></section></div></>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p><a href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a></article>; })}</section>}{['Settings','Seasonal Editions','Collections'].includes(tab) && <section className="settings-form"><h1>{t(tab==="Collections"?"Collections":tab==="Seasonal Editions"?"Seasonal Editions":"Website Settings")}</h1>
+            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div></details><div className="project-actions">{original&&<button disabled={busy} onClick={duplicate}>{t("Duplicate project")}</button>}<button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}{(projectDirty||pendingUploads)&&" "+t("Current editor changes and pending uploads will be discarded.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</div></section></div></>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p>
+        <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12}}>
+            <a style={{overflowWrap:'anywhere'}} href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a>
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <button type="button" disabled={busy} style={{color:'var(--admin-danger)'}}>{t('Delete inquiry')}</button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="delete-dialog">
+                    <AlertDialogTitle>{t('Delete this inquiry permanently?')}</AlertDialogTitle>
+                    <AlertDialogDescription>{d.name} ({d.email}) · {row.created}<br/>{t('This action cannot be undone.')}</AlertDialogDescription>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                        <AlertDialogAction disabled={busy} onClick={() => removeInquiry(row.id)}>{t('Delete inquiry')}</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </div>
+    </article>; })}</section>}{['Settings','Seasonal Editions','Collections'].includes(tab) && <section className="settings-form"><h1>{t(tab==="Collections"?"Collections":tab==="Seasonal Editions"?"Seasonal Editions":"Website Settings")}</h1>
     {tab==="Settings"&&<><HomepageHeroSettings settings={settings} onChange={setSettings} ready={settingsReady} disabled={busy} projects={list} savedSettings={savedSettings}/></>}{tab==="Collections"&&<CollectionStudio settings={settings} onChange={setSettings} ready={settingsReady} disabled={busy} projects={list} onUpload={uploadCollectionAsset} savedSettings={savedSettings}/>} {tab==="Seasonal Editions"&&<SeasonalStudio initialEdition={initialEdition} settings={settings} onChange={setSettings} ready={settingsReady} disabled={busy} projects={list}/>}{tab==="Settings"&&<><details className="studio-disclosure"><summary>How working terms are published</summary><p className="admin-hint"><T>Services are always displayed. Legacy working terms stay stored but are not published until explicitly reviewed for the current policy.</T></p>
     <p className="admin-hint"><T>To publish custom terms, start with KRM-INFO-V2 on its own line, then a blank line. Use a heading and body for each section, separated by blank lines.</T></p></details>
     {settings.terms && !settings.terms.startsWith(termsMarker+'\n\n') && <p role="status"><T>Legacy terms detected. The approved working terms are currently displayed.</T></p>}

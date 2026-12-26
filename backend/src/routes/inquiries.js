@@ -45,5 +45,12 @@ export function createInquiriesModule({ db, auth, json, parseBody }) {
     return result;
   }
 
-  return { list, submit };
+  async function remove(req, id) {
+    await auth.requireAdmin(req);
+    if (!z.uuid().safeParse(id).success) return json({ error: 'Invalid inquiry ID.' }, 400);
+    const result = await db.prepare('DELETE FROM inquiries WHERE id=?').run(id);
+    return json({ ok: true, removed: Number(result.changes) === 1 });
+  }
+
+  return { list, submit, remove };
 }
