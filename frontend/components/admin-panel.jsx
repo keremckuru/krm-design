@@ -1,4 +1,7 @@
 'use client';
+import {Pencil} from 'lucide-react';
+import {StudioBar,StudioDialog} from './studio-tools';
+import {editorChange,freshHistory,nextDraft,readWorkspace,sortedFiles} from '../lib/studio-tools.js';
 import SeasonalStudio from './seasonal-studio';
 import PublicationCalendar from './publication-calendar';
 import {istanbulPublicationTime,validPublicationTime} from '../lib/publication-schedule';
@@ -27,7 +30,7 @@ import Image from 'next/image';
 import { mediaThumbnailUrl } from '@/lib/media';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useReducer } from 'react';
 import {sortLabels} from '@/lib/portfolio-discovery';
 import { archiveProjects } from '../lib/admin-archive';
 import {AdminLanguageProvider, AdminControls, T, useAdminPreferences as usePreferences} from './admin-language';
@@ -48,6 +51,23 @@ const adminSections = [['Overview','Overview',LayoutDashboard],['Projects','Proj
 export function AdminPanel(props){return <AdminLanguageProvider><AdminWorkspace {...props}/></AdminLanguageProvider>}
 function AdminWorkspace({identity}) {
     const statistics=useArchiveStatistics();
+    const [history,dispatch]=useReducer(editorChange,blank,freshHistory);
+    const p=history.value;
+    const [tool,setTool]=useState(null),[quickUndo,setQuickUndo]=useState(null);
+    const [ready,setReady]=useState(false);
+    const workspaceKey='krm-projects:'+identity;
+    const resume=useRef(null),resumeScroll=useRef(false),touched=useRef(false);
+    const projectScroll=useRef(0),openSections=useRef([]);
+    function setP(value){
+        touched.current=true;
+        const field=document.activeElement;
+        const input=field?.matches('textarea,input:not([type]),input[type=text],input[type=url],input[type=number]')?field:null;
+        dispatch({type:'edit',value,time:Date.now(),input});
+    }
+    function resetProject(value){
+        touched.current=true;
+        dispatch({type:'reset',value});
+    }
     const saveLock = useRef(false), uploadLock = useRef(false), uploadedFiles = useRef(new Map()), revealSlug = useRef('');
     const sidebarRef = useRef(null), sidebarScroll = useRef(0), allowExit = useRef(false);
     const [sort, setSort] = useState('Portfolio order'), [collapsed, setCollapsed] = useState(false), [saving, setSaving] = useState(false), [saveState, setSaveState] = useState('');
@@ -64,13 +84,13 @@ function AdminWorkspace({identity}) {
         if(busy||saveLock.current||uploadLock.current)return false;
         if((item.slug||'')===original&&(original||projectDirty||pendingUploads))return true;
         if(!canLeaveProject())return false;
-        setP({...item});setOriginal(item.slug||'');setSaved(fingerprint(item));setSaveState('');
+        resetProject({...item});setOriginal(item.slug||'');setSaved(fingerprint(item));setSaveState('');
         uploadedFiles.current.clear();setFailedUploads(null);setUploadState(null);return true;
     }
     function discardEditor(){
         if(busy||saveLock.current||uploadLock.current||!hasPendingEdits(projectDirty,false,pendingUploads))return;
         if(!window.confirm(t('Discard current editor changes and pending uploads?')))return;
-        recovery.discard({suppress:true});setP(editorSnapshot(saved,p));setSaveState('');
+        recovery.discard({suppress:true});resetProject(editorSnapshot(saved,p));setSaveState('');
         uploadedFiles.current.clear();setFailedUploads(null);setUploadState(null);
     }
     async function loadTrash() { try { setTrash(await readResponse(await fetch('/api/projects?trash=1'))); } catch (error) { setMsg(error.message); } }
@@ -80,7 +100,7 @@ function AdminWorkspace({identity}) {
     const [filterCategory, setFilterCategory] = useState('All');
     const [filterStatus, setFilterStatus] = useState('All');
     const [selected, setSelected] = useState(new Set());
-    const [list, setList] = useState([]), [p, setP] = useState({ ...blank }), [tab, selectTab] = useState('Overview'), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [inbox, setInbox] = useState([]), [settings, setSettings] = useState({ email: '', terms: '' });
+    const [list, setList] = useState([]), [tab, selectTab] = useState('Overview'), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [inbox, setInbox] = useState([]), [settings, setSettings] = useState({ email: '', terms: '' });
     const teamSuggestions=useMemo(()=>buildTeamSuggestions(list),[list]);
     useEffect(()=>{if(!['Inquiry deleted.','Inquiry already removed.','Settings saved.','Project published.','Draft saved.','Project URL copied.','Project order saved.','Restored as draft.'].includes(msg))return;const timer=setTimeout(()=>setMsg(current=>current===msg?'':current),5000);return()=>clearTimeout(timer)},[msg]);
     const [initialEdition,setInitialEdition]=useState('christmas');
@@ -92,8 +112,15 @@ function AdminWorkspace({identity}) {
     useLayoutEffect(() => {
         let saved;
         try { saved = window.sessionStorage.getItem(tabKey); } catch { /* Storage may be disabled. */ }
+        try {resume.current=readWorkspace(sessionStorage.getItem(workspaceKey));}catch{}
+        const state=resume.current;
+        if(state){
+            setSort(state.sort);setSearchQ(state.search);setFilterCategory(state.category);setFilterStatus(state.status);
+            setDateFilter(state.date);setShowFilters(state.filters);setCollapsed(state.collapsed);setAdvancedMode(state.advanced);
+            sidebarScroll.current=state.sidebar;projectScroll.current=state.scroll;openSections.current=state.sections;
+        }
         selectTab(adminSections.some(([id]) => id === saved) ? saved : 'Overview');
-    }, [tabKey]);
+    }, [tabKey,workspaceKey]);
     function setTab(id) {
         selectTab(id);
         try { window.sessionStorage.setItem(tabKey, id); } catch { /* Navigation still works. */ }
@@ -101,7 +128,7 @@ function AdminWorkspace({identity}) {
     const previousTab=useRef(tab);
     useLayoutEffect(()=>{if(previousTab.current!==tab){previousTab.current=tab;window.scrollTo({top:0,left:0,behavior:'instant'});}},[tab]);
     const go=id=>{if(busy||saveLock.current||uploadLock.current)return;setTab(id);setMsg('');setCommandOpen(false);};
-    useEffect(()=>{const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setCommandQuery('');}if(e.key==='Escape')setCommandOpen(false);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
+    useEffect(()=>{const key=e=>{if(document.querySelector('.krm-dialog[open]'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommandOpen(v=>!v);setCommandQuery('');}if(e.key==='Escape')setCommandOpen(false);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
     useEffect(()=>{if(commandOpen)commandRef.current?.focus({preventScroll:true});},[commandOpen]);
     async function removeInquiry(id) {
         if (busy) return;
@@ -130,7 +157,19 @@ function AdminWorkspace({identity}) {
             setMsg('Could not load projects. Please refresh.');
         }
     }
-    useEffect(() => { load(); loadTrash(); fetch('/api/inquiries').then(readResponse).then(setInbox).catch(error => setMsg(error.message)); fetch('/api/settings').then(readResponse).then(s => { setSettings(s); setSavedSettings(JSON.stringify(s)); setSettingsReady(true); }).catch(() => setMsg('Could not load settings. Please refresh before editing.')); }, []);
+    useEffect(() => {
+        let active=true;
+        load().then(items=>{
+            if(!active||!items)return;
+            const state=resume.current;
+            if(state&&!touched.current){
+                const item=items.find(row=>row.slug===state.slug);
+                if(item){resetProject(item);setOriginal(item.slug);setSaved(fingerprint(item));}
+                resumeScroll.current=!state.slug||Boolean(item);
+            }
+            setReady(true);
+        });
+        loadTrash(); fetch('/api/inquiries').then(readResponse).then(setInbox).catch(error => setMsg(error.message)); fetch('/api/settings').then(readResponse).then(s => { setSettings(s); setSavedSettings(JSON.stringify(s)); setSettingsReady(true); }).catch(() => setMsg('Could not load settings. Please refresh before editing.')); return ()=>{active=false;}; }, []);
     const projectDirty = fingerprint(p) !== saved;
     const settingsDirty = settingsReady && JSON.stringify(settings) !== savedSettings;
     const pendingUploads=Boolean(failedUploads?.files?.length);
@@ -145,12 +184,34 @@ function AdminWorkspace({identity}) {
             if(row){const container=sidebarRef.current,box=container.getBoundingClientRect(),item=row.getBoundingClientRect();if(item.top<box.top)container.scrollTop+=item.top-box.top;else if(item.bottom>box.bottom)container.scrollTop+=item.bottom-box.bottom;revealSlug.current='';}
         }
     },[list,collapsed,tab,searchQ,filterCategory,filterStatus,sort]);
+    const next=nextDraft(visibleProjects,original);
+    useLayoutEffect(()=>{
+        if(!ready||tab!=='Projects'||!resumeScroll.current)return;
+        resumeScroll.current=false;
+        document.querySelectorAll('.admin-layout > section details.editor-section').forEach((el,i)=>{el.open=openSections.current.includes(i);});
+        if(sidebarRef.current)sidebarRef.current.scrollTop=sidebarScroll.current;
+        window.scrollTo(0,projectScroll.current);
+    },[ready,tab]);
+    useEffect(()=>{
+        if(!ready||tab!=='Projects')return;
+        function persist(){
+            const sections=Array.from(document.querySelectorAll('.admin-layout > section details.editor-section'));
+            const state={slug:original,search:searchQ,category:filterCategory,status:filterStatus,sort,date:dateFilter,
+                collapsed,filters:showFilters,advanced:advancedMode,sidebar:sidebarScroll.current,scroll:window.scrollY,
+                sections:sections.flatMap((el,i)=>el.open?[i]:[])};
+            if(!allowExit.current)try{sessionStorage.setItem(workspaceKey,JSON.stringify(state));}catch{}
+        }
+        persist();
+        window.addEventListener('pagehide',persist);
+        window.addEventListener('beforeunload',persist);
+        return ()=>{window.removeEventListener('pagehide',persist);window.removeEventListener('beforeunload',persist);};
+    },[workspaceKey,ready,tab,original,searchQ,filterCategory,filterStatus,sort,dateFilter,collapsed,showFilters,advancedMode]);
     function reveal(slug){revealSlug.current=slug;setSearchQ('');setFilterCategory('All');setFilterStatus('All');setDateFilter('');setCollapsed(false);}
     async function duplicate(){
         if(busy||saveLock.current||uploadLock.current||!original)return;
         if(!canLeaveProject())return;
         saveLock.current=true;setBusy(true);
-        try{const result=await readResponse(await fetch('/api/projects/duplicate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:original,revision:p.revision})}));setP(result);setOriginal(result.slug);setSaved(fingerprint(result));setSaveState('');uploadedFiles.current.clear();setFailedUploads(null);setUploadState(null);reveal(result.slug);await load();setMsg('Duplicated as an unpublished draft. Images are safely shared.');}
+        try{const result=await readResponse(await fetch('/api/projects/duplicate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:original,revision:p.revision})}));resetProject(result);setOriginal(result.slug);setSaved(fingerprint(result));setSaveState('');uploadedFiles.current.clear();setFailedUploads(null);setUploadState(null);reveal(result.slug);await load();setMsg('Duplicated as an unpublished draft. Images are safely shared.');}
         catch(error){setMsg(error.message);}finally{saveLock.current=false;setBusy(false);}
     }
     useEffect(()=>{
@@ -169,7 +230,7 @@ function AdminWorkspace({identity}) {
                 const r = await fetch('/api/projects', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slugs: ordered.map(p => p.slug), orderRevision }) });
                 const result = await readResponse(r); setOrderRevision(result.orderRevision);
                 setList(ordered.map((v, order) => ({ ...v, order })));
-                setP(v => ({ ...v, order: Math.max(0, ordered.findIndex(i => i.slug === v.slug)) }));
+                dispatch({type:'sync',value:v=>({...v,order:Math.max(0,ordered.findIndex(i=>i.slug===v.slug))})});
                 setMsg('Project order saved.');
             }
         catch {
@@ -187,7 +248,7 @@ function AdminWorkspace({identity}) {
                 const r = await fetch('/api/projects', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: original, revision: p.revision }) });
                 await readResponse(r);
                 recovery.discard({suppress:true});uploadedFiles.current.clear();setFailedUploads(null);setUploadState(null);setSaveState('');
-                setP({ ...blank, images: [] }); setSaved(fingerprint({ ...blank, images: [] })); await loadTrash();
+                resetProject({ ...blank, images: [] }); setSaved(fingerprint({ ...blank, images: [] })); await loadTrash();
                 setOriginal('');
                 await load();
                 setMsg('Project deleted.');
@@ -199,7 +260,21 @@ function AdminWorkspace({identity}) {
             saveLock.current=false;setBusy(false);
         }
     }
-    async function save() {
+    async function patchProject(item,fields,reverting=false) {
+        if(busy||saveLock.current||uploadLock.current)return;
+        if(item.slug===original&&(projectDirty||pendingUploads))throw new Error(t('Save or discard the current project edits before bulk actions.'));
+        saveLock.current=true;setBusy(true);
+        try{
+            const result=await readResponse(await fetch('/api/projects/'+item.slug,{method:'PATCH',
+                headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,revision:item.revision})}));
+            setList(items=>items.map(row=>row.slug===item.slug?result:row));
+            if(item.slug===original){resetProject(result);setSaved(fingerprint(result));setSaveState('Saved');}
+            setQuickUndo(reverting?null:{item:result,fields:Object.fromEntries(Object.keys(fields).map(k=>[k,item[k]??null]))});
+            setTool(null);
+            setMsg(locale==='tr'?'Proje güncellendi.':'Project updated.');
+        } finally {saveLock.current=false;setBusy(false);}
+    }
+    async function save(advance=false) {
         if(busy||saveLock.current||uploadLock.current)return;
         const brandIdentity=p.brandIdentity?normalizeBrandIdentity(p.brandIdentity):p.brandIdentity;
         const brandIssue=brandIdentity?brandIdentityError(brandIdentity):'';
@@ -212,11 +287,19 @@ function AdminWorkspace({identity}) {
         if(!paletteInputValid(p.palette)){setMsg(t('Use #RRGGBB.'));return;}
         saveLock.current=true;setSaving(true);setSaveState('');setBusy(true); try {
             const r = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p,brandIdentity,imageDimensions:p.imageDimensions?Object.fromEntries(Object.entries(p.imageDimensions).filter(([src])=>projectImageSources(p).includes(src))):undefined, originalSlug: original }) });
-            const result = await readResponse(r); recovery.discard({suppress:true}); setP(result); setSaved(fingerprint(result));
-            setSaveState('Saved'); if(!original)reveal(result.slug);
+            const result = await readResponse(r); recovery.discard({suppress:true}); resetProject(result); setSaved(fingerprint(result));
+            setSaveState('Saved'); if(!original&&advance!==true)reveal(result.slug);
             setOriginal(result.slug);
             setMsg(result.published ? 'Project published.' : result.scheduledAt ? 'Publication scheduled.' : 'Draft saved.');
-            await load();
+            const refreshed=await load();
+            if(advance===true&&next&&refreshed){
+                const target=refreshed.find(row=>row.slug===next.slug&&!row.published&&!row.scheduledAt);
+                if(target){
+                    resetProject(target);setOriginal(target.slug);setSaved(fingerprint(target));setSaveState('');
+                    uploadedFiles.current.clear();setFailedUploads(null);setUploadState(null);revealSlug.current=target.slug;
+                    window.scrollTo(0,0);
+                }
+            }
         }
         catch (error) {
             setSaveState('Save failed — '+error.message);
@@ -249,7 +332,9 @@ function AdminWorkspace({identity}) {
         saveLock.current=true;setBusy(true);
         try{
             await readResponse(await fetch('/api/auth/logout',{method:'POST'}));
-            recovery.clear();allowExit.current=true;location.assign('/admin/login');
+            recovery.clear();allowExit.current=true;
+            try{sessionStorage.removeItem(workspaceKey);sessionStorage.removeItem(tabKey);}catch{}
+            location.assign('/admin/login');
         }catch(error){allowExit.current=false;saveLock.current=false;setBusy(false);setMsg(error.message);}
     }
     // Escape is reserved for dialogs and the command palette; it never clears the editor.
@@ -258,13 +343,13 @@ function AdminWorkspace({identity}) {
             if(e.defaultPrevented||e.isComposing||!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='s')return;
             if(!['Projects','Settings','Collections','Seasonal Editions'].includes(tab))return;
             e.preventDefault();
-            if(e.repeat||busy||commandOpen||document.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]'))return;
+            if(e.repeat||busy||commandOpen||tool||document.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]'))return;
             if(tab==='Projects'&&projectDirty)save();
             if(tab!=='Projects')saveSettings();
         };
         window.addEventListener('keydown',handleKeys);
         return()=>window.removeEventListener('keydown',handleKeys);
-    },[save,saveSettings,busy,tab,commandOpen,projectDirty]);
+    },[save,saveSettings,busy,tab,commandOpen,projectDirty,tool]);
 
     async function assignYear() {
         if (busy || saveLock.current || uploadLock.current || projectDirty || pendingUploads) { setMsg('Save or set aside the current edits before assigning dates.'); return; }
@@ -281,7 +366,7 @@ function AdminWorkspace({identity}) {
             setSelected(new Set());
             const updated = await load();
             const current = updated?.find(item=>item.slug===original);
-            if (current && items.some(item=>item.slug===original)) { setP(current);setSaved(fingerprint(current)); }
+            if (current && items.some(item=>item.slug===original)) { resetProject(current);setSaved(fingerprint(current)); }
             setMsg(result.updated+' design dates updated.');
         } catch (error) { setMsg(error.message); }
         finally { saveLock.current=false;setBusy(false); }
@@ -307,7 +392,7 @@ function AdminWorkspace({identity}) {
             const refreshed=await load();
             if(refreshed&&selected.has(original)){
                 const current=refreshed.find(item=>item.slug===original)||{...blank,images:[]};
-                setP(current);setOriginal(current.slug);setSaved(fingerprint(current));
+                resetProject(current);setOriginal(current.slug);setSaved(fingerprint(current));
             }
             if (type === 'delete') await loadTrash();
         } catch (e) {
@@ -319,7 +404,7 @@ function AdminWorkspace({identity}) {
     const publishedProject = list.find(item => item.slug === original && item.published);
     async function upload(files, blockIndex=null) {
         if(!files?.length||busy||uploadLock.current)return;
-        const queue=Array.from(files), seen=new Set();let completed=0,index=0;
+        const queue=sortedFiles(files), seen=new Set();let completed=0,index=0;
         uploadLock.current=true;setBusy(true);setFailedUploads(null);
         setUploadState({total:queue.length,completed:0,percent:0,name:''});
         try {
@@ -348,7 +433,7 @@ function AdminWorkspace({identity}) {
         }catch(error){setFailedUploads({files:queue.slice(index),blockIndex});setMsg(error.message+' Confirmed uploads remain in this draft. Retry only failed / remaining files. An interrupted transfer may leave an unattached upload.');}
         finally{uploadLock.current=false;setBusy(false);}
     }
-    return <main dir="ltr" lang={locale} className={"admin studio-shell"+(compactNav?" studio-nav-compact":"")+(advancedMode?" studio-advanced-mode":"")}><header><a href="/"><Image src="/krmIconDarkMode.png" alt="KRM Design" width={110} height={40} className="logo-dark"  /><Image src="/krmIconLightMode.png" alt="KRM Design" width={110} height={40} className="logo-light"  /></a><span><T>{"Studio management"}</T></span><div className="studio-header-actions"><AdminControls/><button type="button" className="studio-sign-out" disabled={busy} onClick={signOut}><T>Sign out</T></button></div></header><nav className="admin-tabs studio-nav" aria-label="Studio sections"><button className="studio-nav-toggle" type="button" onClick={()=>setCompactNav(v=>!v)} aria-label={compactNav?'Expand navigation':'Collapse navigation'}>{compactNav?<PanelLeftOpen size={18}/>:<><PanelLeftClose size={18}/><span>{t("Workspace")}</span></>}</button>{sections.map(([id,name,Icon])=><button type="button" disabled={busy} aria-pressed={id===tab} key={id} title={name} aria-label={name} onClick={()=>go(id)}><Icon size={18}/><span>{name}</span></button>)}<button type="button" onClick={()=>{setCommandQuery('');setCommandOpen(true);}} title="Quick search (Ctrl+K)"><span>{t("Quick search · Ctrl+K")}</span></button><label className="studio-mode"><input type="checkbox" checked={advancedMode} onChange={e=>setAdvancedMode(e.target.checked)}/><span>{t("Advanced tools")}</span></label></nav><div className="studio-main">{commandOpen&&<div className="studio-command-backdrop" onClick={()=>setCommandOpen(false)}><section className="studio-command" role="dialog" aria-label={t("Quick search")} onClick={e=>e.stopPropagation()}><div className="studio-command-head"><input ref={commandRef} value={commandQuery} onChange={e=>setCommandQuery(e.target.value)} placeholder={t("Search sections or projects…")} aria-label={t("Search sections or projects")}/><button onClick={()=>setCommandOpen(false)} aria-label={t("Close quick search")}>×</button></div>{sections.filter(([,name])=>name.toLowerCase().includes(commandQuery.toLowerCase())).map(([id,name])=><button key={id} onClick={()=>go(id)}>{name} ↗</button>)}{commandQuery.trim()&&list.filter(p=>p.title?.toLowerCase().includes(commandQuery.toLowerCase())).slice(0,12).map(item=><button key={item.slug} onClick={()=>{if(choose(item)){setTab('Projects');setCommandOpen(false);setMsg('');}}}>{item.title} ↗</button>)}</section></div>}{msg&&<div className="studio-toast" role="status"><span>{t(msg)}</span><button type="button" onClick={()=>setMsg('')} aria-label={locale==='tr'?'Bildirimi kapat':'Dismiss notification'}>×</button></div>}{dirty&&<p role="status" className="unsaved-indicator">{[projectDirty&&t("Unsaved project edits"),settingsDirty&&t("Unsaved settings"),pendingUploads&&t("Pending upload retries")].filter(Boolean).join(" · ")}</p>}{tab==='Overview'&&<section className="studio-overview"><p className="eyebrow">{t("YOUR CREATIVE WORKSPACE")}</p><h1>KRM Studio.</h1><p>{t("Manage your designs, website and audience.")}</p><div className="studio-metrics">{[['Projects',list.length],['Published',list.filter(p=>p.published&&!p.deleted).length],['Drafts',list.filter(p=>!p.published&&!p.deleted).length],['Inquiries',inbox.length]].map(([name,value])=><div key={name}><small>{t(name)}</small><strong>{value}</strong></div>)}</div><PublicationCalendar projects={list} onChoose={item=>{if(choose(item)){reveal(item.slug);setTab('Projects');}}} disabled={busy}/>{settingsReady&&<SeasonalUpcoming config={settings.seasonal} onChoose={id=>{setInitialEdition(id);go('Seasonal Editions')}}/>}<div className="studio-quick"><button className="solid-button" disabled={busy} onClick={()=>{if(choose({...blank,images:[],order:list.length,homepage:true}))setTab('Projects');}}>{t("+ New project")}</button><a href="/" target="_blank" rel="noopener noreferrer">{t("View website ↗")}</a></div><h2>{t("Workspace")}</h2><div className="studio-navigation">{sections.slice(1).map(([id,name,Icon],i)=><button key={id} disabled={busy} onClick={()=>go(id)}><Icon size={22}/><strong>{name} ↗</strong><span>{t(['Create, edit and publish your designs.','Manage portfolio collections.','Manage special days and website themes.','See how people explore your work.','Read and respond to inquiries.','Homepage, contact and working terms.','Review website languages.','Media storage and maintenance.'][i])}</span></button>)}</div><h2>{t("Recently edited")}</h2><div className="studio-recent">{list.filter(p=>p.updated).slice().sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).slice(0,5).map(item=><button key={item.slug} disabled={busy} onClick={()=>{if(choose(item))setTab('Projects');}}>{item.images?.[0]&&<img src={mediaThumbnailUrl(item.images[0])} alt="" width="40" height="48"/>}<span>{item.title}</span><small>{t(item.published?'Published':'Draft')}</small></button>)}</div></section>}{tab === 'Translations' && <TranslationCoverage projects={list} onChoose={item=>{if(choose(item))setTab('Projects');}}/>}{tab === 'Analytics' && <AdminAnalytics/>}{tab === 'Statistics' && <ArchiveStatistics state={statistics} onChoose={slug=>{const item=list.find(p=>p.slug===slug);if(!item){setMsg('Project list changed. Reload the admin before opening this project.');return;}if(choose(item))setTab('Projects');}}/>}{tab === 'Projects' && <><div className="editor-action-bar" role="region" aria-label="Project actions"><button aria-expanded={!collapsed} aria-controls="project-sidebar" onClick={()=>setCollapsed(v=>!v)}>{t(collapsed?'Show archive':'Hide archive')}</button><div className="editor-action-title"><strong>{p.title||t('New project')}</strong><small role="status">{t(saving?'Saving…':projectDirty?'Unsaved changes':pendingUploads?'Pending upload retries':saveState||'No unsaved changes')} · {p.updated?<><span>{t('Last modified ')}</span><time dateTime={p.updated}>{new Date(p.updated).toLocaleString()}</time></>:t('Not saved yet')}</small></div><button className="solid-button" disabled={busy} onClick={save}>{t(saving?'Saving…':'Save project')}</button>{(projectDirty||pendingUploads)&&<button type="button" disabled={busy} onClick={discardEditor}><T>Discard editor changes</T></button>}{publishedProject&&<><a href={'/projects/'+original} target="_blank" rel="noopener noreferrer">{t("View Live Project ↗")}</a><button onClick={async()=>{try{await navigator.clipboard.writeText(new URL('/projects/'+original,location.origin).href);setMsg('Project URL copied.');}catch{setMsg('Could not copy URL. Use View Live Project to copy it manually.');}}}>{t("Copy Project URL")}</button></>}</div>{(recovery.candidate || recovery.status)&&<aside className="draft-recovery" aria-label="Draft recovery">
+    return <main dir="ltr" lang={locale} className={"admin studio-shell"+(compactNav?" studio-nav-compact":"")+(advancedMode?" studio-advanced-mode":"")}><header><a href="/"><Image src="/krmIconDarkMode.png" alt="KRM Design" width={110} height={40} className="logo-dark"  /><Image src="/krmIconLightMode.png" alt="KRM Design" width={110} height={40} className="logo-light"  /></a><span><T>{"Studio management"}</T></span><div className="studio-header-actions"><AdminControls/><button type="button" className="studio-sign-out" disabled={busy} onClick={signOut}><T>Sign out</T></button></div></header><nav className="admin-tabs studio-nav" aria-label="Studio sections"><button className="studio-nav-toggle" type="button" onClick={()=>setCompactNav(v=>!v)} aria-label={compactNav?'Expand navigation':'Collapse navigation'}>{compactNav?<PanelLeftOpen size={18}/>:<><PanelLeftClose size={18}/><span>{t("Workspace")}</span></>}</button>{sections.map(([id,name,Icon])=><button type="button" disabled={busy} aria-pressed={id===tab} key={id} title={name} aria-label={name} onClick={()=>go(id)}><Icon size={18}/><span>{name}</span></button>)}<button type="button" onClick={()=>{setCommandQuery('');setCommandOpen(true);}} title="Quick search (Ctrl+K)"><span>{t("Quick search · Ctrl+K")}</span></button><label className="studio-mode"><input type="checkbox" checked={advancedMode} onChange={e=>setAdvancedMode(e.target.checked)}/><span>{t("Advanced tools")}</span></label></nav><div className="studio-main">{commandOpen&&<div className="studio-command-backdrop" onClick={()=>setCommandOpen(false)}><section className="studio-command" role="dialog" aria-label={t("Quick search")} onClick={e=>e.stopPropagation()}><div className="studio-command-head"><input ref={commandRef} value={commandQuery} onChange={e=>setCommandQuery(e.target.value)} placeholder={t("Search sections or projects…")} aria-label={t("Search sections or projects")}/><button onClick={()=>setCommandOpen(false)} aria-label={t("Close quick search")}>×</button></div>{sections.filter(([,name])=>name.toLowerCase().includes(commandQuery.toLowerCase())).map(([id,name])=><button key={id} onClick={()=>go(id)}>{name} ↗</button>)}{commandQuery.trim()&&list.filter(p=>p.title?.toLowerCase().includes(commandQuery.toLowerCase())).slice(0,12).map(item=><button key={item.slug} onClick={()=>{if(choose(item)){setTab('Projects');setCommandOpen(false);setMsg('');}}}>{item.title} ↗</button>)}</section></div>}{msg&&<div className="studio-toast" role="status"><span>{t(msg)}</span><button type="button" onClick={()=>setMsg('')} aria-label={locale==='tr'?'Bildirimi kapat':'Dismiss notification'}>×</button></div>}{dirty&&<p role="status" className="unsaved-indicator">{[projectDirty&&t("Unsaved project edits"),settingsDirty&&t("Unsaved settings"),pendingUploads&&t("Pending upload retries")].filter(Boolean).join(" · ")}</p>}{tab==='Overview'&&<section className="studio-overview"><p className="eyebrow">{t("YOUR CREATIVE WORKSPACE")}</p><h1>KRM Studio.</h1><p>{t("Manage your designs, website and audience.")}</p><div className="studio-metrics">{[['Projects',list.length],['Published',list.filter(p=>p.published&&!p.deleted).length],['Drafts',list.filter(p=>!p.published&&!p.deleted).length],['Inquiries',inbox.length]].map(([name,value])=><div key={name}><small>{t(name)}</small><strong>{value}</strong></div>)}</div><PublicationCalendar projects={list} onChoose={item=>{if(choose(item)){reveal(item.slug);setTab('Projects');}}} disabled={busy}/>{settingsReady&&<SeasonalUpcoming config={settings.seasonal} onChoose={id=>{setInitialEdition(id);go('Seasonal Editions')}}/>}<div className="studio-quick"><button className="solid-button" disabled={busy} onClick={()=>{if(choose({...blank,images:[],order:list.length,homepage:true}))setTab('Projects');}}>{t("+ New project")}</button><a href="/" target="_blank" rel="noopener noreferrer">{t("View website ↗")}</a></div><h2>{t("Workspace")}</h2><div className="studio-navigation">{sections.slice(1).map(([id,name,Icon],i)=><button key={id} disabled={busy} onClick={()=>go(id)}><Icon size={22}/><strong>{name} ↗</strong><span>{t(['Create, edit and publish your designs.','Manage portfolio collections.','Manage special days and website themes.','See how people explore your work.','Read and respond to inquiries.','Homepage, contact and working terms.','Review website languages.','Media storage and maintenance.'][i])}</span></button>)}</div><h2>{t("Recently edited")}</h2><div className="studio-recent">{list.filter(p=>p.updated).slice().sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).slice(0,5).map(item=><button key={item.slug} disabled={busy} onClick={()=>{if(choose(item))setTab('Projects');}}>{item.images?.[0]&&<img src={mediaThumbnailUrl(item.images[0])} alt="" width="40" height="48"/>}<span>{item.title}</span><small>{t(item.published?'Published':'Draft')}</small></button>)}</div></section>}{tab === 'Translations' && <TranslationCoverage projects={list} onChoose={item=>{if(choose(item))setTab('Projects');}}/>}{tab === 'Analytics' && <AdminAnalytics/>}{tab === 'Statistics' && <ArchiveStatistics state={statistics} onChoose={slug=>{const item=list.find(p=>p.slug===slug);if(!item){setMsg('Project list changed. Reload the admin before opening this project.');return;}if(choose(item))setTab('Projects');}}/>}{tab === 'Projects' && <><div className="editor-action-bar" role="region" aria-label="Project actions"><button aria-expanded={!collapsed} aria-controls="project-sidebar" onClick={()=>setCollapsed(v=>!v)}>{t(collapsed?'Show archive':'Hide archive')}</button><div className="editor-action-title"><strong>{p.title||t('New project')}</strong><small role="status">{t(saving?'Saving…':projectDirty?'Unsaved changes':pendingUploads?'Pending upload retries':saveState||'No unsaved changes')} · {p.updated?<><span>{t('Last modified ')}</span><time dateTime={p.updated}>{new Date(p.updated).toLocaleString()}</time></>:t('Not saved yet')}</small></div><button className="solid-button" disabled={busy} onClick={()=>save()}>{t(saving?'Saving…':'Save project')}</button>{(projectDirty||pendingUploads)&&<button type="button" disabled={busy} onClick={discardEditor}><T>Discard editor changes</T></button>}{publishedProject&&<><a href={'/projects/'+original} target="_blank" rel="noopener noreferrer">{t("View Live Project ↗")}</a><button onClick={async()=>{try{await navigator.clipboard.writeText(new URL('/projects/'+original,location.origin).href);setMsg('Project URL copied.');}catch{setMsg('Could not copy URL. Use View Live Project to copy it manually.');}}}>{t("Copy Project URL")}</button></>}</div>{(recovery.candidate || recovery.status)&&<aside className="draft-recovery" aria-label="Draft recovery">
       {recovery.candidate?<><p>A local editing draft is available for this project. {recovery.candidate.revision!==(p.revision??null)&&'The server revision is newer or different. Review recovered text manually; Save will not overwrite the newer version.'}</p><button disabled={busy} onClick={()=>{if(projectDirty&&!window.confirm('Replace the changes currently in the editor?'))return;setP(restoreRecovery(p,recovery.candidate));recovery.dismiss();}}>Restore local changes</button> <button disabled={busy} onClick={recovery.discard}>Discard local draft</button></>:<small role="status">{recovery.status}</small>}
     </aside>}<div className={'admin-layout'+(collapsed?' sidebar-collapsed':'')}><aside id="project-sidebar" hidden={collapsed} ref={sidebarRef} onScroll={e=>sidebarScroll.current=e.currentTarget.scrollTop}><button className="solid-button" disabled={busy} onClick={() => choose({ ...blank, images: [], order: list.length, homepage: true })}><T>{"+ New project"}</T></button><p className="admin-hint studio-technical">{t('Reorder with arrows or drag in Portfolio order, without filters.')}</p>
 
@@ -407,6 +492,10 @@ function AdminWorkspace({identity}) {
                     {item.images[0]&&<Image className="archive-thumbnail" src={mediaThumbnailUrl(item.images[0])} alt="" width={40} height={48} sizes="40px" unoptimized={item.images[0].startsWith('/api/media/')} loading="lazy"/>}<span>{item.title}</span>
                     <small><T>{item.published ? 'Published' : item.scheduledAt ? 'Scheduled' : 'Draft'}</T> {item.homepage !== false ? '· ⌂' : ''} {item.featured ? '· ★' : ''}</small>
                 {recovery.keys.includes(item.slug)&&<small>{t('Local draft')}</small>}</button>
+                <button type="button" className="krm-quick" disabled={busy||(item.slug===original&&(projectDirty||pendingUploads))}
+                    title={locale==='tr'?'Hızlı düzenle':'Quick edit'} aria-label={(locale==='tr'?'Hızlı düzenle':'Quick edit')+' · '+item.title} onClick={()=>setTool({type:'quick',item})}>
+                    <Pencil aria-hidden="true"/>
+                </button>
                 <div className="order-buttons studio-order-buttons" style={{ opacity: canDrag ? 1 : 0.3, pointerEvents: canDrag ? 'auto' : 'none' }}>
                     <button disabled={!canDrag || index === 0} aria-label={t('Move to top')} onClick={() => reorder(index, 0)}>⇈</button>
                     <button disabled={!canDrag || index === 0} aria-label={t('Move project earlier')} onClick={() => reorder(index, index - 1)}>↑</button>
@@ -424,7 +513,16 @@ function AdminWorkspace({identity}) {
             </div>
         )}
 
-        <details className="trash-panel"><summary><T>Trash</T> ({trash.length})</summary>{trash.map(item => <div className="admin-project-row" key={item.slug}><span>{item.title}</span><button disabled={busy} onClick={async () => { setBusy(true); try { await readResponse(await fetch('/api/projects/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: item.slug, revision: item.revision }) })); await load(); await loadTrash(); setMsg('Restored as draft.'); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>Restore</T></button></div>)}</details></aside><section><h1>{p.title || t('New project')}</h1><ProjectReadiness project={p}/><datalist id="country-suggestions">{sortLabels([...new Set(list.map(i => i.country).filter(Boolean))],locale,t).map(c => <option key={c} value={c} />)}</datalist><datalist id="brand-suggestions">{sortLabels(brandOptions(list),locale).map(b => <option key={b} value={b} />)}</datalist><fieldset className="inquiry-form" disabled={busy}><legend className="wide">{t("General information")}</legend>{['title', 'slug'].map(key => <label key={key}><T>{key}</T><input disabled={busy || (key === 'slug' && !!original)} value={p[key]} onChange={e => {const value=e.target.value;setP(current=>({...current,[key]:value}));}} /></label>)}
+        <details className="trash-panel"><summary><T>Trash</T> ({trash.length})</summary>{trash.map(item => <div className="admin-project-row" key={item.slug}><span>{item.title}</span><button disabled={busy} onClick={async () => { setBusy(true); try { await readResponse(await fetch('/api/projects/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: item.slug, revision: item.revision }) })); await load(); await loadTrash(); setMsg('Restored as draft.'); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>Restore</T></button></div>)}</details></aside><section><h1>{p.title || t('New project')}</h1><StudioBar busy={busy||!ready} open={setTool} history={history} undo={()=>dispatch({type:'undo'})} redo={()=>dispatch({type:'redo'})} next={!pendingUploads&&original?next:null} saveNext={()=>save(true)}/>
+            {quickUndo&&<div className="krm-tools"><span>{quickUndo.item.title}</span>
+                <button disabled={busy} onClick={()=>patchProject(quickUndo.item,quickUndo.fields,true).catch(e=>setMsg(e.message))}>{locale==='tr'?'Hızlı düzenlemeyi geri al':'Undo quick edit'}</button>
+                <button onClick={()=>setQuickUndo(null)}>{locale==='tr'?'Kapat':'Dismiss'}</button>
+            </div>}
+            {tool&&<StudioDialog tool={tool} identity={identity} project={p} original={original} list={list} trash={trash} busy={busy} setBusy={setBusy} load={load}
+                close={()=>setTool(null)} patchProject={patchProject}
+                postDraft={async data=>readResponse(await fetch('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}))}
+                apply={value=>{setP(value);setTool(null);setMsg(locale==='tr'?'Editöre uygulandı. Kaydetmeden önce kontrol et.':'Applied to editor. Review before saving.');}}/>}
+            <ProjectReadiness project={p}/><datalist id="country-suggestions">{sortLabels([...new Set(list.map(i => i.country).filter(Boolean))],locale,t).map(c => <option key={c} value={c} />)}</datalist><datalist id="brand-suggestions">{sortLabels(brandOptions(list),locale).map(b => <option key={b} value={b} />)}</datalist><fieldset className="inquiry-form" disabled={busy}><legend className="wide">{t("General information")}</legend>{['title', 'slug'].map(key => <label key={key}><T>{key}</T><input disabled={busy || (key === 'slug' && !!original)} value={p[key]} onChange={e => {const value=e.target.value;setP(current=>({...current,[key]:value}));}} /></label>)}
             <TeamSuggestionField key={original||'new-project'} value={p.team} suggestions={teamSuggestions} disabled={busy}
               onChange={team=>setP(current=>({...current,team}))}
               onSelect={suggestion=>setP(current=>selectTeamSuggestion(current,suggestion,{isNew:!original}))}/>
@@ -497,10 +595,10 @@ function AdminWorkspace({identity}) {
                 </div>
             </div>
 
-            <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => {upload(e.target.files);e.target.value='';}} /><small>{t("The first image is your cover.")}</small></label></fieldset>{uploadState&&<div className="upload-progress" role="status"><p>{uploadState.completed} completed · {uploadState.total-uploadState.completed} remaining / failed</p><progress max="100" value={uploadState.percent}/><span>{uploadState.name} · {uploadState.percent}%</span></div>}{failedUploads&&<button disabled={busy} onClick={()=>upload(failedUploads.files,failedUploads.blockIndex)}>Retry {failedUploads.files.length} failed / remaining uploads</button>}<label className="design-count-field">{t("Distinct jersey/apparel designs")}<input type="number" min="0" max="10000" step="1" value={p.designCount??''} disabled={busy} onChange={event=>setP({...p,designCount:event.target.value===''?null:event.target.valueAsNumber})}/><small>{t("Number of unique designs. Leave empty if unknown.")}</small></label><div className="studio-technical"><ProjectStorageInfo slug={original} dirty={projectDirty} state={statistics}/></div><details open className="editor-section"><summary>Gallery · {p.images.length} images</summary><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragEnd={()=>imageDrag.current=null} onDragOver={e => e.preventDefault()} onDrop={e => {
+            <label className="wide upload-zone"><T>{"Add project images"}</T><input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => {upload(e.target.files);e.target.value='';}} /><small>{t("The first image is your cover.")} {locale==='tr'?'Dosya adına göre sıralanır (1, 2, 10).':'Files sort by name (1, 2, 10).'}</small></label></fieldset>{uploadState&&<div className="upload-progress" role="status"><p>{uploadState.completed} completed · {uploadState.total-uploadState.completed} remaining / failed</p><progress max="100" value={uploadState.percent}/><span>{uploadState.name} · {uploadState.percent}%</span></div>}{failedUploads&&<button disabled={busy} onClick={()=>upload(failedUploads.files,failedUploads.blockIndex)}>Retry {failedUploads.files.length} failed / remaining uploads</button>}<label className="design-count-field">{t("Distinct jersey/apparel designs")}<input type="number" min="0" max="10000" step="1" value={p.designCount??''} disabled={busy} onChange={event=>setP({...p,designCount:event.target.value===''?null:event.target.valueAsNumber})}/><small>{t("Number of unique designs. Leave empty if unknown.")}</small></label><div className="studio-technical"><ProjectStorageInfo slug={original} dirty={projectDirty} state={statistics}/></div><details open className="editor-section"><summary>Gallery · {p.images.length} images</summary><div className="admin-images">{p.images.map((url, i) => <div key={url + String(i)} draggable={!busy} onDragStart={() => imageDrag.current = i} onDragEnd={()=>imageDrag.current=null} onDragOver={e => e.preventDefault()} onDrop={e => {
                 e.preventDefault(); if (imageDrag.current !== null)
                     moveImage(imageDrag.current, i); imageDrag.current = null;
-            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div></details><div className="project-actions">{original&&<button disabled={busy} onClick={duplicate}>{t("Duplicate project")}</button>}<button className="solid-button" onClick={save} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}{(projectDirty||pendingUploads)&&" "+t("Current editor changes and pending uploads will be discarded.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</div></section></div></>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p>
+            }}><img draggable={false} src={mediaThumbnailUrl(url)} alt={'Slide ' + (i + 1)} /><span>{i === 0 ? t('Cover') : i + 1}</span><button aria-label={t("Move image earlier")} disabled={busy || !i} onClick={() => { const a = [...p.images];[a[i - 1], a[i]] = [a[i], a[i - 1]]; setP({ ...p, images: a }); }}>←</button><button aria-label={t("Move image later")} disabled={busy || i === p.images.length - 1} onClick={() => moveImage(i, i + 1)}>→</button><button aria-label={t("Remove image from project")} disabled={busy} onClick={() => setP({ ...p, images: p.images.filter((_, j) => j !== i) })}><T>{"Remove"}</T></button>{url.startsWith("/api/media/") && <button disabled={busy} onClick={async () => { setBusy(true); try { await downloadOriginal(url); } catch (error) { setMsg(error.message); } finally { setBusy(false); } }}><T>{"Download original"}</T></button>}</div>)}</div></details><div className="project-actions">{original&&<button disabled={busy} onClick={duplicate}>{t("Duplicate project")}</button>}<button className="solid-button" onClick={()=>save()} disabled={busy}>{t(busy ? 'Working…' : 'Save project')}</button>{original && <AlertDialog><AlertDialogTrigger asChild><button className="delete-project" disabled={busy}><T>{"Delete project"}</T></button></AlertDialogTrigger><AlertDialogContent className="delete-dialog"><AlertDialogTitle>{t("Delete project")}</AlertDialogTitle><AlertDialogDescription>{p.title} — {t("Delete this project? This removes it from the site.")}{(projectDirty||pendingUploads)&&" "+t("Current editor changes and pending uploads will be discarded.")}</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={remove}>{t("Delete project")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}{publishedProject && <a className="preview-link" href={'/projects/' + publishedProject.slug} target="_blank"><T>{"View published project ↗"}</T></a>}</div></section></div></>}{tab === 'Inquiries' && <section><h1><T>{"Project inquiries"}</T></h1>{!inbox.length && <p><T>{"No inquiries yet."}</T></p>}{inbox.map(row => { const d = JSON.parse(row.data); return <article className="inbox-item" key={row.id}><p className="eyebrow">{row.created}</p><h2>{d.name} / {d.company}</h2><p>{t(inquiryServiceLabel(d.service))} · {t(d.budget)} · {d.deadline || t('Flexible deadline')}</p><p style={{ whiteSpace: 'pre-wrap' }}>{d.message}</p>
         <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12}}>
             <a style={{overflowWrap:'anywhere'}} href={'mailto:' + d.email}><T>{"Reply to"}</T> {d.email} ↗</a>
             <AlertDialog>

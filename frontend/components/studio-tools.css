@@ -1,0 +1,56 @@
+main.admin .krm-tools, .krm-dialog .krm-buttons, .krm-dialog .krm-heading, .krm-dialog footer, .krm-dialog .krm-template {
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+}
+main.admin .krm-tools { padding:12px 0; margin-bottom:14px; border-bottom:1px solid var(--studio-line); }
+main.admin .krm-tools button, main.admin .krm-dialog button, main.admin .krm-drop label, main.admin #project-sidebar button.krm-quick {
+  display:inline-flex; justify-content:center; align-items:center; gap:6px; border:1px solid var(--studio-line);
+  background:var(--paper);color:var(--ink);font-size:12px;min-height:38px;padding:8px 11px;border-radius:9px;
+  line-height:1.35;white-space:normal;cursor:pointer;text-transform:none;letter-spacing:normal;
+}
+main.admin .krm-tools svg, main.admin .krm-quick svg { width:16px;height:16px;flex:none; }
+main.admin .krm-tools .krm-next {margin-left:auto}
+main.admin #project-sidebar button.krm-quick {padding:6px;min-width:32px;border:0;background:transparent}
+main.admin .krm-dialog .krm-primary,main.admin .krm-tools button:hover:not(:disabled),main.admin #project-sidebar button.krm-quick:hover:not(:disabled) {background:var(--ink);color:var(--paper)}
+main.admin :is(.krm-dialog,.krm-tools) button:disabled {opacity:.45;cursor:default}
+main.admin .krm-dialog {
+  position:fixed;inset:0;margin:auto;padding:0 24px 20px;border:1px solid var(--studio-line);border-radius:18px;
+  background:var(--paper);color:var(--ink);width:min(670px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;
+  font-size:14px;line-height:1.55;overflow-wrap:anywhere;text-align:left;
+}
+.krm-dialog::backdrop {background:rgba(10,10,12,.55)}
+body:has(.krm-dialog[open]) {overflow:hidden}
+main.admin .krm-dialog .krm-heading, main.admin .krm-dialog footer {
+  position:sticky;top:0;z-index:1;background:var(--paper);justify-content:space-between;
+  padding:16px 0;border-bottom:1px solid var(--studio-line);margin:0 0 14px;
+}
+main.admin .krm-dialog footer {bottom:-20px;top:auto;padding:14px 0 18px;border-top:1px solid var(--studio-line);border-bottom:0;margin:18px 0 -20px;justify-content:flex-end;}
+main.admin .krm-dialog footer span {flex:1;min-width:0;}
+main.admin .krm-dialog h2 {font-size:21px;letter-spacing:-.03em;margin:0;font-weight:550;}
+main.admin .krm-dialog h3 {font-size:15px;margin:20px 0 6px;}
+main.admin .krm-dialog p {margin:9px 0 16px;font-size:14px;}
+main.admin .krm-dialog [role=alert] {color:var(--admin-danger,var(--ink));font-weight:600}
+main.admin .krm-dialog label {display:grid;gap:6px;font-size:12px;margin:8px 0;min-width:0;}
+main.admin .krm-dialog :is(input:not([type=file]),select,textarea) {display:block;padding:10px 12px;border:1px solid var(--studio-line);border-radius:8px;color:var(--ink);background:var(--paper);min-width:0;width:100%;font-size:15px;box-sizing:border-box;}
+main.admin .krm-dialog :is(pre,textarea) {font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;}
+.krm-dialog details {margin:12px 0;}
+.krm-dialog summary {cursor:pointer;font-size:13px;font-weight:600;padding:6px 0;}
+.krm-dialog .krm-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;}
+.krm-dialog :is(.krm-preview,.krm-folder,.krm-drop) {background:var(--studio-soft);border-radius:12px;margin-top:14px;padding:16px;}
+.krm-dialog .krm-preview div {display:grid;grid-template-columns:25% minmax(0,1fr);gap:10px;border-top:1px solid var(--studio-line);padding:8px 0;white-space:pre-wrap;}
+.krm-dialog .krm-preview i {display:inline-block;width:15px;height:15px;border:1px solid var(--studio-line);border-radius:50%;vertical-align:middle;margin-right:4px;}
+.krm-dialog .krm-preview strong {display:block;margin-bottom:12px;}
+.krm-dialog .krm-drop {border:1px dashed var(--studio-line);text-align:center;}
+.krm-drop .krm-buttons {justify-content:center}
+main.admin .krm-drop label {position:relative;overflow:hidden;}
+.krm-drop input[type=file] {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.krm-drop label:focus-within {outline:2px solid var(--ink);}
+.krm-dialog .krm-template {margin:8px 0}
+.krm-dialog .krm-template button:first-child {flex:1;display:grid;justify-content:start;text-align:left}
+@media(max-width:640px){
+  main.admin .krm-dialog {padding-inline:14px;}
+  main.admin .krm-dialog h2 {font-size:17px}
+  main.admin .krm-dialog :is(input:not([type=file]),select,textarea) {font-size:16px}
+  .krm-dialog .krm-fields {grid-template-columns:minmax(0,1fr)}
+  main.admin .krm-tools .krm-next {margin-left:0}
+  main.admin .krm-tools button, main.admin .krm-dialog button {min-height:44px;}
+}
