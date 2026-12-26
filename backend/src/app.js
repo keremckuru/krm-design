@@ -161,6 +161,8 @@ export function createApp({
         if (method === 'PATCH') return await projects.reorder(req);
         if (method === 'DELETE') return await projects.remove(req);
       }
+      const versions = /^\/api\/projects\/([a-z0-9-]{1,100})\/versions$/.exec(path);
+      if (versions && method === 'GET') return await projects.versions(versions[1], url.searchParams.get('before'));
       if (path === '/api/projects/design-year' && method === 'POST') return await projects.assignDesignYear(req);
       if (path === '/api/projects/duplicate' && method === 'POST') return await projects.duplicate(req);
       if (path === '/api/projects/restore' && method === 'POST') {

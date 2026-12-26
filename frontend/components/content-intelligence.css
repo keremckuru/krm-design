@@ -1,0 +1,26 @@
+main.admin .ci-center {max-width:1200px;margin:12px auto;min-width:0}
+.ci-center p,.ci-center small,.ci-compare small {opacity:.78;font-size:14px;line-height:1.55}
+.ci-tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;margin:22px 0}
+main.admin .ci-center button,main.admin .ci-queue button,.ci-center input[type=search] {
+  background:var(--paper);color:var(--ink);border:1px solid var(--studio-line);border-radius:10px;
+  padding:11px 14px;line-height:1.4;text-align:left;white-space:normal;letter-spacing:0;text-transform:none;
+  font-size:14px;min-height:42px;max-width:100%
+}
+main.admin .ci-tiles button {display:grid;align-content:start;gap:6px;padding:16px}
+.ci-tiles strong {font-size:28px;line-height:1.1;letter-spacing:-.04em}
+main.admin .ci-center button:hover,main.admin .ci-queue button:hover {background:var(--studio-soft)}
+main.admin .ci-center button[aria-pressed=true] {background:var(--ink);color:var(--paper);box-shadow:inset 4px 0 var(--acid)}
+.ci-actions,.ci-queue,.ci-preview {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.ci-actions h2,.ci-queue span {margin-right:auto}
+.ci-queue {padding:12px;background:var(--studio-soft);border-radius:12px}
+main.admin .ci-center .ci-row {display:flex;align-items:center;gap:14px;margin:6px 0;width:100%;overflow-wrap:anywhere}
+.ci-row small,.ci-compare small {display:block;font-size:12px;margin:3px 0}
+.ci-row span:last-child {margin-left:auto}
+.ci-row img,.ci-preview img {object-fit:cover;border-radius:6px;flex:none}
+.krm-dialog .ci-version {border-top:1px solid var(--studio-line);padding:14px 0;overflow-wrap:anywhere}
+.ci-version summary {font-weight:600;cursor:pointer;line-height:1.6}
+.ci-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 18px}
+.ci-compare>div,.ci-members {padding:10px;background:var(--studio-soft);border-radius:8px;max-height:210px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.ci-members {line-height:1.9;margin:12px 0}
+.ci-related {margin:0 6px 6px 0}
+@media(max-width:600px){.ci-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}.ci-compare{grid-template-columns:minmax(0,1fr)}main.admin .ci-tiles button{padding:12px;font-size:13px;overflow-wrap:anywhere}}

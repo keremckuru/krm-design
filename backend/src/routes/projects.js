@@ -312,5 +312,18 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       return json({updated:records.length});
     });
   }
-  return { assignDesignYear, catalog, list, save, patch, reorder, remove, restore, duplicate, publishDue };
+  // Read only. Restoring uses the normal save path and its revision guard.
+  async function versions(slug,before) {
+    if (before !== null && (!/^[1-9]\d*$/.test(before) || !Number.isSafeInteger(Number(before)))) {
+      fail(400,'Invalid version cursor.');
+    }
+    const current = await record(slug);
+    if (!current || current.deleted) fail(404,'Project not found.');
+    const rows = await db.prepare(
+      'SELECT id,data,created FROM revisions WHERE slug=? AND id<? ORDER BY id DESC LIMIT 5'
+    ).all(slug, before === null ? Number.MAX_SAFE_INTEGER : Number(before));
+    const items = rows.slice(0,4).map(row=>({id:row.id, created:row.created, project:JSON.parse(row.data)}));
+    return json({revision:current.revision, items, next:rows.length>4 ? items.at(-1).id : null});
+  }
+  return { versions, assignDesignYear, catalog, list, save, patch, reorder, remove, restore, duplicate, publishDue };
 }
