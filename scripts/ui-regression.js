@@ -249,11 +249,27 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
           social:{instagram:1,linkedin:0},brands:[],teams:[],trending:[]}
       }}));
       await page.locator('.studio-nav button[aria-label="Analytics"]').click();
+      const report=page.locator('.insights');
+      await report.locator('.ins-stats').waitFor();
+      for(const width of [390,1440]){
+        await page.setViewportSize({width,height:844});
+        assert.ok(await report.evaluate(el=>{
+          const blocks=['.ins-head','.ins-tabs','.ins-stats','.ins-pair'].map(sel=>el.querySelector(sel).getBoundingClientRect());
+          return el.scrollWidth<=el.clientWidth+1&&blocks.every(r=>Math.abs(r.left-blocks[0].left)<2&&Math.abs(r.right-blocks[0].right)<2);
+        }),'Analytics sections must share both edges');
+      }
+      await report.getByRole('button',{name:'Countries',exact:true}).click();
       const map=page.locator('.growth-map');
       await map.locator('path').first().waitFor({state:'attached',timeout:10000});
       await map.getByRole('combobox').selectOption('SE');
       assert.match(await map.locator('strong').innerText(),/Sweden.*20%/);checks++;
-      console.log('PASS interactive country report');
+      await map.locator('.ins-list button').first().click();
+      assert.equal(await map.getByRole('combobox').inputValue(),'TR');
+      await page.setViewportSize({width:390,height:844});
+      assert.ok(await map.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await report.getByRole('button',{name:'Designs',exact:true}).click();
+      await report.getByText('Trending projects',{exact:true}).waitFor();
+      console.log('PASS responsive analytics layout, navigation and country report');
     }finally{await social.close();}
     // End-to-end inquiry on an isolated mobile browser. No external submissions.
     console.log('Checking mobile contact form');
