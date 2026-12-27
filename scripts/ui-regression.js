@@ -202,6 +202,69 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.doesNotMatch(await page.locator('.admin-layout > section').innerText(),/business@example.org|Owner eyes only|Keep private/);
       checks++;
     }finally{await jobs.close();}
+    const social=await session('en',390,844,true);
+    try{
+      const page=await social.newPage();
+      const api=origin+'/api/admin/social';
+      assert.equal((await fetch(api)).status,401);
+      await page.route(api,route=>{
+        const req=route.request();
+        if(req.method()!=='POST')return route.fallback();
+        return req.url()===api&&req.postDataJSON().caption==='local test caption'?route.continue():route.abort();
+      });
+      await page.goto(origin+'/admin');
+      await page.locator('.studio-nav button[aria-label="Instagram Studio"]').click();
+      const editor=page.locator('.growth.social');
+      await editor.getByLabel('Story',{exact:true}).fill('local test caption');
+      await editor.getByLabel('Post status').selectOption('planned');
+      await editor.getByLabel('Post date').fill('2027-01-03');
+      await editor.getByLabel('Destination').selectOption('contact');
+      await editor.getByRole('button',{name:'Save plan'}).click();
+      await editor.getByText('Plan saved.',{exact:true}).waitFor({timeout:8000});
+      assert.ok(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'Mobile plan should fit');
+      await page.reload();
+      await editor.locator('.social-preview').waitFor();
+      assert.equal(await editor.getByLabel('Story',{exact:true}).inputValue(),'local test caption');
+      assert.ok((await editor.innerText()).includes('/contact?utm_source=instagram'));checks++;
+      await page.route(origin+'/api/admin/analytics?period=7&growth=1',route=>route.fulfill({json:{
+        enabled:true,views:5,projectViews:2,updated:'2026-12-26T12:00:00Z',sources:{instagram:3},
+        countries:{configured:true,known:5,unknown:0,values:{TR:4,SE:1}},
+        growth:{start:'2026-12-20',days:5,priorDays:2,pages:{home:1,portfolio:0,info:0,contact:2},
+          social:{instagram:1,linkedin:0},brands:[],teams:[],trending:[]}
+      }}));
+      await page.locator('.studio-nav button[aria-label="Analytics"]').click();
+      const map=page.locator('.growth-map');
+      await map.locator('path').first().waitFor({state:'attached',timeout:10000});
+      await map.getByRole('combobox').selectOption('SE');
+      assert.match(await map.locator('strong').innerText(),/Sweden.*20%/);checks++;
+    }finally{await social.close();}
+    // End-to-end inquiry on an isolated mobile browser. No external submissions.
+    const lead=await session('en',390,844,false,true);
+    try{
+      const page=await lead.newPage(),url=origin+'/api/inquiries';
+      await page.route(url,route=>{
+        const req=route.request();
+        if(req.method()!=='POST'||req.url()!==url||req.postDataJSON().email!=='growth-smoke@example.org')return route.abort();
+        return route.continue();
+      });
+      await page.goto(origin+'/contact');
+      const form=page.locator('form.inquiry-form');
+      await form.locator('input[name=name]').fill('Local Growth');
+      await form.locator('input[name=email]').fill('growth-smoke@example.org');
+      await form.getByRole('combobox').first().click();
+      await page.getByRole('option').first().click();
+      await form.getByRole('combobox').last().click();
+      await page.getByRole('option').last().click();
+      await form.locator('textarea').fill('A test kit for a fictional football club.');
+      const response=page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST',{timeout:8000});
+      await form.locator('button.solid-button').click();
+      const result=await response;
+      assert.equal(result.status(),200);
+      const receipt=await result.json();
+      const jobs=await (await fetch(origin+'/api/admin/business',{headers:{cookie}})).json();
+      assert.ok(jobs.items.some(r=>r.id===receipt.id&&!r.manual&&!r.read&&r.email==='growth-smoke@example.org'));checks++;
+      console.log('PASS mobile contact form submission through to unread admin inquiry');
+    }finally{await lead.close();}
     const tr=await session('tr',390,844);
     try{
       const p=await tr.newPage(); await p.goto(origin+'/projects/fenerbahce-adidas');

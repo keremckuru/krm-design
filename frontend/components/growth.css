@@ -1,0 +1,33 @@
+main.admin .growth {min-width:0;max-width:1200px;margin:12px auto;overflow-wrap:anywhere}
+.growth .studio-chart-card {margin:14px 0;min-width:0}
+.growth h2,.growth-line h2 {margin:0 auto 8px 0}
+.growth-line,.growth-trend,.social li {display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:10px 0}
+.growth-trend {justify-content:space-between;border-top:1px solid var(--studio-line);padding-top:10px}
+.growth small {display:block;line-height:1.55;font-size:13px;opacity:.78;margin:6px 0}
+main.admin .growth :is(button,select,input,textarea) {min-width:0;max-width:100%;padding:10px 12px;border:1px solid var(--studio-line);border-radius:9px;background:var(--paper);color:var(--ink);font-size:14px;line-height:1.45;text-transform:none;letter-spacing:normal;white-space:normal}
+main.admin .growth button {cursor:pointer;min-height:40px}
+main.admin .growth button:hover:not(:disabled) {background:var(--studio-soft)}
+main.admin .growth button:disabled {cursor:default;opacity:.5}
+.growth-map svg {display:block;width:100%;max-height:450px}
+.growth-map path:hover {stroke:var(--ink);stroke-width:1.2px}
+.social fieldset {min-width:0;padding:0;border:none;margin:0}
+.social-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+.social label {display:grid;gap:6px;font-size:13px;flex:1 1 130px;margin:10px 0;min-width:0}
+.social .growth-line label:first-child {flex:2 1 180px}
+.social :is(input,select,textarea) {box-sizing:border-box;width:100%}
+.social .growth-line>input {width:auto}
+.social-preview {white-space:pre-wrap;padding:18px;background:var(--studio-soft);border-radius:12px;line-height:1.6;font-size:15px}
+.social ol {padding:0;margin:0;max-height:310px;overflow:auto}
+.social img {object-fit:cover;border-radius:6px}
+.social li small {margin-right:auto}
+.social li b {min-width:18px}
+.social .social-save {position:sticky;z-index:2;bottom:0;background:var(--paper);padding:12px 0;border-block:1px solid var(--studio-line)}
+main.admin .growth .social-primary:not(:disabled),main.admin .growth .social-calendar button {background:var(--ink);color:var(--paper)}
+.social-calendar {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;margin:16px 0}
+.social-calendar span {padding:11px 0;background:var(--studio-soft);border-radius:6px}
+.social-calendar b,.social-calendar span {font-size:13px}
+main.admin .social-calendar button {padding:3px}
+main.admin .social .social-event {display:block;margin:8px 0;width:100%;text-align:left}
+@media(max-width:880px){.social-columns{grid-template-columns:minmax(0,1fr);gap:0}.social-calendar{gap:3px}
+ main.admin .growth :is(select,textarea,input){font-size:16px}.social li{gap:5px}main.admin .social li button{padding:8px}
+ main.admin .growth .social-calendar button{font-size:12px;padding:0}.social-calendar b {font-size:11px}}
