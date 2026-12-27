@@ -172,7 +172,7 @@ function Reply({form}){
   </details>;
 }
 
-function Job({row,busy,close,save,remove,draft,error,saved}){
+function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   const {l,t,locale,date}=useCopy();
   const [form,set]=useState(()=>toEditor(row));
   const changes=changedFields(row,form),dirty=Object.keys(changes).length>0;
@@ -204,6 +204,13 @@ function Job({row,busy,close,save,remove,draft,error,saved}){
       <label>{l('Team','Takım')}<input {...field('team')} maxLength={100}/></label>
       <label>{l('Delivery date','Teslim tarihi')}<input type="date" {...field('due')} min="1000-01-01" max="9999-12-31"/></label>
       <label>{l('Panel reminder','Panel hatırlatması')}<input type="date" {...field('reminder')} min="1000-01-01" max={form.due||'9999-12-31'}/></label>
+      <label className="biz-wide">{l('Instagram campaign · confirmed source only','Instagram kampanyası · yalnızca kaynak belliyse')}
+        <select {...field('campaign')}>
+          <option value="">{l('Not attributed','Eşleştirilmedi')}</option>
+          {form.campaign&&!projects.some(p=>p.slug===form.campaign)&&<option value={form.campaign}>{form.campaign}</option>}
+          {projects.map(p=><option value={p.slug} key={p.slug}>{p.title}</option>)}
+        </select>
+      </label>
       <label className="biz-wide">{l('Private notes','Özel notlar')}<textarea rows={3} maxLength={5000} {...field('notes')}/></label>
       <h3 className="biz-wide">{l('Quote & payments','Teklif ve ödemeler')}</h3>
       <label>{l('Currency','Para birimi')}<select {...field('currency')} disabled={row.paid>0}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
@@ -232,7 +239,7 @@ function Job({row,busy,close,save,remove,draft,error,saved}){
   </Modal>;
 }
 
-export default function BusinessStudio({model,draft,busy,setBusy,notify}){
+export default function BusinessStudio({projects,model,draft,busy,setBusy,notify}){
   const {l,t,date,locale}=useCopy();
   const {rows,setRows,today,state,reload}=model;
   const [view,setView]=useState('inbox'),[query,setQuery]=useState(''),[stage,setStage]=useState('all');
@@ -331,7 +338,7 @@ export default function BusinessStudio({model,draft,busy,setBusy,notify}){
       </>}
     </>}
     {modal?.new&&<NewJob client={modal.client} save={data=>mutate(null,data)} close={close} error={error} busy={busy}/>}
-    {selected&&<Job saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
+    {selected&&<Job projects={projects} saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
       save={(changes,dismiss)=>mutate(selected,changes,dismiss?'close':'stay')} remove={()=>mutate(selected,null,'delete')}
       draft={row=>{if(draft(row))close();}}/>}
   </section>;

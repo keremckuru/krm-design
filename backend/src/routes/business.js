@@ -8,13 +8,14 @@ const fields=z.object({
   status:z.enum(['new','contacted','negotiating','in_progress','completed','declined']),
   folder:z.enum(['inbox','archive','trash']),read:z.boolean(),notes:stringField({max:5000}),
   due:date,reminder:date,workTitle:stringField({trim:true,max:150}),team:stringField({trim:true,max:100}),
+  campaign:z.string().regex(/^[a-z0-9-]{0,100}$/),
   currency:z.enum(['EUR','USD','TRY','GBP']),quantity:z.number().int().min(1).max(100),
   unit:amount,extras:amount,discount:amount,paid:z.number().int().min(0).max(1009999999899)
 }).strict();
 const update=z.object({revision:z.number().int().nonnegative(),changes:fields.partial()}).strict();
 const contact=z.object({name:stringField({trim:true,min:1,max:120}),email:z.email().max(200),
   company:stringField({trim:true,max:150}),service:stringField({trim:true,min:1,max:80}),message:stringField({max:8000})}).strict();
-const defaults={folder:'inbox',read:false,notes:'',due:'',reminder:'',team:'',workTitle:'',
+const defaults={campaign:'',folder:'inbox',read:false,notes:'',due:'',reminder:'',team:'',workTitle:'',
   currency:'EUR',quantity:1,unit:0,extras:0,discount:0,paid:0,revision:0};
 function item(row){
   const {studio,...brief}=JSON.parse(row.data);

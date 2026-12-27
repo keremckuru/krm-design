@@ -1,3 +1,4 @@
+import {growthReport} from './growth-report.js';
 import {z} from 'zod';
 import {comparisonStart,recordedComparison} from './analytics-comparison.js';
 import {isGeoKey,geoConfigured,trustedCountry,incrementPrimary,incrementCountry,mergeAnalyticsCounts,countryCounts} from './analytics-country.js';
@@ -43,7 +44,8 @@ export function createVisitorAnalytics({db,auth,json,parseBody,fail,enabled=fals
   const projects=await db.prepare('SELECT slug,data FROM projects WHERE published=1 AND deleted=0').all();const visible=new Map(projects.map(p=>[p.slug,JSON.parse(p.data)]));
   let views=0,projectViews=0,overflow=0;const trend=[],devices={},sources={},popular={};
   for(const row of rows.filter(r=>r.day>=start)){let total=0;for(const [key,count] of Object.entries(JSON.parse(row.data))){if(isGeoKey(key))continue;const [path,device,source]=key.split('|');if(path.startsWith('/projects/')&&!visible.has(path.slice(10)))continue;if(path==='other'){overflow+=count;continue;}total+=count;devices[device]=(devices[device]||0)+count;sources[source]=(sources[source]||0)+count;if(path.startsWith('/projects/')){projectViews+=count;popular[path.slice(10)]=(popular[path.slice(10)]||0)+count;}}views+=total;trend.push({day:row.day,views:total});}
-  return json({enabled:true,updated:new Date(now()).toISOString(),retentionDays:90,views,projectViews,overflow,trend,devices,sources,comparison:recordedComparison(rows,visible,start,period),visitors:null,sessions:null,countries:countryCounts(rows,visible,start,views,geoConfigured(geoSecret)),projects:Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([slug,views])=>({slug,title:visible.get(slug).title,thumbnail:visible.get(slug).images?.[0],views}))});
+  const growth=new URL(req.url).searchParams.get('growth')==='1'?growthReport(rows,visible,start,period):null;
+  return json({enabled:true,...(growth?{growth}:{}),updated:new Date(now()).toISOString(),retentionDays:90,views,projectViews,overflow,trend,devices,sources,comparison:recordedComparison(rows,visible,start,period),visitors:null,sessions:null,countries:countryCounts(rows,visible,start,views,geoConfigured(geoSecret)),projects:Object.entries(popular).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([slug,views])=>({slug,title:visible.get(slug).title,thumbnail:visible.get(slug).images?.[0],views}))});
  }
  return {collect,report,flush,close(){clearTimeout(timer);}};
 }

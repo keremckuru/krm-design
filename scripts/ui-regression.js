@@ -202,6 +202,103 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.doesNotMatch(await page.locator('.admin-layout > section').innerText(),/business@example.org|Owner eyes only|Keep private/);
       checks++;
     }finally{await jobs.close();}
+    const growthTimeout=setTimeout(()=>{
+      console.error('Growth browser checks exceeded 90 seconds');
+      process.exit(1);
+    },90000);
+    growthTimeout.unref();
+    const social=await session('en',390,844,true);
+    try{
+      const page=await social.newPage();
+      page.setDefaultTimeout(12000);
+      const api=origin+'/api/admin/social';
+      assert.equal((await fetch(api)).status,401);
+      await page.route(api,route=>{
+        const req=route.request();
+        if(req.method()!=='POST')return route.fallback();
+        return req.url()===api&&req.postDataJSON().caption==='local test caption'?route.continue():route.abort();
+      });
+      await page.goto(origin+'/admin');
+      const diagnostics=[];
+      page.on('pageerror',err=>diagnostics.push(err.message));
+      page.on('response',r=>{if(r.url()===api)diagnostics.push('Social API '+r.status());});
+      await page.waitForFunction(()=>!document.querySelector('.studio-nav button[aria-label="Instagram Studio"]').disabled&&document.querySelector('.studio-metrics strong')?.textContent!=='0');
+      await page.locator('.studio-nav button[aria-label="Instagram Studio"]').click();
+      const editor=page.locator('section.growth.social');
+      await editor.waitFor({timeout:8000}).catch(async err=>{throw Error(err.message+' '+diagnostics.join(' ')+' '+(await page.locator('body').innerText()).slice(0,500));});
+      const selection=editor.locator('select').first();
+      await selection.selectOption({index:1});
+      const plannedSlug=await selection.inputValue();
+      await editor.getByLabel('Story',{exact:true}).fill('local test caption');
+      await editor.getByLabel('Post status').selectOption('planned');
+      await editor.getByLabel('Post date').fill('2027-01-03');
+      await editor.getByLabel('Destination').selectOption('contact');
+      await editor.getByRole('button',{name:'Save plan'}).click();
+      await editor.getByText('Plan saved.',{exact:true}).waitFor({timeout:8000});
+      assert.ok(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'Mobile plan should fit');
+      await page.reload();
+      await editor.locator('.social-preview').waitFor();
+      assert.equal(await selection.inputValue(),plannedSlug);
+      assert.equal(await editor.getByLabel('Story',{exact:true}).inputValue(),'local test caption');
+      assert.ok((await editor.innerText()).includes('/contact?utm_source=instagram'));checks++;
+      console.log('PASS saved Instagram plan and reloaded selection');
+      await page.route(url=>url.origin===origin&&url.pathname==='/api/admin/analytics',route=>route.fulfill({json:{
+        enabled:true,views:5,projectViews:2,updated:'2026-12-26T12:00:00Z',sources:{instagram:3},
+        countries:{configured:true,known:5,unknown:0,values:{TR:4,SE:1}},
+        growth:{start:'2026-12-20',days:5,priorDays:2,pages:{home:1,portfolio:0,info:0,contact:2},
+          social:{instagram:1,linkedin:0},brands:[],teams:[],trending:[]}
+      }}));
+      await page.locator('.studio-nav button[aria-label="Analytics"]').click();
+      const map=page.locator('.growth-map');
+      await map.locator('path').first().waitFor({state:'attached',timeout:10000});
+      await map.getByRole('combobox').selectOption('SE');
+      assert.match(await map.locator('strong').innerText(),/Sweden.*20%/);checks++;
+      console.log('PASS interactive country report');
+    }finally{await social.close();}
+    // End-to-end inquiry on an isolated mobile browser. No external submissions.
+    console.log('Checking mobile contact form');
+    const lead=await session('en',390,844,false,true);
+    try{
+      const page=await lead.newPage(),url=origin+'/api/inquiries';
+      page.setDefaultTimeout(10000);
+      await page.route(url,route=>{
+        const req=route.request();
+        if(req.method()!=='POST'||req.url()!==url||req.postDataJSON().email!=='growth-smoke@example.org')return route.abort();
+        return route.continue();
+      });
+      await page.goto(origin+'/contact');
+      const form=page.locator('form.inquiry-form');
+      await form.locator('input[name=name]').fill('Local Growth');
+      await form.locator('input[name=email]').fill('growth-smoke@example.org');
+      // Radix menus are portalled. Wait for hydration, then target the visible listbox.
+      await form.locator('select[name=service] option').last().waitFor({state:'attached'});
+      for(const i of [0,1]){
+        const trigger=form.getByRole('combobox').nth(i);
+        await trigger.press('Enter');
+        const menu=page.getByRole('listbox');
+        await menu.waitFor();
+        const choice=i===0?menu.getByRole('option').first():menu.getByRole('option').last();
+        await choice.focus();
+        await choice.press('Enter');
+        await menu.waitFor({state:'hidden'});
+        console.log('Selected '+(i===0?'service':'quote request'));
+      }
+      await form.locator('textarea').fill('A test kit for a fictional football club.');
+      assert.ok(await form.evaluate(el=>el.checkValidity()),'Contact fields are valid');
+      console.log('Submitting valid mobile form');
+      const [result]=await Promise.all([
+        page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST',{timeout:10000}),
+        form.locator('button.solid-button').click()
+      ]);
+      assert.equal(result.status(),200);
+      console.log('Received HTTP 200 for mobile form');
+      const inbox=await fetch(origin+'/api/admin/business',{headers:{cookie},signal:AbortSignal.timeout(8000)});
+      assert.equal(inbox.status,200);
+      const jobs=await inbox.json();
+      assert.ok(jobs.items.some(r=>r.id&&!r.manual&&!r.read&&r.email==='growth-smoke@example.org'&&r.budget==='I would like a quote'));checks++;
+      console.log('PASS mobile contact form submission through to unread admin inquiry');
+    }catch(err){console.error('Contact test failed',err);throw err;}
+    finally{await lead.close();clearTimeout(growthTimeout);}
     const tr=await session('tr',390,844);
     try{
       const p=await tr.newPage(); await p.goto(origin+'/projects/fenerbahce-adidas');

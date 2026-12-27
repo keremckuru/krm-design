@@ -1,5 +1,6 @@
 import {createAdminArchiveTools} from './admin-archive-tools.js';
 import {createProviderUsage} from './provider-usage.js';
+import {createSocialModule} from './routes/social.js';
 import {createVisitorAnalytics} from './visitor-analytics.js';
 import {createSystemHealth} from './system-health.js';
 import {createLocalMediaStorage} from './media-storage.js';
@@ -97,6 +98,7 @@ export function createApp({
   const transfers = createTransfers({ db, auth, media, config, fail, json, parseBody });
   const statistics = createArchiveStatistics({db,auth,json,config,diagnostics:()=>media.usage.diagnostics()});
 
+  const social=createSocialModule({db,auth,json,parseBody,fail});
   const analytics=createVisitorAnalytics({db,auth,json,parseBody,fail,enabled:config.analyticsEnabled===true,geoSecret:config.analyticsGeoSecret});
   const systemHealth=createSystemHealth({db,auth,json,fail,storage:storage||createLocalMediaStorage(mediaDir)});
 
@@ -123,6 +125,7 @@ export function createApp({
       }
 
       if(path==='/api/analytics/view'&&method==='POST'){if(req.headers.get('origin')!==origin)fail(403,'Request origin is not allowed.');return await analytics.collect(req);}
+      if(path==='/api/admin/social')return await social(req);
       if(path==='/api/admin/analytics')return await analytics.report(req);
       if(path==='/api/admin/system-health')return await systemHealth(req);
 

@@ -12,12 +12,16 @@ Football, fashion and culture, presented through an artwork-led digital experien
 
 | Release | Interface languages | Seasonal editions | Regression tests |
 | :---: | :---: | :---: | :---: |
-| **1.5.0 (current code)** | **25** | **21** | [CI runs](https://github.com/keremckuru/krm-design/actions) |
+| **1.6.0 (current code)** | **25** | **21** | [CI runs](https://github.com/keremckuru/krm-design/actions) |
 | 1.2.0 | 25 | 21 | Passed at `1409f07` |
 | 1.1.0 | 25 | 21 | 617 passed |
 | 1.0.0 | 15 | 21 | 552 passed |
 
 Version 1.0 was released on 15 December 2026. The test result refers to application commit `b680673`, not a live performance measurement.
+
+## What is new in v1.6
+
+[Growth & Social](docs/RELEASE-v1.6.0.md) adds admin reports, an interactive audience map and a private Instagram planning calendar.
 
 ## What is new in v1.5
 
