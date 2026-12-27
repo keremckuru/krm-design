@@ -213,8 +213,13 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         return req.url()===api&&req.postDataJSON().caption==='local test caption'?route.continue():route.abort();
       });
       await page.goto(origin+'/admin');
+      const diagnostics=[];
+      page.on('pageerror',err=>diagnostics.push(err.message));
+      page.on('response',r=>{if(r.url()===api)diagnostics.push('Social API '+r.status());});
+      await page.waitForFunction(()=>!document.querySelector('.studio-nav button[aria-label="Instagram Studio"]').disabled&&document.querySelector('.studio-metrics strong')?.textContent!=='0');
       await page.locator('.studio-nav button[aria-label="Instagram Studio"]').click();
-      const editor=page.locator('.growth.social');
+      const editor=page.locator('section.growth.social');
+      await editor.waitFor({timeout:8000}).catch(async err=>{throw Error(err.message+' '+diagnostics.join(' ')+' '+(await page.locator('body').innerText()).slice(0,500));});
       await editor.getByLabel('Story',{exact:true}).fill('local test caption');
       await editor.getByLabel('Post status').selectOption('planned');
       await editor.getByLabel('Post date').fill('2027-01-03');
@@ -226,7 +231,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await editor.locator('.social-preview').waitFor();
       assert.equal(await editor.getByLabel('Story',{exact:true}).inputValue(),'local test caption');
       assert.ok((await editor.innerText()).includes('/contact?utm_source=instagram'));checks++;
-      await page.route(origin+'/api/admin/analytics?period=7&growth=1',route=>route.fulfill({json:{
+      await page.route(url=>url.origin===origin&&url.pathname==='/api/admin/analytics',route=>route.fulfill({json:{
         enabled:true,views:5,projectViews:2,updated:'2026-12-26T12:00:00Z',sources:{instagram:3},
         countries:{configured:true,known:5,unknown:0,values:{TR:4,SE:1}},
         growth:{start:'2026-12-20',days:5,priorDays:2,pages:{home:1,portfolio:0,info:0,contact:2},

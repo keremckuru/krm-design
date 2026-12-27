@@ -87,7 +87,7 @@ export default function SocialStudio({list,business,ready,busy,setBusy,changed})
         <section className="studio-chart-card">
           <div className="growth-line"><h2>{l('Caption','Açıklama')}</h2><button onClick={campaign}>Your club, next season ↗</button></div>
           <div className="growth-line"><label>{l('Kit name','Forma adı')}<input maxLength={160} {...field('title')}/></label><label>Emoji<input maxLength={24} {...field('emoji')}/></label></div>
-          <label>{l('Story','Hikâye')}<textarea rows={7} maxLength={2200} {...field('caption')}/></label>
+          <label>{l('Story','Hikâye')}<textarea aria-label={l('Story','Hikâye')} rows={7} maxLength={2200} {...field('caption')}/></label>
           <div className="growth-line">{[l('Team','Takım'),l('Clubs','Kulüpler'),l('Design','Tasarım')].map((name,i)=><button key={name} onClick={()=>patch({tags:tagSets(project)[i]})}># {name}</button>)}</div>
           <label>{l('Hashtags','Etiketler')}<textarea rows={2} maxLength={500} {...field('tags')}/></label>
           <div className="social-preview" dir="auto">{copy}</div>
