@@ -202,9 +202,15 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.doesNotMatch(await page.locator('.admin-layout > section').innerText(),/business@example.org|Owner eyes only|Keep private/);
       checks++;
     }finally{await jobs.close();}
+    const growthTimeout=setTimeout(()=>{
+      console.error('Growth browser checks exceeded 90 seconds');
+      process.exit(1);
+    },90000);
+    growthTimeout.unref();
     const social=await session('en',390,844,true);
     try{
       const page=await social.newPage();
+      page.setDefaultTimeout(12000);
       const api=origin+'/api/admin/social';
       assert.equal((await fetch(api)).status,401);
       await page.route(api,route=>{
@@ -250,9 +256,11 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       console.log('PASS interactive country report');
     }finally{await social.close();}
     // End-to-end inquiry on an isolated mobile browser. No external submissions.
+    console.log('Checking mobile contact form');
     const lead=await session('en',390,844,false,true);
     try{
       const page=await lead.newPage(),url=origin+'/api/inquiries';
+      page.setDefaultTimeout(10000);
       await page.route(url,route=>{
         const req=route.request();
         if(req.method()!=='POST'||req.url()!==url||req.postDataJSON().email!=='growth-smoke@example.org')return route.abort();
@@ -262,20 +270,31 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       const form=page.locator('form.inquiry-form');
       await form.locator('input[name=name]').fill('Local Growth');
       await form.locator('input[name=email]').fill('growth-smoke@example.org');
-      await form.getByRole('combobox').first().click();
-      await page.getByRole('option').first().click();
-      await form.getByRole('combobox').last().click();
-      await page.getByRole('option').last().click();
+      // Radix menus are portalled. Wait for hydration, then target the visible listbox.
+      await form.locator('select[name=service] option').last().waitFor({state:'attached'});
+      for(const i of [0,1]){
+        const trigger=form.getByRole('combobox').nth(i);
+        await trigger.press('Enter');
+        const menu=page.getByRole('listbox');
+        await menu.waitFor();
+        const choice=i===0?menu.getByRole('option').first():menu.getByRole('option').last();
+        await choice.focus();
+        await choice.press('Enter');
+        await menu.waitFor({state:'hidden'});
+        console.log('Selected '+(i===0?'service':'quote request'));
+      }
       await form.locator('textarea').fill('A test kit for a fictional football club.');
-      const response=page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST',{timeout:8000});
-      await form.locator('button.solid-button').click();
-      const result=await response;
+      assert.ok(await form.evaluate(el=>el.checkValidity()),'Contact fields are valid');
+      const [result]=await Promise.all([
+        page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST',{timeout:10000}),
+        form.locator('button.solid-button').click()
+      ]);
       assert.equal(result.status(),200);
       const receipt=await result.json();
       const jobs=await (await fetch(origin+'/api/admin/business',{headers:{cookie}})).json();
       assert.ok(jobs.items.some(r=>r.id===receipt.id&&!r.manual&&!r.read&&r.email==='growth-smoke@example.org'));checks++;
       console.log('PASS mobile contact form submission through to unread admin inquiry');
-    }finally{await lead.close();}
+    }finally{clearTimeout(growthTimeout);await lead.close();}
     const tr=await session('tr',390,844);
     try{
       const p=await tr.newPage(); await p.goto(origin+'/projects/fenerbahce-adidas');
