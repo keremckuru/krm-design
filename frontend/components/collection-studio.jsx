@@ -12,8 +12,8 @@ function AssetField({label,value,images,disabled,onChange,onUpload,t}){
  {value&&<button type="button" disabled={disabled} onClick={()=>onChange(null)}>{t('Remove')}</button>}
  </div>;
 }
-export default function CollectionStudio({settings,onChange,projects,ready,disabled,onUpload,savedSettings}){
- const {t,locale}=useAdminPreferences(),[selectedId,setSelectedId]=useState(''),[query,setQuery]=useState(''),[candidate,setCandidate]=useState(''),drag=useRef(null);
+export default function CollectionStudio({initialId='',settings,onChange,projects,ready,disabled,onUpload,savedSettings}){
+ const {t,locale}=useAdminPreferences(),[selectedId,setSelectedId]=useState(initialId),[query,setQuery]=useState(''),[candidate,setCandidate]=useState(''),drag=useRef(null);
  if(!ready)return <p>{t('Loading…')}</p>;
  if(settings.collectionStudioVersion!==1)return <p role="status">{t('Collection management is not available on this backend yet.')}</p>;
  const records=collectionRecords(settings,projects),selected=records.find(c=>c.id===selectedId)||records[0],locked=disabled;

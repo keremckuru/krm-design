@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {FileJson, Layers, FolderUp, Undo2, Redo2, X, ArrowRight} from 'lucide-react';
+import {VersionPanel,SmartPanel} from './content-intelligence';
+import {History,Layers3,FileJson, Layers, FolderUp, Undo2, Redo2, X, ArrowRight} from 'lucide-react';
 import {useAdminPreferences} from './admin-language';
 import {batchMetadata,createFolderDraft,droppedFiles,groupFiles,mergeImport,metadata,parseStudioJSON,projectTemplate,slugify} from '../lib/studio-tools.js';
 import {optimizeArtwork} from '../lib/optimize-artwork.js';
@@ -18,7 +19,7 @@ const sample={
   palette:{primary:'#781B31',secondary:'#F4EDE4',additional:['#B14751']},
   inspiration:[{heading:'Güllaç',description:'Fine layers of starch soften in milk, finished with pomegranate seeds.'}]
 };
-export function StudioBar({open,busy,history,undo,redo,next,saveNext}){
+export function StudioBar({open,busy,stored,canSuggest,history,undo,redo,next,saveNext}){
   const {l}=useLabels();
   return <div className="krm-tools">
     <button disabled={busy} onClick={()=>open({type:'import'})}><FileJson/>{l('Import from ChatGPT','ChatGPT’den aktar')}</button>
@@ -26,6 +27,8 @@ export function StudioBar({open,busy,history,undo,redo,next,saveNext}){
     <button disabled={busy} onClick={()=>open({type:'bulk'})}><FolderUp/>{l('Bulk upload','Toplu yükle')}</button>
     <button disabled={busy||!history.past.length} onClick={undo} title={l('Undo unsaved edit','Kaydedilmemiş değişikliği geri al')}><Undo2/>{l('Undo','Geri al')}</button>
     <button disabled={busy||!history.future.length} onClick={redo} aria-label={l('Redo','Yinele')} title={l('Redo','Yinele')}><Redo2/></button>
+    {stored&&<button disabled={busy} onClick={()=>open({type:'versions'})}><History/>{l('Version history','Sürüm geçmişi')}</button>}
+    {stored&&<button disabled={busy||!canSuggest} onClick={()=>open({type:'smart'})}><Layers3/>{l('Smart collections','Akıllı koleksiyonlar')}</button>}
     {next&&<button className="krm-next" disabled={busy} title={next.title} onClick={saveNext}>{l('Save & next draft','Kaydet ve sonraki taslağa geç')}<ArrowRight/></button>}
   </div>;
 }
@@ -33,14 +36,14 @@ export function StudioBar({open,busy,history,undo,redo,next,saveNext}){
 export function StudioDialog(props){
   const {tool,busy,close}=props;
   const {l}=useLabels(),ref=useRef(null);
-  const titles={import:l('Import from ChatGPT','ChatGPT’den aktar'),templates:l('Project templates','Proje şablonları'),
+  const titles={versions:l('Version history','Sürüm geçmişi'),smart:l('Smart collections','Akıllı koleksiyonlar'),import:l('Import from ChatGPT','ChatGPT’den aktar'),templates:l('Project templates','Proje şablonları'),
     bulk:l('Bulk upload','Toplu yükle'),quick:l('Quick edit','Hızlı düzenle')};
   useEffect(()=>{
     const el=ref.current;
     el.showModal();
     return ()=>el.close();
   },[]);
-  const View={import:ImportPanel,templates:Templates,bulk:Batch,quick:QuickEdit}[tool.type];
+  const View={versions:VersionPanel,smart:SmartPanel,import:ImportPanel,templates:Templates,bulk:Batch,quick:QuickEdit}[tool.type];
   return <dialog ref={ref} className="krm-dialog" aria-labelledby="krm-tool-title" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <div className="krm-heading"><h2 id="krm-tool-title">{titles[tool.type]}</h2>
       <button disabled={busy} aria-label={l('Close','Kapat')} onClick={close}><X size={18}/></button></div>
