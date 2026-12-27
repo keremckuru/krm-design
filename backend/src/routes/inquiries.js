@@ -18,7 +18,13 @@ export const inquirySchema = z.object({
 export function createInquiriesModule({ db, auth, json, parseBody }) {
   async function list(req) {
     await auth.requireAdmin(req);
-    return json((await db.prepare('SELECT id,data,created,status FROM inquiries ORDER BY created DESC LIMIT 200').all()));
+    const rows=await db.prepare('SELECT id,data,created,status FROM inquiries ORDER BY created DESC LIMIT 200').all();
+    return json(rows.map(row=>{
+      const data=JSON.parse(row.data);
+      if(!Object.hasOwn(data,'studio'))return row;
+      delete data.studio;
+      return {...row,data:JSON.stringify(data)};
+    }));
   }
 
   async function submit(req) {
@@ -48,8 +54,17 @@ export function createInquiriesModule({ db, auth, json, parseBody }) {
   async function remove(req, id) {
     await auth.requireAdmin(req);
     if (!z.uuid().safeParse(id).success) return json({ error: 'Invalid inquiry ID.' }, 400);
-    const result = await db.prepare('DELETE FROM inquiries WHERE id=?').run(id);
-    return json({ ok: true, removed: Number(result.changes) === 1 });
+    async function erase(){
+      const result = await db.prepare('DELETE FROM inquiries WHERE id=?').run(id);
+      return json({ ok: true, removed: Number(result.changes) === 1 });
+    }
+    // Managed records must use the trash flow, even with an old admin tab.
+    if(!db.transaction)return erase();
+    return db.transaction(async()=>{
+      const row=await db.prepare('SELECT data FROM inquiries WHERE id=?').get(id);
+      if(row&&JSON.parse(row.data).studio)return json({error:'Use Business Studio trash.'},409);
+      return erase();
+    });
   }
 
   return { list, submit, remove };

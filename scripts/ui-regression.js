@@ -142,6 +142,66 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       const heights=await page.locator('.studio-header-actions select,.studio-header-actions button').evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().height)));
       assert.equal(new Set(heights).size,1,'Studio header controls should have matching heights'); checks++;
     }finally{await admin.close();}
+    const jobs=await session('en',1440,900,true);
+    try{
+      const page=await jobs.newPage();
+      const endpoint=origin+'/api/admin/business';
+      const headers={cookie,origin,'content-type':'application/json'};
+      assert.equal((await fetch(endpoint)).status,401);
+      const added=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({
+        name:'Studio Fixture',email:'business@example.org',company:'Local',message:'Keep private',service:'Kit design'
+      })});
+      assert.equal(added.status,201);
+      const job=await added.json(),url=endpoint+'/'+job.id;
+      // One local test job only. No external links, mail clients or project writes.
+      await page.route(url,route=>{
+        const r=route.request();
+        if(r.method()!=='PATCH'||r.url()!==url)return route.fallback();
+        return route.continue();
+      });
+      await page.goto(origin+'/admin');
+      await page.locator('.studio-nav button[aria-label="Inbox"]').click();
+      const biz=page.locator('.business'),dialog=biz.locator('dialog[open]');
+      const click=(scope,name)=>scope.getByRole('button',{name,exact:true}).click({timeout:8000});
+      const row=biz.locator('.biz-row').filter({hasText:'Studio Fixture'});
+      await row.click({timeout:8000});
+      await dialog.getByLabel('Project title').fill('Nordic brief');
+      await dialog.getByLabel('Private notes').fill('Owner eyes only');
+      await dialog.getByLabel('Unit price').fill('125,50');
+      await dialog.getByLabel('Designs',{exact:true}).fill('2');
+      await dialog.getByLabel('Delivery date').fill('2027-03-04');
+      await click(dialog,'Save job');
+      await dialog.getByText('Job saved.',{exact:true}).waitFor({timeout:8000});
+      assert.match(await dialog.locator('.biz-ledger').innerText(),/251\.00/);
+      await dialog.locator('.biz-reply summary').click();
+      await dialog.getByLabel('Template',{exact:true}).selectOption('offer');
+      const body=await dialog.getByLabel('Reply preview').inputValue();
+      assert.match(body,/251\.00/);assert.doesNotMatch(body,/Owner eyes only|Keep private/);checks++;
+      await click(dialog,'Archive');
+      await dialog.waitFor({state:'hidden',timeout:8000});
+      await click(biz,'Archive');
+      await row.click();
+      await click(dialog,'Move to trash');
+      await dialog.waitFor({state:'hidden',timeout:8000});
+      await click(biz,'Trash');
+      await row.click();
+      await click(dialog,'Restore to inbox');
+      await dialog.waitFor({state:'hidden',timeout:8000});checks++;
+      await page.reload();
+      await row.waitFor({timeout:8000});
+      await page.setViewportSize({width:390,height:844});
+      await click(biz,'Delivery calendar');
+      assert.ok(await biz.locator('.biz-grid').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await click(biz,'Clients');
+      await biz.locator('.biz-client summary').filter({hasText:'business@example.org'}).click();
+      await row.click();
+      assert.equal(await dialog.getByLabel('Private notes').inputValue(),'Owner eyes only');
+      assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await click(dialog,'Start project draft');
+      await page.locator('.editor-action-title strong').filter({hasText:'Nordic brief'}).waitFor({timeout:8000});
+      assert.doesNotMatch(await page.locator('.admin-layout > section').innerText(),/business@example.org|Owner eyes only|Keep private/);
+      checks++;
+    }finally{await jobs.close();}
     const tr=await session('tr',390,844);
     try{
       const p=await tr.newPage(); await p.goto(origin+'/projects/fenerbahce-adidas');

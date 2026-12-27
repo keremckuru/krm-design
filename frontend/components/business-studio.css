@@ -1,0 +1,52 @@
+main.admin .business {max-width:1180px;margin:12px auto;min-width:0;overflow-wrap:anywhere}
+.business .biz-line,.business .biz-ledger {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0}
+.business h1,.business .biz-line h2 {margin:0 auto 0 0}
+.business small {display:block;opacity:.8;line-height:1.5;font-size:13px}
+main.admin .business :is(button,input,select,textarea) {max-width:100%;min-width:0;padding:10px 13px;border:1px solid var(--studio-line);border-radius:10px;color:var(--ink);background:var(--paper);font-size:14px;text-transform:none;letter-spacing:normal;line-height:1.4}
+main.admin .business button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;white-space:normal;cursor:pointer}
+main.admin .business button:disabled {opacity:.52;cursor:default}
+main.admin .business button:hover:not(:disabled) {background:var(--studio-soft)}
+main.admin .business button:is([aria-pressed=true],.biz-primary,.krm-primary):not(:disabled) {background:var(--ink);color:var(--paper)}
+.business .biz-summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}
+.business .biz-summary span,.biz-client,.biz-alerts {padding:16px;border-radius:14px;border:1px solid var(--studio-line);font-size:14px}
+.biz-summary b {display:block;font-size:32px;letter-spacing:-.04em;line-height:1;margin-bottom:10px}
+.biz-line.biz-tabs {margin:18px 0;padding-bottom:15px;border-bottom:1px solid var(--studio-line);gap:6px}
+.biz-search input {flex:1 1 230px}
+.business .biz-search select {width:auto}
+main.admin .business .biz-row {width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(130px,.7fr);padding:15px;gap:12px;margin:8px 0;text-align:left;overflow-wrap:anywhere}
+.biz-row span:last-child {text-align:right}
+.biz-dot {color:var(--ink);font-size:12px}
+.biz-client,.biz-alerts {margin:10px 0}
+.business summary {cursor:pointer;font-weight:600;line-height:1.6}
+.biz-alerts,.biz-brief,.biz-ledger {background:var(--studio-soft);border-radius:12px;padding:14px}
+.business .biz-ledger {justify-content:space-between;font-size:13px}
+.biz-ledger b {display:block;font-size:17px;margin-top:4px}
+.biz-brief p {white-space:pre-wrap}
+main.admin .business .biz-dialog {width:min(760px,95vw);overflow-wrap:anywhere}
+.biz-dialog .krm-heading h2 {min-width:0;flex:1}
+.biz-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0;margin:18px 0;border:none;min-width:0}
+.biz-fields label {display:grid;gap:6px;font-size:13px;min-width:0}
+.biz-fields :is(input,select,textarea),.biz-reply textarea {width:100%;box-sizing:border-box}
+.biz-wide {grid-column:1/-1}
+.biz-reply {padding:12px 0;border-block:1px solid var(--studio-line);margin:12px 0}
+.business .biz-reply select {width:auto}
+main.admin .business .biz-danger,.business .biz-late,.business [role=alert] {color:var(--admin-danger)}
+.biz-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;margin:18px 0}
+main.admin .business .biz-grid button {padding:6px;min-height:64px}
+.biz-grid button[aria-current=date] {box-shadow:inset 0 0 0 2px var(--ink)}
+.biz-grid button b {font-size:11px;padding:1px 6px;background:var(--acid);color:#121212;border-radius:20px}
+.biz-agenda {display:grid;gap:6px;margin-top:12px}
+main.admin .business .biz-agenda button {text-align:left;justify-content:flex-start;flex-wrap:wrap;overflow-wrap:anywhere}
+.biz-agenda b {min-width:110px}
+@media(max-width:760px){
+ .business .biz-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ main.admin .business .biz-row {grid-template-columns:minmax(0,1fr);gap:5px}
+ .biz-row span:last-child {text-align:left}
+ .biz-fields {grid-template-columns:minmax(0,1fr)}
+ .business .biz-tabs button {flex:1 1 135px}
+ .biz-grid {gap:3px}
+ main.admin .business .biz-grid button {padding:3px;min-height:48px;flex-direction:column;gap:2px}
+ .business .biz-ledger span {flex:1 1 120px}
+ main.admin .business :is(input,textarea,select) {font-size:16px}
+ .business .biz-dialog footer {position:static;margin:0}
+}

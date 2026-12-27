@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {openDatabase} from '../src/database.js';
+import {localDatabase} from '../src/database-adapter.js';
+import {createBusinessModule} from '../src/routes/business.js';
+import {createInquiriesModule} from '../src/routes/inquiries.js';
+
+const contact={name:'Only Test',email:'fixture@example.org',company:'Example',service:'Kit design',message:'Private message for testing only'};
+const setup=t=>{
+  const db=localDatabase(openDatabase(':memory:'));
+  t.after(()=>db.close());
+  const deps={db,auth:{requireAdmin(req){if(!req.admin)throw Error('unauthorized');},rateLimit(){}},
+    json:(data,status=200)=>({data,status}),fail:code=>{throw Error(String(code));},parseBody:req=>req.body};
+  const handle=createBusinessModule(deps);
+  const call=(method,body,id,query='',admin=true)=>handle({method,body,admin},new URL('http://localhost/api/admin/business'+query),id);
+  return {db,call,legacy:createInquiriesModule(deps)};
+};
+
+test('admin checks precede all business reads, writes and input parsing',async t=>{
+  const {call}=setup(t);
+  for(const method of ['GET','PATCH','DELETE','POST'])await assert.rejects(call(method,null,'bad','',false),/unauthorized/);
+});
+test('existing inquiries retain the original brief and fingerprint, and never expose notes on submission',async t=>{
+  const {legacy,call}=setup(t);
+  const body={...contact,budget:'I would like a quote',deadline:'next month',website:'',studio:{notes:'injected',read:true},status:'completed'};
+  const receipt=await legacy.submit({body});
+  const {id}=receipt.data;
+  const [old]=(await call('GET')).data.items;
+  assert.equal(old.status,'new');assert.equal(old.notes,'');assert.equal(old.read,false);
+  const saved=await call('PATCH',{revision:0,changes:{notes:'Confidential',read:true,status:'contacted'}},id);
+  assert.equal(saved.data.revision,1);
+  assert.equal((await call('GET')).data.items[0].notes,'Confidential');
+  assert.deepEqual(await legacy.submit({body}),receipt);
+  assert.deepEqual(Object.keys(receipt.data).sort(),['id','ok']);
+  const original=JSON.parse((await legacy.list({admin:true})).data[0].data);
+  assert.equal(original.studio,undefined);assert.equal(original.message,body.message);
+  assert.equal((await legacy.remove({admin:true},id)).status,409);
+});
+test('revision checks, quote validation, trash and restore protect records',async t=>{
+  const {call}=setup(t);
+  const {id}= (await call('POST',contact)).data;
+  const edit=(revision,changes)=>call('PATCH',{revision,changes},id);
+  for(const changes of [{discount:100},{unit:-1},{unit:1.1},{status:'invalid'},{notes:'x'.repeat(5001)},
+    {email:'bad'},{due:'2027-02-29'},{reminder:'2027-01-02',due:'2027-01-01'},{currency:'XXX'},{unit:10,paid:11}]){
+    await assert.rejects(edit(0,changes));
+  }
+  await edit(0,{folder:'archive',unit:20000,paid:10000});
+  await assert.rejects(edit(0,{notes:'stale'}),/409/);
+  await assert.rejects(edit(1,{currency:'TRY'}),/400/);
+  await assert.rejects(call('DELETE',null,id,'?revision=1'),/409/);
+  await edit(1,{folder:'trash'});
+  assert.equal((await edit(2,{folder:'inbox'})).data.paid,10000);
+  await edit(3,{folder:'trash'});
+  await assert.rejects(call('DELETE',null,id,'?revision=2'),/409/);
+  await call('DELETE',null,id,'?revision=4');
+  assert.equal((await call('GET')).data.items.length,0);
+});
+test('cursor covers ties and more than the old 200 item limit',async t=>{
+  const {db,call}=setup(t);
+  for(let i=0;i<201;i++)await call('POST',contact);
+  await db.prepare('UPDATE inquiries SET created=?').run('2026-01-01');
+  let cursor='',ids=[];
+  do{
+    const {items,next}=(await call('GET',null,null,cursor?'?before='+cursor:'')).data;
+    ids.push(...items.map(item=>item.id));cursor=next;
+  }while(cursor);
+  assert.equal(ids.length,201);assert.equal(new Set(ids).size,201);
+});

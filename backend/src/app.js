@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { createAuthModule } from './routes/auth.js';
 import { createProjectsModule } from './routes/projects.js';
 import { createMediaModule } from './routes/media.js';
+import { createBusinessModule } from './routes/business.js';
 import { createInquiriesModule } from './routes/inquiries.js';
 import { createSettingsModule } from './routes/settings.js';
 import { localDatabase } from './database-adapter.js';
@@ -90,6 +91,7 @@ export function createApp({
   const auth = createAuthModule({ db, origin, secure, fail, json, parseBody });
   const projects = createProjectsModule({ db, fail, json, parseBody, clock });
   const media = createMediaModule({ db, mediaDir, storage, auth, fail, json, config });
+  const business = createBusinessModule({db,auth,json,parseBody,fail});
   const inquiries = createInquiriesModule({ db, auth, json, parseBody });
   const settings = createSettingsModule({ db, auth, fail, json, parseBody });
   const transfers = createTransfers({ db, auth, media, config, fail, json, parseBody });
@@ -188,6 +190,9 @@ export function createApp({
       }
       if (path === '/api/upload' && method === 'POST') return await media.upload(req);
       if (path.startsWith('/api/media/') && ['GET', 'HEAD'].includes(method)) return await media.serve(req, path);
+
+      const businessPath=/^\/api\/admin\/business(?:\/([^/]+))?$/.exec(path);
+      if(businessPath)return await business(req,url,businessPath[1]);
 
       // Inquiries
       if (method === 'DELETE' && path.startsWith('/api/inquiries/')) {
