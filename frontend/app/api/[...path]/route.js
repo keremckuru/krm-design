@@ -41,7 +41,7 @@ async function proxy(request, { params }) {
             outgoing.set('cdn-cache-control', 'no-store');
             outgoing.set('surrogate-control', 'no-store');
         }
-        if (path.join('/') !== 'analytics/view' && ['POST', 'PATCH', 'DELETE'].includes(request.method) && upstream.status >= 200 && upstream.status < 300) {
+        if (!(path[0]==='admin' && path[1]==='business') && path.join('/') !== 'analytics/view' && ['POST', 'PATCH', 'DELETE'].includes(request.method) && upstream.status >= 200 && upstream.status < 300) {
             revalidatePath('/', 'layout');
         }
         return new Response(upstream.body, { status: upstream.status, headers: outgoing });
