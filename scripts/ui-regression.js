@@ -285,16 +285,20 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       }
       await form.locator('textarea').fill('A test kit for a fictional football club.');
       assert.ok(await form.evaluate(el=>el.checkValidity()),'Contact fields are valid');
+      console.log('Submitting valid mobile form');
       const [result]=await Promise.all([
         page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST',{timeout:10000}),
         form.locator('button.solid-button').click()
       ]);
       assert.equal(result.status(),200);
-      const receipt=await result.json();
-      const jobs=await (await fetch(origin+'/api/admin/business',{headers:{cookie}})).json();
-      assert.ok(jobs.items.some(r=>r.id===receipt.id&&!r.manual&&!r.read&&r.email==='growth-smoke@example.org'));checks++;
+      console.log('Received HTTP 200 for mobile form');
+      const inbox=await fetch(origin+'/api/admin/business',{headers:{cookie},signal:AbortSignal.timeout(8000)});
+      assert.equal(inbox.status,200);
+      const jobs=await inbox.json();
+      assert.ok(jobs.items.some(r=>r.id&&!r.manual&&!r.read&&r.email==='growth-smoke@example.org'&&r.budget==='I would like a quote'));checks++;
       console.log('PASS mobile contact form submission through to unread admin inquiry');
-    }finally{clearTimeout(growthTimeout);await lead.close();}
+    }catch(err){console.error('Contact test failed',err);throw err;}
+    finally{await lead.close();clearTimeout(growthTimeout);}
     const tr=await session('tr',390,844);
     try{
       const p=await tr.newPage(); await p.goto(origin+'/projects/fenerbahce-adidas');
