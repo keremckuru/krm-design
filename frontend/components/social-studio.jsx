@@ -10,12 +10,14 @@ import './growth.css';
 
 const api='/api/admin/social';
 const states={draft:['Draft','Taslak'],planned:['Planned','Planlandı'],posted:['Posted','Paylaşıldı']};
-export default function SocialStudio({list,business,ready,busy,setBusy,changed}){
+export default function SocialStudio({list,business,ready,busy,setBusy,changed,identity}){
   const {locale}=useAdminPreferences(),tr=locale==='tr',l=(en,turkish)=>tr?turkish:en;
   const [plans,setPlans]=useState(null),[failed,setFailed]=useState(false),[version,retry]=useState(0);
   const [month,setMonth]=useState(business.today.slice(0,7)),[selected,setSelected]=useState('');
   const [draft,setDraft]=useState(null),[notice,setNotice]=useState('');
   const lock=useRef(false);
+  const storageKey='krm-social:'+identity;
+  useEffect(()=>{try{setSelected(sessionStorage.getItem(storageKey)||'');}catch{}},[storageKey]);
   useEffect(()=>{
     const cancel=new AbortController();
     fetch(api,{cache:'no-store',signal:cancel.signal}).then(async r=>{
@@ -40,6 +42,7 @@ export default function SocialStudio({list,business,ready,busy,setBusy,changed})
   function choose(slug){
     if(slug===project.slug||lock.current)return;
     if(draft&&!window.confirm(l('Discard the unsaved plan?','Kaydedilmemiş plan silinsin mi?')))return;
+    try{sessionStorage.setItem(storageKey,slug);}catch{}
     changed(false);setDraft(null);setSelected(slug);setNotice('');
   }
   function patch(fields){

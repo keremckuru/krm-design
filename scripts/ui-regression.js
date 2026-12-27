@@ -220,6 +220,9 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await page.locator('.studio-nav button[aria-label="Instagram Studio"]').click();
       const editor=page.locator('section.growth.social');
       await editor.waitFor({timeout:8000}).catch(async err=>{throw Error(err.message+' '+diagnostics.join(' ')+' '+(await page.locator('body').innerText()).slice(0,500));});
+      const selection=editor.locator('select').first();
+      await selection.selectOption({index:1});
+      const plannedSlug=await selection.inputValue();
       await editor.getByLabel('Story',{exact:true}).fill('local test caption');
       await editor.getByLabel('Post status').selectOption('planned');
       await editor.getByLabel('Post date').fill('2027-01-03');
@@ -229,8 +232,10 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.ok(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'Mobile plan should fit');
       await page.reload();
       await editor.locator('.social-preview').waitFor();
+      assert.equal(await selection.inputValue(),plannedSlug);
       assert.equal(await editor.getByLabel('Story',{exact:true}).inputValue(),'local test caption');
       assert.ok((await editor.innerText()).includes('/contact?utm_source=instagram'));checks++;
+      console.log('PASS saved Instagram plan and reloaded selection');
       await page.route(url=>url.origin===origin&&url.pathname==='/api/admin/analytics',route=>route.fulfill({json:{
         enabled:true,views:5,projectViews:2,updated:'2026-12-26T12:00:00Z',sources:{instagram:3},
         countries:{configured:true,known:5,unknown:0,values:{TR:4,SE:1}},
@@ -242,6 +247,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await map.locator('path').first().waitFor({state:'attached',timeout:10000});
       await map.getByRole('combobox').selectOption('SE');
       assert.match(await map.locator('strong').innerText(),/Sweden.*20%/);checks++;
+      console.log('PASS interactive country report');
     }finally{await social.close();}
     // End-to-end inquiry on an isolated mobile browser. No external submissions.
     const lead=await session('en',390,844,false,true);
