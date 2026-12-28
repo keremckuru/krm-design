@@ -2,6 +2,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
 import {useAdminPreferences} from './admin-language';
+import {quoteCopy} from '../lib/quote-copy.js';
+import {visualService} from '../lib/quote-brief.js';
 import {inquiryServices,inquiryServiceLabel} from '../lib/studio-content.js';
 import {stages,currencies,active,clients,quote,money,replyText,toEditor,changedFields,events,totals,monthDays,todayInTurkey,unreadCount} from '../lib/business-studio.js';
 import './business-studio.css';
@@ -172,6 +174,27 @@ function Reply({form}){
   </details>;
 }
 
+function BriefPreview({row,apply}) {
+  const {locale,l,t}=useCopy();
+  const {brief,suggestion}=row;
+  if(!brief)return null;
+  const copy=quoteCopy(locale);
+  const audience={club:t('Club'),brand:copy.brand,esports:'Esports',individual:copy.individual};
+  const units=row.service===visualService?copy.images:copy.designs;
+  const eur=cents=>money(cents,'EUR',locale);
+  return <section className="biz-intake">
+    <b>{audience[brief.client]} · {units} × {brief.count} · {copy[brief.timing]}</b>
+    {suggestion && <>
+      <div className="biz-line">
+        <span>{l('Suggested quote','Önerilen teklif')} <strong>{eur(suggestion.total)}</strong></span>
+        <span>{l('50% deposit','%50 ön ödeme')} <strong>{eur(Math.ceil(suggestion.total/2))}</strong></span>
+      </div>
+      <small>{suggestion.quantity} × {eur(suggestion.unit)}{suggestion.extras>0?' + '+eur(suggestion.extras)+' ('+copy.priority+')':''}</small>
+      {apply && <button type="button" onClick={apply}>{l('Use suggestion','Öneriyi kullan')}</button>}
+    </>}
+  </section>;
+}
+
 function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   const {l,t,locale,date}=useCopy();
   const [form,set]=useState(()=>toEditor(row));
@@ -194,6 +217,9 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
           : <bdi>{row.referenceTitle}</bdi>}
       </p>}
       <p>{row.message}</p>
+      <BriefPreview row={row} apply={row.suggestion && !trash && !busy && !dirty && !row.unit && !row.extras && !row.discount && !row.paid && row.quantity===1 && row.currency==='EUR'
+        ? ()=>set({...form,quantity:row.suggestion.quantity,unit:(row.suggestion.unit/100).toFixed(2),extras:(row.suggestion.extras/100).toFixed(2)})
+        : null}/>
     </div>
     <div className="biz-line">
       {!trash&&<button disabled={busy||dirty} onClick={()=>save({read:!row.read},true)}>

@@ -283,6 +283,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         return route.continue();
       });
       await page.goto(origin+'/contact');
+      await page.locator('.qb:not([inert]) .qb-top .qb-link').click();
       const form=page.locator('form.inquiry-form');
       assert.equal(await form.locator('.inquiry-reference').count(),0);
       const slug='fenerbahce-adidas',contact='/contact?project='+slug;
@@ -294,6 +295,9 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await compact.waitFor();
       assert.ok(await page.locator('.site-header').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await compact.click();
+      await page.locator('.qb-caption a').waitFor();
+      assert.match(await page.locator('.qb-caption a').innerText(),/↗/);
+      await page.locator('.qb:not([inert]) .qb-top .qb-link').click();
       await form.locator('.inquiry-reference').waitFor();
       assert.equal(await form.locator('.inquiry-reference bdi').textContent(),title);
       await form.locator('input[name=name]').fill('Keep this name');
@@ -303,6 +307,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.equal(await form.locator('input[name=name]').inputValue(),'Keep this name');
       assert.equal(new URL(page.url()).searchParams.has('project'),false);
       await page.goto(origin+contact);
+      await page.locator('.qb:not([inert]) .qb-top .qb-link').click();
       assert.equal(await form.locator('input[name=referenceSlug]').inputValue(),slug);
       checks++;
       await form.locator('input[name=name]').fill('Local Growth');
@@ -337,6 +342,56 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.equal(received.referenceSlug,slug);
       assert.equal(received.referenceTitle,title);
       assert.equal(received.message,'A test kit for a fictional football club.');
+      // Full interactive flow. Reuse the loopback-only address allowlist.
+      await page.goto(origin+'/contact');
+      const builder=page.locator('.qb:not([inert])');
+      const next=()=>builder.locator('.qb-nav .qb-primary').click();
+      await builder.locator('.qb-choice').nth(1).click();
+      await next();
+      await builder.getByRole('button',{name:'5',exact:true}).click();
+      assert.equal(await builder.locator('.qb-package strong').innerText(),'Images · 5');
+      assert.equal(await builder.locator('#qb-quantity').count(),0);
+      await builder.getByRole('button',{name:'Back',exact:true}).click();
+      await builder.locator('.qb-choice').first().click();
+      await builder.getByRole('button',{name:'Brand',exact:true}).click();
+      await next();
+      await builder.locator('#qb-quantity').fill('2');
+      await builder.locator('.qb-choice').nth(0).click();
+      await builder.locator('.qb-choice').nth(1).click();
+      assert.match(await builder.locator('.qb-package').innerText(),/Full Creative Package/);
+      await next();
+      await builder.getByRole('button',{name:'Priority',exact:true}).click();
+      const deadline=builder.locator('input[type=date]');
+      await deadline.fill('2000-01-01');
+      await next();
+      assert.ok(await deadline.evaluate(el=>el.validity.rangeUnderflow));
+      await deadline.fill('');
+      await builder.locator('input[type=search]').fill(title);
+      await builder.locator('.qb-thumbs button').first().click();
+      assert.equal(new URL(page.url()).searchParams.get('project'),slug);
+      await next();
+      const guided=builder.locator('form.qb-submit');
+      await guided.locator('input[name=name]').fill('Guided Fixture');
+      await guided.locator('input[name=email]').fill('growth-smoke@example.org');
+      await guided.locator('textarea').fill('For the new season, a custom shirt with a jacquard pattern.');
+      await builder.locator('.qb-summary button').nth(1).click();
+      assert.equal(await builder.locator('#qb-quantity').inputValue(),'2');
+      await next();await next();
+      assert.equal(await guided.locator('input[name=name]').inputValue(),'Guided Fixture');
+      assert.ok(await builder.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'Builder should fit mobile screens');
+      const [sent]=await Promise.all([page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST'),
+        guided.locator('button[type=submit]').click()]);
+      assert.equal(sent.status(),200);
+      assert.deepEqual(Object.keys(await sent.json()).sort(),['id','ok']);
+      await builder.locator('.qb-success').waitFor();
+      const fresh=await (await fetch(origin+'/api/admin/business',{headers:{cookie}})).json();
+      const brief=fresh.items.find(r=>r.name==='Guided Fixture');
+      assert.equal(brief.referenceSlug,slug);
+      assert.equal(brief.brief.client,'brand');
+      assert.equal(brief.suggestion.total,974);
+      assert.equal(brief.unit,0);
+      checks++;
+      console.log('PASS guided brief, private suggestion, mobile review and submission');
       const review=await session('en',1440,900,true);
       try{
         const owner=await review.newPage();
@@ -347,6 +402,10 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         await ref.waitFor({timeout:8000});
         assert.equal(await ref.getAttribute('href'),'/projects/'+slug);
         assert.equal(await ref.locator('bdi').textContent(),title);
+        await owner.keyboard.press('Escape');
+        await owner.locator('.business .biz-row').filter({hasText:'Guided Fixture'}).click();
+        await owner.getByRole('button',{name:'Use suggestion'}).click();
+        assert.match(await owner.locator('.biz-ledger').innerText(),/9[.,]74/);
         checks++;
       }finally{await review.close();}
       console.log('PASS mobile contact form submission through to unread admin inquiry with design reference');
