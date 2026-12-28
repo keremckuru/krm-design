@@ -178,6 +178,7 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   const changes=changedFields(row,form),dirty=Object.keys(changes).length>0;
   const field=k=>({value:form[k],onChange:e=>set({...form,[k]:e.target.value})});
   const q=quote(form),cost=n=>money(n,form.currency,locale);
+  const reference = row.referenceSlug && projects.find(p=>p.slug===row.referenceSlug && p.published && !p.deleted);
   const trash=row.folder==='trash';
   const issue=!q?l('Check amounts, quantity and payments. Use up to two decimal places.','Tutarları, adedi ve ödemeyi kontrol et. En fazla iki ondalık basamak kullan.'):
     form.reminder&&form.due&&form.reminder>form.due?l('Reminder must be on or before delivery.','Hatırlatma teslimden sonra olamaz.'):'';
@@ -187,6 +188,11 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
     <div className="biz-brief">
       <b>{row.email}</b> · {date(row.created)}
       <p>{[t(inquiryServiceLabel(row.service)),t(row.budget),row.deadline].filter(Boolean).join(' · ')}</p>
+      {row.referenceTitle && <p className="biz-reference">
+        {l('Design reference','Tasarım referansı')} · {reference
+          ? <a href={'/projects/'+encodeURIComponent(reference.slug)} target="_blank" rel="noopener noreferrer"><bdi>{row.referenceTitle}</bdi> ↗</a>
+          : <bdi>{row.referenceTitle}</bdi>}
+      </p>}
       <p>{row.message}</p>
     </div>
     <div className="biz-line">
@@ -277,7 +283,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
   }
   const scheduled=events(rows),alerts=scheduled.filter(e=>e.date<=today);
   const search=query.trim().toLowerCase();
-  const matches=row=>[row.name,row.email,row.company,row.workTitle,row.team,row.service,row.message,row.notes,t(inquiryServiceLabel(row.service))]
+  const matches=row=>[row.name,row.email,row.company,row.workTitle,row.team,row.service,row.message,row.referenceTitle,row.referenceSlug,row.notes,t(inquiryServiceLabel(row.service))]
     .some(value=>value?.toLowerCase().includes(search));
   const customers=clients(rows).filter(group=>group.some(matches));
   const quotes=rows.filter(r=>r.folder!=='trash'&&r.status!=='declined'&&quote(toEditor(r))?.total>0);

@@ -13,6 +13,7 @@ export const inquirySchema = z.object({
   deadline: stringField({ max: 100 }),
   message: stringField({ trim: true, min: 20, max: 8000 }),
   website: stringField({ max: 0 }),
+  referenceSlug: z.string().regex(/^[a-z0-9-]{1,100}$/).optional(),
 });
 
 export function createInquiriesModule({ db, auth, json, parseBody }) {
@@ -38,6 +39,15 @@ export function createInquiriesModule({ db, auth, json, parseBody }) {
       await auth.rateLimit('inquiries-total', 60, 3600000);
       await auth.rateLimit('inquiry:' + hash(data.email.toLowerCase()), 3, 3600000);
     } catch (error) { if (error.status === 429) return error; throw error; }
+    // Keep the visitor's brief and campaign attribution independent. Snapshot
+    // only a public title, after deduplication, so retries survive catalog edits.
+    if (data.referenceSlug) {
+      const project = await db.prepare(
+        "SELECT json_extract(data,'$.title') AS title FROM projects WHERE slug=? AND published=1 AND deleted=0"
+      ).get(data.referenceSlug);
+      if (project?.title) data.referenceTitle = project.title;
+      else delete data.referenceSlug;
+    }
     const id = randomUUID();
     (await db.prepare('INSERT INTO inquiries(id,data,created,fingerprint) VALUES(?,?,?,?)').run(
       id,

@@ -1,3 +1,4 @@
+import {projectInquiryCopy} from './project-inquiry-copy.js';
 import {renderCopy,renderLocales} from './render-view-copy.js';
 import {paletteCopy} from './palette-copy.js';
 import {exhibitionCopy} from './exhibition-copy.js';
@@ -1103,6 +1104,7 @@ for (const [key,value] of Object.entries(portugueseInterface)) {
 }
 function dictionaryEntry(source, locale) {
     if (locale === 'en') return source;
+    const inquiryLabel=projectInquiryCopy(source,locale);if(inquiryLabel)return inquiryLabel;
     const exhibitionLabel=exhibitionCopy(source,locale);if(exhibitionLabel)return exhibitionLabel;
     const paletteLabel=paletteCopy(source,locale);if(paletteLabel)return paletteLabel;
     const expanded=expandedEntry(source,locale);
