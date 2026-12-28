@@ -1,0 +1,43 @@
+name: Production liveness
+
+on:
+  schedule:
+    # Turkey (UTC+3): 07:57 warm-up, then 08:07–00:57 every 10 minutes.
+    - cron: '57 4 * * *'
+    - cron: '7,17,27,37,47,57 5-21 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/production-liveness.yml']
+
+permissions: {}
+
+concurrency:
+  group: production-liveness
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'keremckuru/krm-design' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify the production server responds without a database query
+        shell: bash
+        run: |
+          set -eu
+          # Render may return a temporary HTML page while it starts the service.
+          for attempt in 1 2 3; do
+            if status=$(curl -sS --connect-timeout 8 --max-time 40 --max-filesize 65536 \
+              -H 'Accept: application/json' -o "$RUNNER_TEMP/live.json" \
+              -w '%{http_code}' https://krm-production-backend.onrender.com/api/live) &&
+              [[ "$status" == 200 ]] &&
+              jq -e -s 'length == 1 and .[0].ok == true' "$RUNNER_TEMP/live.json" >/dev/null 2>&1; then
+              echo "Production /api/live returned HTTP 200 and ok=true on attempt $attempt."
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP ${status:-000}, no valid liveness response."
+            if [[ "$attempt" != 3 ]]; then sleep 10; fi
+          done
+          echo "::error::Production liveness check failed."
+          exit 1
