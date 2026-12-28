@@ -54,7 +54,7 @@ function ReferencePicker({projects,reference,select,copy,t}) {
 }
 
 export function QuoteBuilder({projects,reference:initialReference,email,quick}) {
-    const {locale,t}=usePreferences(),copy=quoteCopy(locale);
+    const {locale,t,ready}=usePreferences(),copy=quoteCopy(locale);
     const [reference,setReference]=useState(initialReference);
     const [short,setShort]=useState(quick);
     const [openedShort,openShort]=useState(quick);
@@ -118,7 +118,7 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
     const count=draft.visual?draft.images:draft.designs;
     const label=draft.visual?copy.images:copy.designs;
     const adjust=delta=>patch({designs:Math.max(1,Math.min(100,(Number(draft.designs)||0)+delta))});
-    return <section ref={root} className="qb" aria-label={t('Start a project')}>
+    return <section ref={root} inert={!ready} className="qb" aria-label={t('Start a project')}>
         <aside className="qb-art" data-empty={!photo?.image}>
             {photo?.image && <MediaImage className="qb-cover" src={photo.image} alt="" width={1100} height={1350} priority/>}
             {photo && <div className="qb-caption">

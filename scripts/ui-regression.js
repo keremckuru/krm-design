@@ -283,7 +283,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         return route.continue();
       });
       await page.goto(origin+'/contact');
-      await page.locator('.qb-top .qb-link').click();
+      await page.locator('.qb:not([inert]) .qb-top .qb-link').click();
       const form=page.locator('form.inquiry-form');
       assert.equal(await form.locator('.inquiry-reference').count(),0);
       const slug='fenerbahce-adidas',contact='/contact?project='+slug;
@@ -297,7 +297,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await compact.click();
       await page.locator('.qb-caption a').waitFor();
       assert.match(await page.locator('.qb-caption a').innerText(),/↗/);
-      await page.locator('.qb-top .qb-link').click();
+      await page.locator('.qb:not([inert]) .qb-top .qb-link').click();
       await form.locator('.inquiry-reference').waitFor();
       assert.equal(await form.locator('.inquiry-reference bdi').textContent(),title);
       await form.locator('input[name=name]').fill('Keep this name');
@@ -307,7 +307,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.equal(await form.locator('input[name=name]').inputValue(),'Keep this name');
       assert.equal(new URL(page.url()).searchParams.has('project'),false);
       await page.goto(origin+contact);
-      await page.locator('.qb-top .qb-link').click();
+      await page.locator('.qb:not([inert]) .qb-top .qb-link').click();
       assert.equal(await form.locator('input[name=referenceSlug]').inputValue(),slug);
       checks++;
       await form.locator('input[name=name]').fill('Local Growth');
@@ -344,7 +344,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.equal(received.message,'A test kit for a fictional football club.');
       // Full interactive flow. Reuse the loopback-only address allowlist.
       await page.goto(origin+'/contact');
-      const builder=page.locator('.qb');
+      const builder=page.locator('.qb:not([inert])');
       const next=()=>builder.locator('.qb-nav .qb-primary').click();
       await builder.locator('.qb-choice').nth(1).click();
       await next();
