@@ -87,10 +87,12 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
         window.history.replaceState(window.history.state,'',url);
     }
     const steps=[t('What do you need?'),copy.scope,copy.direction,copy.review];
+    const imageSummary=copy.images+' · '+draft.images;
     const reviewRows=[
         [copy.who,audience[draft.client]],
-        [serviceName,draft.visual?draft.images+' '+copy.images:draft.designs+' × '+t('Original football jersey design')+(draft.production?' · '+t(services[1].items[0]):'')+(draft.campaign?' · '+t(services[2].items[2]):'')],
-        [t('Budget'),[t(draft.budget),copy[draft.timing],draft.deadline].filter(Boolean).join(' · ')]
+        [serviceName,draft.visual?imageSummary:draft.designs+' × '+t('Original football jersey design')+(draft.production?' · '+t(services[1].items[0]):'')+(draft.campaign?' · '+t(services[2].items[2]):'')],
+        [copy.speed,[copy[draft.timing],draft.deadline].filter(Boolean).join(' · ')],
+        [t('Budget'),t(draft.budget)]
     ];
     const qtyOK=Number.isInteger(Number(draft.designs)) && draft.designs>=1 && draft.designs<=100;
     async function send(event){
@@ -181,7 +183,7 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
                                 <Choice icon={Images} title={t(services[2].items[0])} description={t(services[2].items[2])} active={draft.campaign} onClick={()=>patch({campaign:!draft.campaign})}/>
                             </div>
                         </>}
-                        <div className="qb-package" aria-live="polite"><span>{serviceName}</span><strong>{draft.visual?copy.images+' ': '× '}{count}</strong></div>
+                        <div className="qb-package" aria-live="polite"><span>{serviceName}</span><strong>{draft.visual?imageSummary:'× '+count}</strong></div>
                     </>}
                     {step===2 && <>
                         <Options label={copy.speed} items={['flexible','standard','priority'].map(id=>[id,copy[id]])} value={draft.timing} onChange={timing=>patch({timing})}/>
@@ -194,7 +196,7 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
                     </>}
                     {step===3 && <>
                         <div className="qb-summary">
-                            {reviewRows.map(([key,value],i)=><button key={i} disabled={busy} type="button" onClick={()=>move(i)}>
+                            {reviewRows.map(([key,value],i)=><button key={i} disabled={busy} type="button" onClick={()=>move(Math.min(i,2))}>
                                 <span><small>{key}</small>{value}</span><u>{copy.edit}</u>
                             </button>)}
                             {reference && <button type="button" disabled={busy} onClick={()=>move(2)}>

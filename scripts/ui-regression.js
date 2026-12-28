@@ -349,7 +349,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await builder.locator('.qb-choice').nth(1).click();
       await next();
       await builder.getByRole('button',{name:'5',exact:true}).click();
-      assert.equal(await builder.locator('.qb-package strong').innerText(),'Images 5');
+      assert.equal(await builder.locator('.qb-package strong').innerText(),'Images · 5');
       assert.equal(await builder.locator('#qb-quantity').count(),0);
       await builder.getByRole('button',{name:'Back',exact:true}).click();
       await builder.locator('.qb-choice').first().click();
