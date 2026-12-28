@@ -65,13 +65,14 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
     const [step,setStep]=useState(0),[draft,setDraft]=useState(initialBrief);
     const [busy,setBusy]=useState(false),[error,setError]=useState('');
     const [preview,setPreview]=useState(0);
-    const submitting=useRef(false),root=useRef(null),heading=useRef(null);
+    const dateInput=useRef(null),submitting=useRef(false),root=useRef(null),heading=useRef(null);
     const photo=reference||projects[preview];
     const service=serviceFor(draft),serviceName=t(inquiryServiceLabel(service));
     const audience={club:t('Club'),brand:copy.brand,esports:'Esports',individual:copy.individual};
     const patch=fields=>setDraft(prev=>({...prev,...fields}));
     const field=key=>({name:key,value:draft[key],onChange:e=>patch({[key]:e.target.value})});
     const move=next=>{
+        if(step===2 && next===3 && !dateInput.current?.reportValidity())return;
         setStep(next);setError('');
         requestAnimationFrame(()=>{
             root.current?.scrollIntoView({block:'start',behavior:'instant'});
@@ -116,13 +117,13 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
     const label=draft.visual?copy.images:copy.designs;
     const adjust=delta=>patch({designs:Math.max(1,Math.min(100,(Number(draft.designs)||0)+delta))});
     return <section ref={root} className="qb" aria-label={t('Start a project')}>
-        <aside className="qb-art">
+        <aside className="qb-art" data-empty={!photo?.image}>
             {photo?.image && <MediaImage className="qb-cover" src={photo.image} alt="" width={1100} height={1350} priority/>}
-            <div className="qb-caption">
+            {photo && <div className="qb-caption">
                 <div><small>{reference?t('Design reference'):t('Portfolio')}</small>
-                    {photo && <a target="_blank" rel="noopener noreferrer" href={'/projects/'+photo.slug}><bdi>{photo.title}</bdi> ↗</a>}
+                    <a target="_blank" rel="noopener noreferrer" href={'/projects/'+photo.slug}><bdi>{photo.title}</bdi> ↗</a>
                 </div>
-                {photo && <div className="qb-tools">
+                <div className="qb-tools">
                     {!reference && projects.length>1 && <>
                         <button type="button" aria-label={t('Previous project')} onClick={()=>setPreview((preview+projects.length-1)%projects.length)}><ChevronLeft size={19}/></button>
                         <button type="button" aria-label={t('Next project')} onClick={()=>setPreview((preview+1)%projects.length)}><ChevronRight size={19}/></button>
@@ -131,8 +132,8 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
                         aria-label={reference?t('Remove reference'):copy.pick} onClick={()=>select(reference?null:photo)}>
                         {reference?<X size={18}/>:<Plus size={19}/>}
                     </button>}
-                </div>}
-            </div>
+                </div>
+            </div>}
         </aside>
         <div className="qb-panel">
             <div className="qb-top">
@@ -183,10 +184,10 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
                         <div className="qb-package" aria-live="polite"><span>{serviceName}</span><strong>{draft.visual?copy.images+' ': '× '}{count}</strong></div>
                     </>}
                     {step===2 && <>
-                        <Options label={t('Preferred deadline')} items={['flexible','standard','priority'].map(id=>[id,copy[id]])} value={draft.timing} onChange={timing=>patch({timing})}/>
+                        <Options label={copy.speed} items={['flexible','standard','priority'].map(id=>[id,copy[id]])} value={draft.timing} onChange={timing=>patch({timing})}/>
                         {draft.timing==='priority' && <small>{t('Priority delivery, subject to availability')}</small>}
                         <div className="qb-fields">
-                            <label>{t('Preferred deadline')} · {copy.optional}<input type="date" {...field('deadline')} max="9999-12-31"/></label>
+                            <label>{t('Preferred deadline')} · {copy.optional}<input ref={dateInput} type="date" min={new Date().toLocaleDateString('sv-SE')} {...field('deadline')} max="9999-12-31"/></label>
                             <label>{t('Budget')}<select {...field('budget')}>{inquiryBudgets.map(v=><option key={v} value={v}>{t(v)}</option>)}</select></label>
                         </div>
                         <ReferencePicker projects={projects} reference={reference} select={select} copy={copy} t={t}/>
@@ -222,7 +223,7 @@ export function QuoteBuilder({projects,reference:initialReference,email,quick}) 
                 </div>
                 {step<3 && <div className="qb-nav">
                     {step>0 && <button type="button" onClick={()=>move(step-1)}><ArrowLeft size={18}/>{copy.back}</button>}
-                    <button type="button" className="qb-primary" disabled={(step===1&&!draft.visual&&!qtyOK)||(step===2&&draft.deadline!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(draft.deadline))} onClick={()=>move(step+1)}>
+                    <button type="button" className="qb-primary" disabled={step===1&&!draft.visual&&!qtyOK} onClick={()=>move(step+1)}>
                         {copy.next}<ArrowRight size={19}/>
                     </button>
                 </div>}

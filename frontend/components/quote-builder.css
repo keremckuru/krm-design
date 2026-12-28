@@ -24,6 +24,12 @@
     display:flex;align-items:end;color:#fff;
     background:linear-gradient(140deg,#444,#131313);
 }
+.qb-art[data-empty=true] {
+    background:
+        url('/krmIconDarkMode.png') center / auto 26% no-repeat,
+        repeating-linear-gradient(125deg,#ffffff05 0 2px,transparent 2px 7px),
+        linear-gradient(145deg,#783046,#391622 60%,#1b1014);
+}
 .qb-art .qb-cover,.qb-art:after {position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:50% 45%}
 .qb-art:after {content:'';z-index:-1;background:linear-gradient(0deg,rgba(0,0,0,.88),transparent 34%);pointer-events:none}
 .qb-caption,.qb-tools,.qb-top,.qb-nav,.qb-meta,.qb-meta a,.qb-progress,.qb-choice,.qb-count,.qb-count div,.qb-pages,.qb-search,.qb-package,.qb-summary button,.qb-included {display:flex;align-items:center;gap:12px}

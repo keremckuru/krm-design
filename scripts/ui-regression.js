@@ -346,6 +346,13 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await page.goto(origin+'/contact');
       const builder=page.locator('.qb');
       const next=()=>builder.locator('.qb-nav .qb-primary').click();
+      await builder.locator('.qb-choice').nth(1).click();
+      await next();
+      await builder.getByRole('button',{name:'5',exact:true}).click();
+      assert.equal(await builder.locator('.qb-package strong').innerText(),'Images 5');
+      assert.equal(await builder.locator('#qb-quantity').count(),0);
+      await builder.getByRole('button',{name:'Back',exact:true}).click();
+      await builder.locator('.qb-choice').first().click();
       await builder.getByRole('button',{name:'Brand',exact:true}).click();
       await next();
       await builder.locator('#qb-quantity').fill('2');
@@ -354,6 +361,11 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.match(await builder.locator('.qb-package').innerText(),/Full Creative Package/);
       await next();
       await builder.getByRole('button',{name:'Priority',exact:true}).click();
+      const deadline=builder.locator('input[type=date]');
+      await deadline.fill('2000-01-01');
+      await next();
+      assert.ok(await deadline.evaluate(el=>el.validity.rangeUnderflow));
+      await deadline.fill('');
       await builder.locator('input[type=search]').fill(title);
       await builder.locator('.qb-thumbs button').first().click();
       assert.equal(new URL(page.url()).searchParams.get('project'),slug);
