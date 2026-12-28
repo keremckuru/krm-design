@@ -1,16 +1,25 @@
-import { pageMetadata } from '@/lib/page-metadata';
-export const generateMetadata = () => pageMetadata('/contact',"Contact","Have something in mind?");
-import { T } from '@/components/preferences';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
-import { InquiryForm } from '@/components/inquiry-form';
-import { inquiryReference } from '@/lib/project-inquiry';
-import { catalog, siteSettings } from '@/lib/store';
+import {pageMetadata} from '@/lib/page-metadata';
+import {SiteHeader} from '@/components/site-header';
+import {SiteFooter} from '@/components/site-footer';
+import {QuoteBuilder} from '@/components/quote-builder';
+import {catalog,siteSettings} from '@/lib/store';
+import {publicProjects} from '@/lib/portfolio-discovery';
+
+export const generateMetadata = () => pageMetadata('/contact','Contact','Have something in mind?');
 export const dynamic = 'force-dynamic';
+
 export default async function Contact({searchParams}) {
-    const {project} = await searchParams;
-    const [email,reference] = await Promise.all([
-        siteSettings().then(settings => settings.email || '').catch(() => ''),
-        inquiryReference(project,catalog).catch(() => null)
+    const {project,mode} = await searchParams;
+    const [email,projects] = await Promise.all([
+        siteSettings().then(settings=>settings.email || '').catch(()=>''),
+        catalog().then(list=>publicProjects(list).map(p=>({
+            slug:p.slug,title:p.title,team:p.team,image:p.images?.[0]||null
+        }))).catch(()=>[])
     ]);
-    return <main><SiteHeader /><section className="page-heading"><p className="eyebrow"><T>{"New commissions / Worldwide"}</T></p><h1><T>{"Let’s"}</T> <em><T>{"talk."}</T></em></h1></section><section className="contact-layout section-wrap"><div><h2><T>{"A good project"}</T><br /><T>{"starts with a conversation."}</T></h2><p><T>{"Tell me what you’re imagining. Share your scope, timeline and budget, or ask for a tailored quote."}</T></p>{email && <a href={'mailto:' + email}>{email} ↗</a>}<p><a href="/info"><T>{"How we work together ↗"}</T></a></p></div><InquiryForm reference={reference} /></section><SiteFooter /></main>; }
+    const reference=projects.find(p=>p.slug===project)||null;
+    return <main>
+        <SiteHeader/>
+        <QuoteBuilder email={email} projects={projects} reference={reference} quick={mode==='quick'}/>
+        <SiteFooter/>
+    </main>;
+}

@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
+import {briefSchema,validBrief,suggestQuote} from '../quote-suggestion.js';
 import { stringField } from '../validation.js';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -13,8 +14,9 @@ export const inquirySchema = z.object({
   deadline: stringField({ max: 100 }),
   message: stringField({ trim: true, min: 20, max: 8000 }),
   website: stringField({ max: 0 }),
+  brief: briefSchema.optional(),
   referenceSlug: z.string().regex(/^[a-z0-9-]{1,100}$/).optional(),
-});
+}).refine(validBrief, 'Invalid project details.');
 
 export function createInquiriesModule({ db, auth, json, parseBody }) {
   async function list(req) {
@@ -47,6 +49,12 @@ export function createInquiriesModule({ db, auth, json, parseBody }) {
       ).get(data.referenceSlug);
       if (project?.title) data.referenceTitle = project.title;
       else delete data.referenceSlug;
+    }
+    // Persist the suggestion as a snapshot. Never include it in a public receipt,
+    // the deduplication fingerprint, or financial totals until the owner opts in.
+    if (data.brief) {
+      const suggestion = suggestQuote(data);
+      if (suggestion) data.suggestion = suggestion;
     }
     const id = randomUUID();
     (await db.prepare('INSERT INTO inquiries(id,data,created,fingerprint) VALUES(?,?,?,?)').run(

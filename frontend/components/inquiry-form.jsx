@@ -11,7 +11,7 @@ import { CalendarIcon } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-function DesignReference({project,disabled}) {
+function DesignReference({project,disabled,onRemove}) {
     const {t} = usePreferences();
     const [removed, setRemoved] = useState(false);
     if (!project || removed) return null;
@@ -22,6 +22,7 @@ function DesignReference({project,disabled}) {
         url.searchParams.delete('project');
         window.history.replaceState(window.history.state, '', url);
         setRemoved(true);
+        onRemove?.();
         form.elements.namedItem('name')?.focus();
     }
 
@@ -38,7 +39,7 @@ function DesignReference({project,disabled}) {
     </div>;
 }
 
-export function InquiryForm({reference = null}) {
+export function InquiryForm({reference = null,onRemove}) {
     const { t, locale } = usePreferences();
     const dateLocale = {en:enUS,tr,es,de,fr,nb,it,pt,nl,hr,sv,da,pl,ja,ko}[locale] || enUS;
     const [status, setStatus] = useState('');
@@ -75,6 +76,6 @@ export function InquiryForm({reference = null}) {
             setBusy(false);
         }
     }}>
-        <DesignReference project={reference} disabled={busy} />
+        <DesignReference key={reference?.slug} onRemove={onRemove} project={reference} disabled={busy} />
         <label><T>{"Your name"}</T><input name="name" required minLength={2} maxLength={120} /></label><label><T>{"Email"}</T><input name="email" type="email" required /></label><label><T>{"Club / company"}</T><input name="company" maxLength={150} /></label><label><T>{"What do you need?"}</T><Select name="service" required><SelectTrigger aria-label={t("What do you need?")} className="w-full"><SelectValue placeholder={t("Select service")} /></SelectTrigger><SelectContent>{inquiryServices.map(({id,label})=><SelectItem key={id} value={id}><T>{label}</T></SelectItem>)}</SelectContent></Select></label><label><T>{"Budget"}</T><Select name="budget" required><SelectTrigger aria-label={t("Budget")} className="w-full"><SelectValue placeholder={t("Select a range")} /></SelectTrigger><SelectContent>{inquiryBudgets.map(value=><SelectItem key={value} value={value}><T>{value}</T></SelectItem>)}</SelectContent></Select></label><label><T>{"Preferred deadline"}</T><input type="hidden" name="deadline" value={date ? format(date, 'yyyy-MM-dd') : ''} /><Popover><PopoverTrigger asChild><button type="button" aria-label={t("Preferred deadline")} className={`font-normal ${!date ? 'text-muted-foreground' : ''}`} style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: '8px', padding: '10px 14px', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}><div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><CalendarIcon className="size-4 opacity-50" />{date ? format(date, "PPP", {locale:dateLocale}) : <span>{t("Pick a date")}</span>}</div></button></PopoverTrigger><PopoverContent className="w-auto p-0 border-[var(--line)] bg-[var(--paper)]" align="start"><Calendar locale={dateLocale} formatters={{formatMonthDropdown: date => format(date,'LLL',{locale:dateLocale})}} labels={{labelNext:()=>t('Next month'),labelPrevious:()=>t('Previous month'),labelDayButton:date=>format(date,'PPPP',{locale:dateLocale})}} mode="single" selected={date} onSelect={setDate} initialFocus /></PopoverContent></Popover></label><label className="wide"><T>{"Tell me about the project"}</T><textarea name="message" required minLength={20} maxLength={8000} rows={5} placeholder={t("The idea, the audience, the deliverables. Reference links are welcome.")} /></label><label className="honeypot" aria-hidden="true"><T>{"Website"}</T><input name="website" tabIndex={-1} autoComplete="off" /></label><p className="wide small-note"><T>{"Your details are used only to review and respond to this inquiry."}</T></p><button className="solid-button wide" disabled={busy}>{t(busy ? 'Sending…' : 'Send project inquiry ')} <span className="arrow-icon">↗</span></button><p role="status" className="wide">{t(status)}</p></form>;
 }
