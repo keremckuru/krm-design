@@ -1,11 +1,13 @@
 'use client';
+import './project-inquiry.css';
 import { PreferenceControls, T, usePreferences } from './preferences';
 import Link from '@/components/site-link';
 import Image from 'next/image';
+import { MailPlus } from 'lucide-react';
 import {MotionToggle} from './motion-preferences';
 import { useState, useEffect, useCallback, useRef } from 'react';
 const links = [['/', 'Home'], ['/projects', 'Portfolio'], ['/world', 'The Archive'], ['/about', 'About'], ['/info', 'Working together']];
-export function SiteHeader() {
+export function SiteHeader({contactHref = '/contact'}) {
     const {t} = usePreferences();
     const drawer = useRef(null), trigger = useRef(null);
     const [open, setOpen] = useState(false);
@@ -53,7 +55,11 @@ export function SiteHeader() {
                 <Link href="/info"><T>{"Info"}</T></Link>
             </nav>
             <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Link className="header-cta" href="/contact"><T>{"Start a project ↗"}</T></Link>
+                <Link className="header-cta" href={contactHref}><T>{"Start a project ↗"}</T></Link>
+                {contactHref !== '/contact' && <Link className="project-contact-compact" href={contactHref}
+                    title={t('Start a project ↗')} aria-label={t('Start a project ↗')}>
+                    <MailPlus size={19} strokeWidth={1.7} aria-hidden="true"/>
+                </Link>}
                 <PreferenceControls />
             </div>
             <button ref={trigger} aria-controls="mobile-menu" className="hamburger-btn" onClick={() => setOpen(v => !v)} aria-label={t("Toggle menu")} aria-expanded={open}>
@@ -71,7 +77,7 @@ export function SiteHeader() {
             </div>
             <nav className="mobile-drawer-nav">
                 {links.map(([href, label]) => <Link href={href} key={href} onClick={close}><T>{label}</T></Link>)}
-                <Link href="/contact" onClick={close} className="mobile-drawer-cta"><T>{"Start a project ↗"}</T></Link>
+                <Link href={contactHref} onClick={close} className="mobile-drawer-cta"><T>{"Start a project ↗"}</T></Link>
             </nav>
             <div className="mobile-drawer-prefs">
                 <PreferenceControls />
@@ -81,7 +87,7 @@ export function SiteHeader() {
         <nav className="mobile-quick-nav" aria-label={t("Quick navigation")}>
             <Link href="/projects"><T>{"Portfolio ↗"}</T></Link>
             <Link href="/world"><T>{"The Archive ◎"}</T></Link>
-            <Link href="/contact"><T>{"Contact ↗"}</T></Link>
+            <Link href={contactHref}><T>{"Contact ↗"}</T></Link>
         </nav>
     </>;
 }

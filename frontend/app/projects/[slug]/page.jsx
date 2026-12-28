@@ -12,6 +12,7 @@ import ProjectGallery from '@/components/creative/project-gallery';
 
 import ProjectContent from '@/components/project-content';
 import ProjectDescription from '@/components/project-description';
+import {projectContactUrl} from '@/lib/project-inquiry';
 import { catalog, sliceForClient } from '@/lib/store';
 import {cookies} from 'next/headers';
 import {projectMetadata} from '@/lib/project-seo';
@@ -31,6 +32,7 @@ export default async function Project({ params, searchParams }) {
     const p = all[currentIndex];
     if (!p) notFound();
     
+    const contactHref=projectContactUrl(p.slug);
     const previews=sliceForClient(all);
     const previous=previews[currentIndex-1]||null,next=previews[currentIndex+1]||null;
     const collection=publicKitCollection(p,all);
@@ -40,7 +42,7 @@ export default async function Project({ params, searchParams }) {
     return (
         <main>
             <ProjectTransition/>
-            <SiteHeader />
+            <SiteHeader contactHref={contactHref} />
             <section className="page-heading">
                 <ArchiveReturnLink/>
                 <h1 className="project-title">{p.title}</h1>
@@ -67,11 +69,11 @@ export default async function Project({ params, searchParams }) {
             <ProjectContent project={p}/>
             <ProjectDiscovery current={{slug:p.slug,title:p.title}} projects={previews} previous={previous} next={next} related={related} sharedLocale={sharedLocale}/>
 
-            <section className="closing">
-                <p><T>{"Have something in mind?"}</T></p>
-                <Link href="/contact"><T>{"Start a project ↗"}</T></Link>
+            <section className="closing project-inquiry-cta">
+                <p><T>{"Inspired by this project?"}</T></p>
+                <Link href={contactHref}><T>{"Start a project ↗"}</T></Link>
             </section>
-            <SiteFooter />
+            <SiteFooter contactHref={contactHref} />
         </main>
     );
 }

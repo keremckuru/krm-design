@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 // Execute the actual JSX submit handler, as the admin regression tests do.
 const source=await readFile(new URL('../../frontend/components/inquiry-form.jsx',import.meta.url),'utf8');
 const marker='onSubmit={async (e) => {';
-const body=source.slice(source.indexOf(marker)+marker.length,source.indexOf('\n    }}><label>'));
+const body=source.slice(source.indexOf(marker)+marker.length,source.indexOf('\n    }}>'));
 const submit=new (Object.getPrototypeOf(async()=>{}).constructor)('e','pending','setBusy','setStatus','FormData','fetch','setDate',body);
 function fixture(fetch){
   const pending={current:false},busy=[],statuses=[];let resets=0,date='2026-12-20';

@@ -66,3 +66,31 @@ test('cursor covers ties and more than the old 200 item limit',async t=>{
   }while(cursor);
   assert.equal(ids.length,201);assert.equal(new Set(ids).size,201);
 });
+
+test('a reference is a public title snapshot, separate from the brief and campaign',async t=>{
+  const {legacy,call,db}=setup(t);
+  const slug='sample-design';
+  await db.prepare('INSERT INTO projects(slug,data,published,position,updated) VALUES(?,?,1,1,?)')
+    .run(slug,JSON.stringify({title:'Ocean kit'}),'2026-12-01');
+  const body={...contact,budget:'I would like a quote',deadline:'',website:'',
+    referenceSlug:slug,referenceTitle:'Untrusted',campaign:'not-confirmed'};
+  const receipt=await legacy.submit({body});
+  const [job]=(await call('GET')).data.items;
+  assert.equal(job.referenceSlug,slug);
+  assert.equal(job.referenceTitle,'Ocean kit');
+  assert.equal(job.message,contact.message);
+  assert.equal(job.campaign,'');
+  assert.deepEqual(Object.keys(receipt.data).sort(),['id','ok']);
+  await db.prepare('UPDATE projects SET published=0 WHERE slug=?').run(slug);
+  assert.deepEqual(await legacy.submit({body}),receipt);
+  const saved=await call('PATCH',{revision:0,changes:{read:true}},job.id);
+  assert.equal(saved.data.referenceTitle,'Ocean kit');
+  for (const [published,deleted] of [[0,0],[1,1]]) {
+    await db.prepare('UPDATE projects SET published=?, deleted=? WHERE slug=?').run(published,deleted,slug);
+    const other=await legacy.submit({body:{...body,name:'Another '+published}});
+    const record=(await call('GET')).data.items.find(r=>r.id===other.data.id);
+    assert.equal(record.referenceTitle,undefined);
+    assert.equal(record.referenceSlug,undefined);
+  }
+  await assert.rejects(legacy.submit({body:{...body,referenceSlug:'../admin'}}));
+});

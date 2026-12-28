@@ -5,7 +5,7 @@ export const services = [
     {id:'Campaign Edition',name:'Campaign Edition',intro:'Everything in Kit Design, plus:',items:['AI-assisted campaign visualization','Creative direction for environments, models and atmosphere','Ten selected and reviewed final campaign images','Digital presentation suitable for launch and social media'],note:'Campaign visualizations are AI-assisted, not conventional photography.'},
     {id:'Full Creative Package',name:'Full Creative Package',items:['Original kit design','CLO 3D renders','Production-ready graphic artwork','Ten AI-assisted campaign images','Cohesive visual direction and launch presentation']}
 ];
-export const additions = ['Additional AI-assisted campaign images','Additional CLO 3D render angles','Alternative colorways','Shorts and socks design','Additional revision rounds','Additional production artwork','Priority delivery, subject to availability'];
+export const additions = ['Additional AI-assisted campaign images','Additional CLO 3D render angles','Alternative colorways','Additional revision rounds','Additional production artwork','Priority delivery, subject to availability'];
 export const standalone = 'AI-assisted campaign visualization is also available as a standalone inquiry for existing jersey designs.';
 export const workingTerms = [
     ['Creative process','Each project begins with a discussion of the brief, audience, identity, deliverables and intended use. Research and creative direction establish the foundation before design development begins.'],

@@ -284,6 +284,27 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       });
       await page.goto(origin+'/contact');
       const form=page.locator('form.inquiry-form');
+      assert.equal(await form.locator('.inquiry-reference').count(),0);
+      const slug='fenerbahce-adidas',contact='/contact?project='+slug;
+      await page.goto(origin+'/projects/'+slug);
+      const title=await page.locator('h1.project-title').textContent();
+      for(const link of ['.site-header .header-cta','.project-contact-compact','.mobile-drawer-cta','.project-inquiry-cta a','.site-footer a[href^="/contact"]'])
+        assert.equal(await page.locator(link).getAttribute('href'),contact,link);
+      const compact=page.locator('.project-contact-compact');
+      await compact.waitFor();
+      assert.ok(await page.locator('.site-header').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await compact.click();
+      await form.locator('.inquiry-reference').waitFor();
+      assert.equal(await form.locator('.inquiry-reference bdi').textContent(),title);
+      await form.locator('input[name=name]').fill('Keep this name');
+      await form.locator('select[name=service] option').last().waitFor({state:'attached'});
+      await form.getByRole('button',{name:'Remove reference'}).click();
+      await form.locator('.inquiry-reference').waitFor({state:'detached'});
+      assert.equal(await form.locator('input[name=name]').inputValue(),'Keep this name');
+      assert.equal(new URL(page.url()).searchParams.has('project'),false);
+      await page.goto(origin+contact);
+      assert.equal(await form.locator('input[name=referenceSlug]').inputValue(),slug);
+      checks++;
       await form.locator('input[name=name]').fill('Local Growth');
       await form.locator('input[name=email]').fill('growth-smoke@example.org');
       // Radix menus are portalled. Wait for hydration, then target the visible listbox.
@@ -312,7 +333,23 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.equal(inbox.status,200);
       const jobs=await inbox.json();
       assert.ok(jobs.items.some(r=>r.id&&!r.manual&&!r.read&&r.email==='growth-smoke@example.org'&&r.budget==='I would like a quote'));checks++;
-      console.log('PASS mobile contact form submission through to unread admin inquiry');
+      const received=jobs.items.find(r=>r.email==='growth-smoke@example.org');
+      assert.equal(received.referenceSlug,slug);
+      assert.equal(received.referenceTitle,title);
+      assert.equal(received.message,'A test kit for a fictional football club.');
+      const review=await session('en',1440,900,true);
+      try{
+        const owner=await review.newPage();
+        await owner.goto(origin+'/admin');
+        await owner.locator('.studio-nav button[aria-label="Inbox"]').click();
+        await owner.locator('.business .biz-row').filter({hasText:'Local Growth'}).click();
+        const ref=owner.locator('.biz-brief .biz-reference a');
+        await ref.waitFor({timeout:8000});
+        assert.equal(await ref.getAttribute('href'),'/projects/'+slug);
+        assert.equal(await ref.locator('bdi').textContent(),title);
+        checks++;
+      }finally{await review.close();}
+      console.log('PASS mobile contact form submission through to unread admin inquiry with design reference');
     }catch(err){console.error('Contact test failed',err);throw err;}
     finally{await lead.close();clearTimeout(growthTimeout);}
     const tr=await session('tr',390,844);
