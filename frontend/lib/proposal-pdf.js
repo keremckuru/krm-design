@@ -46,7 +46,7 @@ export async function proposalPDF(data,logo){
   }
   object('',encoder.encode(commands.join('\n')));
   object('/Type /Font /Subtype /Type1 /BaseFont /Courier');
-  object('/Type /Annot /Subtype /Link /Rect [442 28 557 46] /Border [0 0 0] /A << /S /URI /URI (https://krmdesign.vercel.app/) >>');
+  object('/Type /Annot /Subtype /Link /Rect [423 32 556 55] /Border [0 0 0] /A << /S /URI /URI (https://krmdesign.vercel.app/) >>');
   const start=position;
   append('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
   for(const offset of offsets.slice(1))append(String(offset).padStart(10,'0')+' 00000 n \n');

@@ -11,13 +11,14 @@ export function proposalDraft(form,lang){
     (service===visualService?'Kampanya görselleri':'Özel proje')):inquiryServiceLabel(service);
   const lines=[];
   if(n>=0){
-    lines.push(tr?form.quantity+' özgün forma tasarımı, önden ve arkadan CLO 3D görselleri ve iki tur revizyon.':
-      form.quantity+' original jersey design'+(Number(form.quantity)===1?'':'s')+', front and back CLO 3D renders and two revision rounds.');
-    if(n===1||n===3)lines.push(tr?'Üretime hazır grafikler, renk referansları ve logo yerleşimi.':'Production artwork, colour references and logo placement.');
-    if(n>=2)lines.push(tr?'Her tasarım için 10 seçilmiş yapay zekâ destekli kampanya görseli.':'10 curated AI-assisted campaign images per design.');
+    lines.push(tr?form.quantity+' özgün forma tasarımı ve ön/arka CLO 3D görselleri':
+      form.quantity+' original jersey design'+(Number(form.quantity)===1?'':'s')+' with front and back CLO 3D renders');
+    if(n===1||n===3)lines.push(tr?'Üretime hazır grafikler, renk referansları ve logo yerleşimi':'Production artwork, colour references and logo placement');
+    if(n>=2)lines.push(tr?'Forma başına 10 seçilmiş yapay zekâ destekli kampanya görseli':'10 curated AI-assisted campaign images per design');
+    lines.push(tr?'İki tur revizyon':'Two revision rounds');
   }
-  if(images)lines.push((n>=0?(tr?'Ek olarak ':'Plus '):'')+images+(tr?' yapay zekâ destekli kampanya görseli.':' AI-assisted campaign image'+(images===1?'':'s')+'.'));
-  if(scope?.priority)lines.push(tr?'Öncelikli teslimat.':'Priority delivery.');
+  if(images)lines.push((n>=0?(tr?'Ek olarak ':'Plus '):'')+images+(tr?' yapay zekâ destekli kampanya görseli':' AI-assisted campaign image'+(images===1?'':'s')));
+  if(scope?.priority)lines.push(tr?'Öncelikli teslimat':'Priority delivery');
   return {client:[form.name,form.company].filter(Boolean).join('  /  '),
     title:form.workTitle||form.team||(n>=0?(tr?'Forma tasarımı':'Jersey design'):packageName),packageName,details:lines.join('\n'),due:form.due||''};
 }

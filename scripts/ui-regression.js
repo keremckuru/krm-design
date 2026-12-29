@@ -428,11 +428,19 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         const pdfButton=offer.getByRole('button',{name:'Download PDF'});
         await offer.locator('canvas').waitFor({timeout:8000});
         assert.ok(await offer.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+        // The offer always uses the standard paper and standalone black mark.
+        const brand=await offer.locator('canvas').evaluate(canvas=>{
+          const ctx=canvas.getContext('2d');
+          const mark=ctx.getImageData(78,58,122,122).data;
+          return {paper:[...ctx.getImageData(4,4,1,1).data],black:mark.some((v,i)=>i%4===0&&v===16&&mark[i+1]===16&&mark[i+2]===16)};
+        });
+        assert.deepEqual(brand,{paper:[242,240,234,255],black:true});
         const [download]=await Promise.all([owner.waitForEvent('download',{timeout:12000}),pdfButton.click()]);
         assert.match(download.suggestedFilename(),/^KRM-.*-TR\.pdf$/);
         const pdf=await (await import('node:fs/promises')).readFile(await download.path());
         assert.ok(pdf.toString('ascii',0,8)==='%PDF-1.7'&&pdf.length>10000);
         assert.ok(pdf.includes(Buffer.from('Öncelikli','utf16le').swap16().toString('hex')));
+        assert.ok(!pdf.includes(Buffer.from('KRM DESIGN','utf16le').swap16().toString('hex')));
         await offer.locator('textarea').fill('line\n'.repeat(9));
         await offer.getByRole('alert').waitFor({timeout:3000});
         assert.ok(await pdfButton.isDisabled());
