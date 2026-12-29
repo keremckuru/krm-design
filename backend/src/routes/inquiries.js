@@ -25,7 +25,7 @@ export const inquirySchema = z.object({
 export function createInquiriesModule({ db, auth, json, parseBody }) {
   async function list(req) {
     await auth.requireAdmin(req);
-    const rows=await db.prepare('SELECT id,data,created,status FROM inquiries ORDER BY created DESC LIMIT 200').all();
+    const rows=await db.prepare('SELECT id,data,created,status FROM inquiries WHERE json_extract(data,\'$.studio.prospect\') IS NULL ORDER BY created DESC LIMIT 200').all();
     return json(rows.map(row=>{
       const data=JSON.parse(row.data);
       if(!Object.hasOwn(data,'studio'))return row;

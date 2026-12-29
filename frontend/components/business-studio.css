@@ -70,3 +70,11 @@ main.admin .rights-editor label {display:grid;gap:8px}
 main.admin .rights-editor select {width:100%;min-height:42px;color:var(--ink);background:var(--paper);border:1px solid var(--studio-line);border-radius:8px;padding:9px 12px}
 main.admin .rights-editor small {font-size:13px;line-height:1.5;color:var(--admin-muted)}
 main.admin .rights-editor a {text-decoration:underline;text-underline-offset:3px;font-size:14px}
+
+.business .lead-stages {gap:6px}
+main.admin .business .lead-stages button {font-size:13px;padding:8px 10px;gap:8px}
+.business .lead-stages b {font-variant-numeric:tabular-nums}
+@media(max-width:520px){
+ .business .lead-stages {flex-wrap:nowrap;overflow-x:auto;padding-block:4px}
+ main.admin .business .lead-stages button {flex:none;min-height:44px}
+}

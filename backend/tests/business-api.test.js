@@ -94,3 +94,33 @@ test('a reference is a public title snapshot, separate from the brief and campai
   }
   await assert.rejects(legacy.submit({body:{...body,referenceSlug:'../admin'}}));
 });
+
+test('social-only prospects stay private, follow up and convert once on the same record',async t=>{
+  const {call,legacy}=setup(t);
+  const {events,clients}=await import('../../frontend/lib/business-studio.js');
+  const lead={...contact,email:'',country:'Norway',handle:'@sample',channel:'instagram',stage:'sent',
+    last:'2026-12-20',next:'Check brief',reminder:'2026-12-29',notes:'Private'};
+  await assert.rejects(call('POST',{lead:{...lead,handle:''}}));
+  const {data:r}=await call('POST',{lead});
+  assert.equal(clients([r]).length,0);
+  assert.equal(events([r])[0].date,lead.reminder);
+  assert.equal((await legacy.list({admin:true})).data.length,0);
+  const edit=(revision,changes)=>call('PATCH',{revision,changes},r.id);
+  await assert.rejects(edit(0,{unit:1200}));
+  await assert.rejects(edit(0,{lead,convert:true}));
+  const closed=await edit(0,{lead:{...lead,stage:'closed'},convert:false});
+  assert.equal(events([closed.data]).length,0);
+  await edit(1,{folder:'trash'});
+  await assert.rejects(edit(2,{lead,convert:false}));
+  await edit(2,{folder:'inbox'});
+  const changes={lead:{...lead,email:contact.email,stage:'offer'},convert:true};
+  const {data:job}=await edit(3,changes);
+  assert.equal(job.id,r.id);
+  assert.equal(job.status,'in_progress');
+  assert.equal(job.notes,lead.notes);
+  assert.equal(job.originLead.handle,lead.handle);
+  assert.equal(clients([job]).length,1);
+  await assert.rejects(edit(3,changes));
+  await assert.rejects(edit(4,changes));
+  assert.equal((await call('GET')).data.items.length,1);
+});
