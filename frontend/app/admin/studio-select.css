@@ -1,0 +1,136 @@
+/* Preserve native labels, validation, type-ahead and OS pickers on older devices. */
+main.admin.studio-shell :is(select:not([multiple]):not([size]), [data-slot=select-trigger]) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 9px;
+    padding-inline: 13px 36px;
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, var(--paper));
+    border-radius: 9px;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: start;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: border-color .14s, background-color .14s, box-shadow .14s;
+}
+main.admin.studio-shell select:not([multiple]):not([size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6' fill='none' stroke='%236f7175' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+main.admin.studio-shell button[data-slot=select-trigger] {
+    padding-inline-end: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+main.admin.studio-shell [data-slot=select-value] {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+main.admin.studio-shell [data-slot=select-trigger] > svg { width: 16px; height: 16px; opacity: .7; }
+main.admin.studio-shell [data-slot=select-trigger][data-state=open] > svg { rotate: 180deg; }
+main.admin.studio-shell :is(select,[data-slot=select-trigger]):hover:not(:disabled) {
+    border-color: var(--muted);
+    background-color: color-mix(in srgb,var(--ink) 3%,var(--paper));
+}
+main.admin.studio-shell :is(select,[data-slot=select-trigger]):is(:focus-visible,[data-state=open],:open) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-color: var(--paper);
+}
+main.admin.studio-shell :is(select,[data-slot=select-trigger]):disabled { cursor: not-allowed; opacity: .55; }
+
+/* Radix menus are portalled to body. Scope them to the mounted Studio. */
+body:has(main.admin.studio-shell) [data-slot=select-content] {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / .14);
+    max-height: min(45dvh, var(--radix-select-content-available-height));
+    max-width: calc(100vw - 24px);
+}
+body:has(main.admin.studio-shell) [data-slot=select-item] {
+    min-height: 39px;
+    padding: 9px 34px 9px 10px;
+    border-radius: 7px;
+    font-size: 14px;
+    cursor: pointer;
+}
+body:has(main.admin.studio-shell) [data-slot=select-item][data-state=checked] {
+    background: color-mix(in srgb,var(--ink) 8%,var(--paper));
+    font-weight: 600;
+}
+body:has(main.admin.studio-shell) [data-slot=select-item][data-highlighted] {
+    background: var(--ink);
+    color: var(--paper);
+}
+body:has(main.admin.studio-shell) [data-slot=select-item-indicator] svg { color: currentColor; }
+
+/* Opt in only where both the control and its top-layer picker can be styled. */
+@supports (appearance:base-select) and selector(select::picker(select)) {
+    main.admin.studio-shell select:not([multiple]):not([size]),
+    main.admin.studio-shell select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+    main.admin.studio-shell select:not([multiple]):not([size]) {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    main.admin.studio-shell select::picker-icon { display: none; }
+    main.admin.studio-shell select::picker(select) {
+        box-sizing: border-box;
+        min-width: anchor-size(width);
+        max-width: calc(100vw - 24px);
+        max-height: min(45dvh, 360px);
+        margin-block: 5px;
+        padding: 5px;
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 8px 28px rgb(0 0 0 / .14);
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+    main.admin.studio-shell select:not([multiple]):not([size]) option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 39px;
+        padding: 9px 10px;
+        border-radius: 7px;
+        font-size: 14px;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+    }
+    main.admin.studio-shell select option::checkmark { order: 1; margin-inline-start: auto; }
+    main.admin.studio-shell select option:checked {
+        background: color-mix(in srgb,var(--ink) 8%,var(--paper));
+        font-weight: 600;
+    }
+    main.admin.studio-shell select option:is(:hover,:focus-visible):enabled {
+        background: var(--ink);
+        color: var(--paper);
+    }
+    main.admin.studio-shell select option:disabled { opacity: .55; cursor: not-allowed; }
+}
+@media (max-width: 760px) {
+    main.admin.studio-shell :is(select:not([multiple]):not([size]),[data-slot=select-trigger]) { font-size: 16px; }
+    main.admin.studio-shell select:not([multiple]):not([size]) option,
+    body:has(main.admin.studio-shell) [data-slot=select-item] { min-height: 44px; }
+}
+@media (forced-colors: active) {
+    main.admin.studio-shell select:not([multiple]):not([size]) { appearance: auto; background-image: none; }
+    main.admin.studio-shell select::picker-icon { display: block; }
+}
