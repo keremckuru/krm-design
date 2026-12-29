@@ -127,7 +127,13 @@ export function draw(canvas,report,page,index,length,photo,logo,features,progres
     type('See you in',55,870,168,'serif');type(+year+1,36,1200,390,900,995);
     micro('KRMDESIGN.VERCEL.APP',60,1695);
   }
-  if(logo)c.drawImage(logo,60,118,144,53);
+  if(logo){
+    // Align the square mark with the centre of the annual header on every plate.
+    const scale=108/Math.max(logo.naturalWidth,logo.naturalHeight);
+    const w=logo.naturalWidth*scale,h=logo.naturalHeight*scale;
+    c.imageSmoothingQuality='high';
+    c.drawImage(logo,60,Math.round(148-h/2),w,h);
+  }
   else type('KRM',60,162,52,900);
   micro('ANNUAL   /   '+year,1020,160,580,true);
   box(60,1770,960,2);micro(two(index+1)+'   /   '+two(length),60,1824);
