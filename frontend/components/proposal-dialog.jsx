@@ -10,24 +10,30 @@ export default function Proposal({form,Modal,close,copy}){
   const [lang,choose]=useState(locale==='tr'?'tr':'en');
   const [drafts,update]=useState({});
   const draft=drafts[lang]||proposalDraft(form,lang);
+  const [attempt,retry]=useState(0);
   const [logo,setLogo]=useState(null),[issue,setIssue]=useState(''),[failed,fail]=useState(false),[busy,setBusy]=useState(false);
   const canvas=useRef(null);
   const field=k=>({value:draft[k],onChange:e=>update({...drafts,[lang]:{...draft,[k]:e.target.value}})});
   const data=proposalData(form,draft,lang);
   useEffect(()=>{
     const image=new Image();
-    image.onload=()=>setLogo(image);image.onerror=()=>setLogo(false);
-    image.src='/krmIconDarkMode.png';
-    return ()=>{image.onload=image.onerror=null;};
-  },[]);
+    let active=true;
+    image.onload=async()=>{
+      await document.fonts.ready;
+      if(active)setLogo(image);
+    };
+    image.onerror=()=>setLogo(false);
+    image.src='/krmIconLightMode.png';
+    return ()=>{active=false;image.onload=image.onerror=null;};
+  },[attempt]);
   useEffect(()=>{
     fail(false);
-    if(!data||logo===null)return;
+    if(!data||!logo)return;
     try{drawProposal(canvas.current,data,logo);setIssue('');}
     catch{setIssue(l('Shorten the project, client or scope to fit one page.','Tek sayfaya sığması için proje, müşteri veya kapsam metnini kısalt.'));}
   },[drafts,lang,logo,form]);
   async function download(){
-    if(!data||busy||issue||logo===null)return;
+    if(!data||busy||issue||!logo)return;
     setBusy(true);fail(false);
     try{
       const blob=await proposalPDF(data,logo);
@@ -50,10 +56,11 @@ export default function Proposal({form,Modal,close,copy}){
         <small>{l('Review scope and amounts before sharing. Edits here apply only to this PDF.','Paylaşmadan önce kapsam ve tutarları kontrol et. Buradaki değişiklikler yalnızca bu PDF için geçerli.')}</small>
       </fieldset>
       <div className="offer-view">
-        <canvas ref={canvas} hidden={!data||!!issue||logo===null} aria-label={l('PDF preview','PDF önizlemesi')}/>
+        <canvas ref={canvas} hidden={!data||!!issue||!logo} aria-label={l('PDF preview','PDF önizlemesi')}/>
         {!data?<p role="alert">{l('Fill in the client, project, package and scope.','Müşteri, proje, paket ve kapsam alanlarını doldur.')}</p>:issue?<p role="alert">{issue}</p>:null}
+        {logo===false&&<button onClick={()=>{setLogo(null);retry(attempt+1);}}>{l('Retry loading logo','Logoyu yeniden yükle')}</button>}
         {failed&&<p role="alert">{l('Export failed. Try a current browser.','PDF oluşturulamadı. Güncel bir tarayıcıda tekrar dene.')}</p>}
-        <button className="biz-primary" disabled={!data||busy||!!issue||logo===null} onClick={download}><Download size={16}/>{l('Download PDF','PDF indir')}</button>
+        <button className="biz-primary" disabled={!data||busy||!!issue||!logo} onClick={download}><Download size={16}/>{l('Download PDF','PDF indir')}</button>
       </div>
     </div>
   </Modal>;
