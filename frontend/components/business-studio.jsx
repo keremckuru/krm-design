@@ -248,12 +248,12 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
         <button className="biz-danger" disabled={busy} onClick={()=>{if(window.confirm(title+' · '+row.email+'\n'+l('Permanently delete this inquiry and its notes and payment records? This cannot be undone.','Bu talep, notları ve ödeme kayıtları kalıcı olarak silinsin mi? Bu işlem geri alınamaz.')))remove();}}>{l('Delete permanently','Kalıcı olarak sil')}</button>}
     </div>
     <fieldset disabled={busy||trash} className="biz-fields">
-      <label>{l('Status','Durum')}<select {...field('status')}>{Object.entries(stages).map(([key,label])=><option value={key} key={key}>{l(...label)}</option>)}</select></label>
-      {form.status==='declined'&&<label>{l('Loss reason','Kayıp nedeni')}<select {...field('lossReason')}>
+      <label>{l('Status','Durum')}<select aria-label={l('Status','Durum')} {...field('status')}>{Object.entries(stages).map(([key,label])=><option value={key} key={key}>{l(...label)}</option>)}</select></label>
+      {form.status==='declined'&&<label>{l('Loss reason','Kayıp nedeni')}<select aria-label={l('Loss reason','Kayıp nedeni')} {...field('lossReason')}>
         <option value="">{l('Unspecified','Belirtilmedi')}</option>
         {Object.entries(reasons).map(([k,v])=><option key={k} value={k}>{l(...v)}</option>)}
       </select></label>}
-      <label>{l('Source','Kaynak')}<select {...field('salesSource')}>
+      <label>{l('Source','Kaynak')}<select aria-label={l('Source','Kaynak')} {...field('salesSource')}>
         <option value="">{l('Automatic','Otomatik')}</option>
         {Object.entries(sources).map(([k,v])=><option key={k} value={k}>{l(...v)}</option>)}
       </select></label>
