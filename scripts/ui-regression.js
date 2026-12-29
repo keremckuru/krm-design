@@ -199,6 +199,10 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await dialog.getByLabel('Private notes').fill('Owner eyes only');
       await dialog.getByLabel('Unit price').fill('125,50');
       await dialog.getByLabel('Designs',{exact:true}).fill('2');
+      await dialog.getByLabel('Status',{exact:true}).selectOption('in_progress');
+      await dialog.getByLabel('Source',{exact:true}).selectOption('referral');
+      await dialog.getByLabel('Received to date').fill('51');
+      await dialog.locator('input[type=date]').last().waitFor();
       await dialog.getByLabel('Delivery date').fill('2027-03-04');
       await click(dialog,'Save job');
       await dialog.getByText('Job saved.',{exact:true}).waitFor({timeout:8000});
@@ -220,6 +224,14 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await page.reload();
       await row.waitFor({timeout:8000});
       await page.setViewportSize({width:390,height:844});
+      await click(biz,'Sales');
+      const report=biz.locator('.sales');
+      await report.getByLabel('Sales source').selectOption('referral');
+      await report.getByLabel('Reporting currency').selectOption('EUR');
+      assert.match(await report.locator('.sales-stats').innerText(),/200\.00/);
+      await report.locator('.sales-month').filter({hasText:'51.00'}).click({timeout:6000});
+      await report.locator('[aria-live] button').filter({hasText:'Studio Fixture'}).waitFor({timeout:6000});
+      assert.ok(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1));checks++;
       await click(biz,'Delivery calendar');
       assert.ok(await biz.locator('.biz-grid').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await click(biz,'Clients');

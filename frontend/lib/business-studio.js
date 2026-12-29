@@ -81,7 +81,7 @@ export function toEditor(row){
 }
 export function changedFields(row,form){
   const changes={};
-  for(const key of ['campaign','team','workTitle','status','notes','due','reminder','currency','read','quantity',...priceFields]){
+  for(const key of ['lossReason','salesSource','campaign','team','workTitle','status','notes','due','reminder','currency','read','quantity',...priceFields]){
     const value=priceFields.includes(key)?cents(form[key],key==='paid'?11:8):key==='quantity'?Number(form[key]):form[key];
     if(value!==row[key])changes[key]=value;
   }
