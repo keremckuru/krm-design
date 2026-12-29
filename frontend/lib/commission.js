@@ -4,12 +4,15 @@ import {kitServices,visualService,imageCounts} from './quote-brief.js';
 export const euros=value=>Number.isSafeInteger(value)?(value/100).toFixed(2):'';
 export const bundles=imageCounts.map(String);
 export function initialSimulation(row={}){
-  const visual=row.service===visualService;
+  const scope=row.quoteScope;
+  const service=scope?.service||row.service;
+  const count=scope?scope.images:row.brief?.count;
+  const visual=service===visualService;
   return {
-    service:visual||kitServices.includes(row.service)?row.service:kitServices[0],
-    quantity:visual?1:row.brief?.count||row.quantity||1,
-    bundle:visual&&imageCounts.includes(row.brief?.count)?String(row.brief.count):'10',
-    extraImages:'',extra:'',priority:row.brief?.timing==='priority',
+    service:visual||kitServices.includes(service)?service:kitServices[0],
+    quantity:visual?1:(scope?row.quantity:row.brief?.count)||row.quantity||1,
+    bundle:visual&&imageCounts.includes(count)?String(count):'10',
+    extraImages:!visual&&scope?.images?String(scope.images):'',extra:'',priority:scope?.priority??(row.brief?.timing==='priority'),
     discount:'',percent:true,paid:row.paid||''
   };
 }

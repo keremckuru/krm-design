@@ -137,10 +137,10 @@ export default function Simulator({Modal,copy,close,job,apply}){
               </div></>:<p role="alert">{l('Check rates, quantity, discount and payments.','Fiyat, adet, indirim ve ödemeleri kontrol et.')}</p>}
             </div>
           </div>
-          {job&&<small>{confirm?l('Replace the draft amounts? Payments stay unchanged.','Taslak tutarları değiştirilsin mi? Ödemeler korunacak.'):l('Only the amounts and quantity transfer. Save the job to confirm.','Sadece tutarlar ve adet aktarılır. Onaylamak için işi kaydet.')}</small>}
+          {job&&<small>{confirm?l('Replace the draft amounts? Payments stay unchanged.','Taslak tutarları değiştirilsin mi? Ödemeler korunacak.'):l('Package, quantity and amounts transfer to the draft. Save the job to confirm.','Paket, adet ve tutarlar taslağa aktarılır. Onaylamak için işi kaydet.')}</small>}
           <div className="cs-actions">
             <button onClick={()=>{set(initialSimulation(job));ask(false);}}><RotateCcw size={15}/>{l('Reset','Sıfırla')}</button>
-            {apply&&<button className="biz-primary" disabled={!calc} onClick={()=>overwrite&&!confirm?ask(true):apply(calc.fields)}>
+            {apply&&<button className="biz-primary" disabled={!calc} onClick={()=>overwrite&&!confirm?ask(true):apply({...calc.fields,quoteScope:{service:s.service,images:Number(visual?s.bundle:s.extraImages),priority:s.priority}})}>
               {confirm?l('Replace amounts','Tutarları değiştir'):l('Apply to draft','Taslağa aktar')}<ArrowRight size={16}/>
             </button>}
           </div>

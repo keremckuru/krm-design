@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import Proposal from './proposal-dialog';
 import Simulator from './commission-simulator';
-import {Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
+import {FileText,Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
 import {useAdminPreferences} from './admin-language';
 import {quoteCopy} from '../lib/quote-copy.js';
 import {visualService} from '../lib/quote-brief.js';
@@ -198,6 +199,7 @@ function BriefPreview({row,apply}) {
 
 function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   const {l,t,locale,date}=useCopy();
+  const [pdf,showPDF]=useState(false);
   const [sim,showSim]=useState(false);
   const [form,set]=useState(()=>toEditor(row));
   const changes=changedFields(row,form),dirty=Object.keys(changes).length>0;
@@ -219,7 +221,7 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
           : <bdi>{row.referenceTitle}</bdi>}
       </p>}
       <p>{row.message}</p>
-      <BriefPreview row={row} apply={row.suggestion && !trash && !busy && !dirty && !row.unit && !row.extras && !row.discount && !row.paid && row.quantity===1 && row.currency==='EUR'
+      <BriefPreview row={row} apply={row.suggestion && !row.quoteScope && !trash && !busy && !dirty && !row.unit && !row.extras && !row.discount && !row.paid && row.quantity===1 && row.currency==='EUR'
         ? ()=>set({...form,quantity:row.suggestion.quantity,unit:(row.suggestion.unit/100).toFixed(2),extras:(row.suggestion.extras/100).toFixed(2)})
         : null}/>
     </div>
@@ -249,6 +251,7 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
       <div className="biz-wide biz-line">
         <h3>{l('Quote & payments','Teklif ve ödemeler')}</h3>
         {form.currency==='EUR'&&<button type="button" onClick={()=>showSim(true)}><Calculator size={16}/>{l('Commission Simulator','Teklif simülatörü')}</button>}
+        <button className="biz-primary" disabled={!q?.total||!!issue} onClick={()=>showPDF(true)}><FileText size={16}/>{l('PDF proposal','PDF teklif')}</button>
       </div>
       <label>{l('Currency','Para birimi')}<select {...field('currency')} disabled={row.paid>0}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
       <label>{l('Designs','Tasarım adedi')}<input type="number" min="1" max="100" {...field('quantity')}/></label>
@@ -274,6 +277,7 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
       </>}
     </footer>
   </Modal>
+  {pdf&&<Proposal Modal={Modal} form={form} copy={{l,locale}} close={()=>showPDF(false)}/>}
   {sim&&<Simulator Modal={Modal} copy={{l,t,locale}} close={()=>showSim(false)} job={form}
     apply={fields=>{set({...form,...fields});showSim(false);}}/>}</>;
 }

@@ -1,3 +1,4 @@
+import {kitServices,visualService,imageCounts} from '../../../frontend/lib/quote-brief.js';
 import {editRates} from '../commission-rates.js';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
@@ -11,6 +12,9 @@ const fields=z.object({
   due:date,reminder:date,workTitle:stringField({trim:true,max:150}),team:stringField({trim:true,max:100}),
   campaign:z.string().regex(/^[a-z0-9-]{0,100}$/),
   currency:z.enum(['EUR','USD','TRY','GBP']),quantity:z.number().int().min(1).max(100),
+  quoteScope:z.object({service:z.enum([...kitServices,visualService]),priority:z.boolean(),
+    images:z.number().int().refine(n=>n===0||imageCounts.includes(n))}).strict()
+    .refine(s=>s.service!==visualService||s.images>0),
   unit:amount,extras:amount,discount:amount,paid:z.number().int().min(0).max(1009999999899)
 }).strict();
 const update=z.object({revision:z.number().int().nonnegative(),changes:fields.partial()}).strict();
