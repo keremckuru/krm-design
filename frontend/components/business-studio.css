@@ -65,3 +65,8 @@ main.admin .business .biz-agenda button {text-align:left;justify-content:flex-st
 .offer-view canvas[hidden] {display:none}
 main.admin .business .offer-view .biz-primary {width:100%;margin-top:4px}
 @media(max-width:700px){.offer-sheet {grid-template-columns:minmax(0,1fr)}}
+main.admin .rights-editor {display:grid;gap:8px;min-width:0;padding:16px 0;border-block:1px solid var(--studio-line)}
+main.admin .rights-editor label {display:grid;gap:8px}
+main.admin .rights-editor select {width:100%;min-height:42px;color:var(--ink);background:var(--paper);border:1px solid var(--studio-line);border-radius:8px;padding:9px 12px}
+main.admin .rights-editor small {font-size:13px;line-height:1.5;color:var(--admin-muted)}
+main.admin .rights-editor a {text-decoration:underline;text-underline-offset:3px;font-size:14px}

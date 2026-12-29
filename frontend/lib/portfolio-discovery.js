@@ -1,3 +1,4 @@
+import {canAcquire} from './acquisition.js';
 import {brandKey,brandOptions,matchesBrand,resolveBrandFilter,shareBrand,projectBrands} from './brand-identity.js';
 import {compareDesignDates,designSort} from './design-date.js';
 export function sortLabels(values,locale='en',label=value=>value) {
@@ -12,10 +13,11 @@ export function discoveryMetadata(p) {
 export function portfolioOptions(projects) {
  return {country:[...new Set(projects.map(p=>p.country).filter(Boolean))],team:[...new Set(projects.map(p=>p.team).filter(Boolean))],brand:brandOptions(publicProjects(projects)),category:[...new Set(projects.flatMap(p=>(p.discovery||discoveryMetadata(p)).categories))]};
 }
-export const portfolioDefaults={q:'',kind:'All',country:'All countries',team:'',brand:'',category:'',sort:'default',page:1,view:'grid'};
+export const portfolioDefaults={availability:'',q:'',kind:'All',country:'All countries',team:'',brand:'',category:'',sort:'default',page:1,view:'grid'};
 export function readPortfolioState(params,projects) {
  const get=key=>params instanceof URLSearchParams?params.get(key):typeof params?.[key]==='string'?params[key]:null;
  const options=portfolioOptions(projects),state={...portfolioDefaults};
+ if(get('availability')==='available')state.availability='available';
  state.q=(get('q')||'').slice(0,300);
  for(const key of ['country','team','category'])if(options[key].includes(get(key)))state[key]=get(key);
  state.brand=resolveBrandFilter(publicProjects(projects),get('brand'));
@@ -27,12 +29,13 @@ export function readPortfolioState(params,projects) {
 }
 export function portfolioQuery(state) {
  const params=new URLSearchParams();
- for(const [key,value] of Object.entries(portfolioDefaults))if(state[key]!==value)params.set(key,String(state[key]));
+ for(const [key,value] of Object.entries(portfolioDefaults))if(state[key]!==undefined&&state[key]!==value)params.set(key,String(state[key]));
  return params.toString();
 }
 export function filterPortfolio(projects,state,locale='en',translate=value=>value) {
  const q=state.q.trim().toLocaleLowerCase(locale),collator=new Intl.Collator(locale,{sensitivity:'base',numeric:true});
  const rows=publicProjects(projects).filter(p=>{
+   if(state.availability==='available'&&!canAcquire(p))return false;
    const metadata=p.discovery||discoveryMetadata(p);
    return (state.kind==='All'||p.kind===state.kind)&&(state.country==='All countries'||p.country===state.country)&&(!state.team||p.team===state.team)&&(!state.brand||matchesBrand(p,state.brand))&&(!state.category||metadata.categories.includes(state.category))&&
     (!q||[p.title,p.team,p.country,translate(p.country||''),p.brand,...projectBrands(p),p.kind,p.category,...metadata.categories.map(translate),metadata.text].filter(Boolean).join(' ').toLocaleLowerCase(locale).includes(q));

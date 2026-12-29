@@ -1,5 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {rightsCopy} from '../lib/acquisition-copy.js';
+import {acquisitionState} from '../lib/acquisition.js';
 import Proposal from './proposal-dialog';
 import Simulator from './commission-simulator';
 import {FileText,Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
@@ -126,7 +128,7 @@ function Modal({children,close,busy,dirty,title,titleId="biz-title"}){
 
 function NewJob({client,save,busy,close,error}){
   const {l,t}=useCopy();
-  const [form,set]=useState({name:client?.name||'',email:client?.email||'',company:client?.company||'',message:'',service:client?.service||inquiryServices[0].id});
+  const [form,set]=useState({name:client?.name||'',email:client?.email||'',company:client?.company||'',message:'',service:client?.rights?inquiryServices[0].id:client?.service||inquiryServices[0].id});
   const [dirty,touch]=useState(false);
   const field=k=>({value:form[k],onChange:e=>{touch(true);set({...form,[k]:e.target.value});}});
   return <Modal title={l('Add client job','Müşteri işi ekle')} close={close} busy={busy} dirty={dirty}>
@@ -214,7 +216,12 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   return <><Modal title={title} close={close} busy={busy} dirty={dirty}>
     <div className="biz-brief">
       <b>{row.email}</b> · {date(row.created)}
-      <p>{[t(inquiryServiceLabel(row.service)),t(row.budget),row.deadline].filter(Boolean).join(' · ')}</p>
+      {row.rights&&<section className="biz-intake">
+        <b>{l('Design rights','Tasarım hakları')} · {rightsCopy(locale)[row.rights]}</b>
+        <small>{l('Current availability','Güncel durum')} · {rightsCopy(locale)[acquisitionState(reference)]||rightsCopy(locale).unavailable}</small>
+        <small>{rightsCopy(locale).scope}</small>
+      </section>}
+      <p>{[row.rights?'':t(inquiryServiceLabel(row.service)),t(row.budget),row.deadline].filter(Boolean).join(' · ')}</p>
       {row.referenceTitle && <p className="biz-reference">
         {l('Design reference','Tasarım referansı')} · {reference
           ? <a href={'/projects/'+encodeURIComponent(reference.slug)} target="_blank" rel="noopener noreferrer"><bdi>{row.referenceTitle}</bdi> ↗</a>
@@ -250,11 +257,11 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
       <label className="biz-wide">{l('Private notes','Özel notlar')}<textarea rows={3} maxLength={5000} {...field('notes')}/></label>
       <div className="biz-wide biz-line">
         <h3>{l('Quote & payments','Teklif ve ödemeler')}</h3>
-        {form.currency==='EUR'&&<button type="button" onClick={()=>showSim(true)}><Calculator size={16}/>{l('Commission Simulator','Teklif simülatörü')}</button>}
+        {!row.rights&&form.currency==='EUR'&&<button type="button" onClick={()=>showSim(true)}><Calculator size={16}/>{l('Commission Simulator','Teklif simülatörü')}</button>}
         <button className="biz-primary" disabled={!q?.total||!!issue} onClick={()=>showPDF(true)}><FileText size={16}/>{l('PDF proposal','PDF teklif')}</button>
       </div>
       <label>{l('Currency','Para birimi')}<select {...field('currency')} disabled={row.paid>0}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
-      <label>{l('Designs','Tasarım adedi')}<input type="number" min="1" max="100" {...field('quantity')}/></label>
+      <label>{row.rights?l('Quantity','Adet'):l('Designs','Tasarım adedi')}<input type="number" min="1" max="100" {...field('quantity')}/></label>
       {Object.entries({unit:['Unit price','Birim fiyat'],extras:['Extras','Ek hizmetler'],discount:['Discount','İndirim'],paid:['Received to date','Toplam tahsilat']}).map(([key,label])=>
         <label key={key}>{l(...label)}<input inputMode="decimal" placeholder="0.00" {...field(key)}/></label>)}
       {row.paid>0&&<small className="biz-wide">{l('Currency locked while payments are recorded.','Tahsilat kayıtlıyken para birimi değiştirilemez.')}</small>}
@@ -320,18 +327,18 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
   }
   const scheduled=events(rows),alerts=scheduled.filter(e=>e.date<=today);
   const search=query.trim().toLowerCase();
-  const matches=row=>[row.name,row.email,row.company,row.workTitle,row.team,row.service,row.message,row.referenceTitle,row.referenceSlug,row.notes,t(inquiryServiceLabel(row.service))]
+  const matches=row=>[row.name,row.email,row.company,row.workTitle,row.team,row.service,row.message,row.referenceTitle,row.referenceSlug,row.notes,rightsCopy(locale)[row.rights],t(inquiryServiceLabel(row.service))]
     .some(value=>value?.toLowerCase().includes(search));
   const customers=clients(rows).filter(group=>group.some(matches));
   const quotes=rows.filter(r=>r.folder!=='trash'&&r.status!=='declined'&&quote(toEditor(r))?.total>0);
   const visible=(view==='quotes'?quotes:rows.filter(r=>r.folder===view)).filter(r=>matches(r)&&
-    (stage==='all'||(stage==='unread'?!r.read:r.status===stage)));
+    (stage==='all'||(stage==='unread'?!r.read:stage==='rights'?!!r.rights:r.status===stage)));
   function card(row){
     const q=quote(toEditor(row));
     return <button className="biz-row" key={row.id} onClick={()=>open(row)}>
       <span>{!row.read&&<b className="biz-dot" aria-label={l('Unread','Okunmadı')}>● </b>}<b>{row.name}</b>
         <small>{row.company||row.email}</small></span>
-      <span>{row.workTitle||t(inquiryServiceLabel(row.service))}<small>{date(row.created)} · {l(...(stages[row.status]||stages.new))}</small></span>
+      <span>{row.rights?rightsCopy(locale)[row.rights]+' · '+row.referenceTitle:row.workTitle||t(inquiryServiceLabel(row.service))}<small>{date(row.created)} · {l(...(stages[row.status]||stages.new))}</small></span>
       <span>{q?.total?money(q.total,row.currency,locale):t(row.budget)||'—'}
         {q?.total>0&&<small>{l('Balance','Kalan')} {money(q.balance,row.currency,locale)}</small>}
         {row.due&&<small className={active(row)&&row.due<today?'biz-late':''}>{l('Due','Teslim')} · {date(row.due)}</small>}
@@ -363,7 +370,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
         <div className="biz-line biz-search">
           <input type="search" aria-label={l('Search jobs','İşlerde ara')} placeholder={l('Search clients, briefs or notes','Müşteri, iş özeti veya not ara')} value={query} onChange={e=>setQuery(e.target.value)}/>
           {view!=='clients'&&<select aria-label={l('Filter status','Duruma göre filtrele')} value={stage} onChange={e=>setStage(e.target.value)}>
-            <option value="all">{l('All statuses','Tüm durumlar')}</option><option value="unread">{l('Unread','Okunmadı')}</option>
+            <option value="all">{l('All statuses','Tüm durumlar')}</option><option value="unread">{l('Unread','Okunmadı')}</option><option value="rights">{l('Design rights','Tasarım hakları')}</option>
             {Object.entries(stages).map(([id,label])=><option key={id} value={id}>{l(...label)}</option>)}
           </select>}
         </div>

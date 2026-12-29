@@ -1,4 +1,7 @@
 'use client';
+import {canAcquire,acquisitionState} from '@/lib/acquisition.js';
+import {rightsCopy} from '@/lib/acquisition-copy.js';
+import './rights.css';
 import { T, usePreferences } from '@/components/preferences';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {filterPortfolio,portfolioDefaults,facetedPortfolioOptions,portfolioQuery,readPortfolioState,sortLabels} from '@/lib/portfolio-discovery';
@@ -12,7 +15,7 @@ import './portfolio-discovery.css';
 const Explore=dynamic(()=>import('./creative/archive-explore'));
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 export function ProjectCards({ projects, groupByCountry = false }) {
-    const { t } = usePreferences();
+    const { t,locale } = usePreferences();
     if (groupByCountry) {
         const groups = {};
         for (const p of projects) {
@@ -24,13 +27,13 @@ export function ProjectCards({ projects, groupByCountry = false }) {
                 <div key={c} style={{ gridColumn: '1 / -1' }}>
                     <h3 className="country-group-heading"><T>{c}</T></h3>
                     <div className="portfolio-grid">
-                        {proj.map(p => <article className="portfolio-card" key={p.slug}><Gallery imageDimensions={p.imageDimensions} images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span></Link></article>)}
+                        {proj.map(p => <article className="portfolio-card" key={p.slug}><Gallery imageDimensions={p.imageDimensions} images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span>{acquisitionState(p)&&<span className="rights-caption">{rightsCopy(locale)[p.acquisition.state]}</span>}</Link></article>)}
                     </div>
                 </div>
             ))}
         </div>;
     }
-    return <div className="portfolio-grid">{projects.map(p => <article className="portfolio-card" key={p.slug}><Gallery imageDimensions={p.imageDimensions} images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span></Link></article>)}</div>;
+    return <div className="portfolio-grid">{projects.map(p => <article className="portfolio-card" key={p.slug}><Gallery imageDimensions={p.imageDimensions} images={p.images} title={p.title} compact href={'/projects/' + p.slug} /><Link href={'/projects/' + p.slug} className="card-caption"><span className="eyebrow"><T>{p.country}</T> / <T>{p.status}</T> ↗</span><h2>{p.title}</h2><span className="eyebrow"><T>{p.kind}</T> · {p.year}</span>{acquisitionState(p)&&<span className="rights-caption">{rightsCopy(locale)[p.acquisition.state]}</span>}</Link></article>)}</div>;
 }
 export function Archive({projects,initialParams={}}) {
  const {t,locale}=usePreferences(),[state,setState]=useState(()=>readPortfolioState(initialParams,projects)),[density,setDensity]=useState('standard'),exploreButton=useRef(null),current=useRef(state);
@@ -58,10 +61,12 @@ export function Archive({projects,initialParams={}}) {
  useEffect(()=>{const next={...state,page};if(page!==state.page)setState(next);write(next,true);},[page,state]);
  const pageProjects=shown.slice((page-1)*36,page*36);
  const yearGroups=designSort(state.sort)?Map.groupBy(pageProjects,p=>designYear(p.designDate)):null;
- const active=Object.entries(state).filter(([key,value])=>['q','kind','country','team','brand','category'].includes(key)&&value!==portfolioDefaults[key]);
+ const active=Object.entries(state).filter(([key,value])=>['q','kind','country','team','brand','category','availability'].includes(key)&&value!==portfolioDefaults[key]);
  const reset=()=>update({...portfolioDefaults,view:state.view});
  const exitExplore=()=>{update({view:'grid',page});requestAnimationFrame(()=>exploreButton.current?.focus({preventScroll:true}));};
  return <div className="portfolio-discovery" data-density={density}>
+  {(projects.some(canAcquire)||state.availability==='available')&&<button type="button" className="rights-filter" aria-pressed={!!state.availability}
+    onClick={()=>update({availability:state.availability?'':'available'})}>{rightsCopy(locale).available}</button>}
   <div className={'filter-bar archive-toolbar'+(filtersOpen?' is-expanded':'')}>
   <div className="archive-search">
     <input aria-label={t('Search projects')} placeholder={t('Search team, project, brand…')} value={state.q} onChange={e=>update({q:e.target.value},true)}/>
@@ -115,7 +120,7 @@ export function Archive({projects,initialParams={}}) {
   </div>
   {(active.length>0||state.sort!=='default')&&
     <div className="portfolio-filter-summary archive-active-filters">
-      {active.map(([key,value])=><button key={key} onClick={()=>update({[key]:portfolioDefaults[key]})} aria-label={t('Remove filter')+': '+t(value)}>{key==='team'||key==='brand'||key==='q'?value:t(value)} ×</button>)}
+      {active.map(([key,value])=><button key={key} onClick={()=>update({[key]:portfolioDefaults[key]})} aria-label={t('Remove filter')+': '+(key==='availability'?rightsCopy(locale).available:t(value))}>{key==='availability'?rightsCopy(locale).available:key==='team'||key==='brand'||key==='q'?value:t(value)} ×</button>)}
       <button onClick={reset}>{t('Clear filters ✕')}</button>
     </div>}
  </div>
