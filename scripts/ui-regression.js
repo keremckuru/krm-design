@@ -148,6 +148,36 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       const heights=await page.locator('.studio-header-actions select,.studio-header-actions button').evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().height)));
       assert.equal(new Set(heights).size,1,'Studio header controls should have matching heights'); checks++;
     }finally{await admin.close();}
+    const annual=await session('en',390,844,true,true);
+    try{
+      const a=await annual.newPage();
+      await a.goto(origin+'/admin');
+      await a.locator('.studio-publication-calendar').waitFor();
+      await a.locator('.studio-nav button[aria-label="Collections"]').click({timeout:6000});
+      await a.locator('.annual-editor summary').click();
+      await a.getByLabel('Annual year').fill('1998');
+      const pick=a.getByLabel('Add an editor’s pick');
+      await pick.selectOption(paletteFixture,{timeout:8000});
+      const fixture=await a.screenshot({clip:{x:0,y:0,width:140,height:200}});
+      await a.route('**/api/media/**',route=>route.fulfill({body:fixture,contentType:'image/png'}));
+      await a.getByRole('button',{name:'Preview annual'}).click();
+      const reader=a.locator('.annual-reader');
+      const printed=reader.locator('canvas[data-ready=true]');
+      await printed.waitFor({timeout:10000});
+      assert.ok(await reader.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      const download=a.waitForEvent('download',{timeout:7000});
+      await reader.getByRole('button',{name:'Download Story'}).click({timeout:6000});
+      assert.match((await download).suggestedFilename(),/1998-01-cover.png/);
+      for(let i=0;i<12;i++){
+        const next=reader.getByRole('button',{name:'Next page'});
+        if(!await next.count())break;
+        await next.click();await printed.waitFor({timeout:7000});
+        assert.deepEqual(await printed.evaluate(c=>[c.width,c.height]),[1080,1920]);
+      }
+      await reader.getByRole('button',{name:'Replay'}).click({timeout:5000});
+      await reader.getByRole('button',{name:'Close preview'}).click();
+      checks++;console.log('PASS annual private mobile preview, 1080x1920 artwork, PNG and replay');
+    }finally{await annual.close();}
     const jobs=await session('en',1440,900,true);
     try{
       const page=await jobs.newPage();
