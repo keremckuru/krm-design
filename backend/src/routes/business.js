@@ -17,9 +17,24 @@ const fields=z.object({
     .refine(s=>s.service!==visualService||s.images>0),
   unit:amount,extras:amount,discount:amount,paid:z.number().int().min(0).max(1009999999899)
 }).strict();
-const update=z.object({revision:z.number().int().nonnegative(),changes:fields.partial()}).strict();
+
 const contact=z.object({name:stringField({trim:true,min:1,max:120}),email:z.email().max(200),
   company:stringField({trim:true,max:150}),service:stringField({trim:true,min:1,max:80}),message:stringField({max:8000})}).strict();
+const lead=contact.extend({
+  email:z.union([z.literal(''),z.email().max(200)]),
+  handle:stringField({trim:true,max:200}),country:stringField({trim:true,max:90}),
+  channel:z.enum(['instagram','email','linkedin','other']),
+  stage:z.enum(['research','sent','reply','offer','closed']),
+  last:date,reminder:date,next:stringField({trim:true,max:180}),notes:fields.shape.notes
+}).refine(v=>v.email||v.handle).refine(v=>!v.last||!v.reminder||v.last<=v.reminder);
+const editLead=z.object({lead,convert:z.boolean()}).strict();
+const update=z.object({revision:z.number().int().nonnegative(),changes:z.union([fields.partial(),editLead])}).strict();
+function writeLead(data,value,convert=false){
+  const {name,email,company,service,message,notes,reminder,...details}=value;
+  Object.assign(data,{name,email,company,service,message});
+  Object.assign(data.studio,{notes,reminder,prospect:convert?null:details});
+  if(convert)data.studio.originLead=details;
+}
 const defaults={campaign:'',folder:'inbox',read:false,notes:'',due:'',reminder:'',team:'',workTitle:'',
   currency:'EUR',quantity:1,unit:0,extras:0,discount:0,paid:0,revision:0};
 function item(row){
@@ -44,8 +59,11 @@ export function createBusinessModule({db,auth,json,parseBody,fail}){
       return json({items:rows.slice(0,75).map(item),next:rows.length>75?rows[74].id:null});
     }
     if(!id&&req.method==='POST'){
-      const brief=contact.parse(await parseBody(req));
-      const row={id:randomUUID(),status:'new',created:new Date().toISOString(),data:JSON.stringify({...brief,budget:'',deadline:'',website:'',studio:{manual:true,read:true}})};
+      const body=await parseBody(req);
+      const data={budget:'',deadline:'',website:'',studio:{manual:true,read:true}};
+      if(body?.lead)writeLead(data,z.object({lead}).strict().parse(body).lead);
+      else Object.assign(data,contact.parse(body));
+      const row={id:randomUUID(),status:'new',created:new Date().toISOString(),data:JSON.stringify(data)};
       await db.prepare('INSERT INTO inquiries(id,data,created,status,fingerprint) VALUES(?,?,?,?,?)')
         .run(row.id,row.data,row.created,row.status,'manual:'+row.id);
       return json(item(row),201);
@@ -65,7 +83,17 @@ export function createBusinessModule({db,auth,json,parseBody,fail}){
         return json({ok:true});
       }
       const data=JSON.parse(row.data);
-      const {status=before.status,...patch}=input.changes;
+      const {changes}=input;
+      let jobChanges=changes;
+      if('lead' in changes){
+        if(!before.prospect||before.folder!=='inbox')fail(409,'Refresh prospects.');
+        if(changes.convert&&(!changes.lead.email||changes.lead.stage==='closed'))fail(400,'Check lead.');
+        writeLead(data,changes.lead,changes.convert);
+        jobChanges=changes.convert?{status:'in_progress'}:{};
+      }else if(before.prospect&&(!changes.folder||Object.keys(changes).length!==1||changes.folder==='archive')){
+        fail(400,'Use the prospect editor.');
+      }
+      const {status=before.status,...patch}=jobChanges;
       const next={...before,...patch};
       if(next.unit*next.quantity+next.extras-next.discount<next.paid)fail(400,'Check amounts.');
       if(next.reminder&&next.due&&next.reminder>next.due)fail(400,'Check reminder.');

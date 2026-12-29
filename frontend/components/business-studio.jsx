@@ -2,9 +2,10 @@
 import {useEffect,useRef,useState} from 'react';
 import {rightsCopy} from '../lib/acquisition-copy.js';
 import {acquisitionState} from '../lib/acquisition.js';
+import {Prospects,LeadEditor,LeadRow,Source} from './prospects';
 import Proposal from './proposal-dialog';
 import Simulator from './commission-simulator';
-import {FileText,Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
+import {UserPlus,FileText,Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
 import {useAdminPreferences} from './admin-language';
 import {quoteCopy} from '../lib/quote-copy.js';
 import {visualService} from '../lib/quote-brief.js';
@@ -14,7 +15,7 @@ import './business-studio.css';
 
 const api='/api/admin/business';
 const tabs={
-  inbox:[Inbox,'Inbox','Gelen kutusu'],clients:[Users,'Clients','Müşteriler'],quotes:[ReceiptText,'Quotes','Teklifler'],
+  inbox:[Inbox,'Inbox','Gelen kutusu'],prospects:[UserPlus,'Prospects','Adaylar'],clients:[Users,'Clients','Müşteriler'],quotes:[ReceiptText,'Quotes','Teklifler'],
   calendar:[CalendarDays,'Delivery calendar','Teslim takvimi'],archive:[Archive,'Archive','Arşiv'],trash:[Trash2,'Trash','Çöp kutusu']
 };
 function useCopy(){
@@ -90,7 +91,7 @@ function Calendar({items,today,open}){
         </button>;
       })}
     </div>
-    <small>{l('Türkiye time · Active inbox jobs only. Reminders appear in the panel.','Türkiye saati · Yalnızca gelen kutusundaki açık işler. Hatırlatmalar panelde görünür.')}</small>
+    <small>{l('Türkiye time · Active jobs and prospect follow-ups. Reminders appear in the panel.','Türkiye saati · Açık işler ve aday takipleri. Hatırlatmalar panelde görünür.')}</small>
     {agenda.length?<Agenda items={agenda} open={open} today={today}/>:<p>{l('Nothing scheduled.','Planlanmış iş yok.')}</p>}
   </>;
 }
@@ -100,7 +101,7 @@ function Agenda({items,open,today}){
   return <div className="biz-agenda">{items.map(({row,key,date:when})=>
     <button key={row.id+key} onClick={()=>open(row)}>
       <b className={when<today?'biz-late':''}>{date(when)}</b>
-      <span>{key==='due'?l('Delivery','Teslim'):l('Reminder','Hatırlatma')}</span>
+      <span>{row.prospect?l('Follow-up','Aday takibi'):key==='due'?l('Delivery','Teslim'):l('Reminder','Hatırlatma')}</span>
       <span>{row.name} · {row.workTitle||row.company||row.service}</span>
     </button>)}</div>;
 }
@@ -216,6 +217,7 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   return <><Modal title={title} close={close} busy={busy} dirty={dirty}>
     <div className="biz-brief">
       <b>{row.email}</b> · {date(row.created)}
+      {row.originLead&&<Source info={row.originLead} {...{l,date}}/>}
       {row.rights&&<section className="biz-intake">
         <b>{l('Design rights','Tasarım hakları')} · {rightsCopy(locale)[row.rights]}</b>
         <small>{l('Current availability','Güncel durum')} · {rightsCopy(locale)[acquisitionState(reference)]||rightsCopy(locale).unavailable}</small>
@@ -314,9 +316,13 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
       }
       const updated=await response.json();
       setRows(all=>erase?all.filter(r=>r.id!==row.id):row?all.map(r=>r.id===row.id?updated:r):[updated,...all]);
-      if(erase||after==='close')close();
+      if(after==='convert'){setView('inbox');setQuery('');setStage('all');setModal({id:updated.id});}
+      else if(erase||after==='close'){
+        close();
+        if(updated.prospect&&updated.folder==='inbox'){setView('prospects');notify(l('Prospect saved','Aday kaydedildi'));}
+      }
       else if(!row){setView('inbox');setQuery('');setStage('all');setModal({id:updated.id});}
-      if(after==='stay')setModal({id:updated.id,saved:true});
+      if(row&&after==='stay')setModal({id:updated.id,saved:true});
       if(erase)notify(l('Inquiry deleted.','Talep silindi.'));
     }catch{setError(l('Action unconfirmed. Refresh before retrying.','İşlem doğrulanamadı. Tekrar denemeden önce yenile.'));}
     finally{setBusy(false);lock.current=false;}
@@ -327,13 +333,14 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
   }
   const scheduled=events(rows),alerts=scheduled.filter(e=>e.date<=today);
   const search=query.trim().toLowerCase();
-  const matches=row=>[row.name,row.email,row.company,row.workTitle,row.team,row.service,row.message,row.referenceTitle,row.referenceSlug,row.notes,rightsCopy(locale)[row.rights],t(inquiryServiceLabel(row.service))]
+  const matches=row=>[row.name,row.email,row.company,row.workTitle,row.team,row.service,row.message,row.referenceTitle,row.referenceSlug,row.notes,row.prospect?.handle,rightsCopy(locale)[row.rights],t(inquiryServiceLabel(row.service))]
     .some(value=>value?.toLowerCase().includes(search));
   const customers=clients(rows).filter(group=>group.some(matches));
   const quotes=rows.filter(r=>r.folder!=='trash'&&r.status!=='declined'&&quote(toEditor(r))?.total>0);
-  const visible=(view==='quotes'?quotes:rows.filter(r=>r.folder===view)).filter(r=>matches(r)&&
+  const visible=(view==='quotes'?quotes:rows.filter(r=>r.folder===view&&(!r.prospect||view==='trash'))).filter(r=>matches(r)&&
     (stage==='all'||(stage==='unread'?!r.read:stage==='rights'?!!r.rights:r.status===stage)));
   function card(row){
+    if(row.prospect)return <LeadRow key={row.id} {...{row,open,today}} copy={{l,date}}/>;
     const q=quote(toEditor(row));
     return <button className="biz-row" key={row.id} onClick={()=>open(row)}>
       <span>{!row.read&&<b className="biz-dot" aria-label={l('Unread','Okunmadı')}>● </b>}<b>{row.name}</b>
@@ -366,7 +373,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
       <div className="biz-line biz-tabs">
         {Object.entries(tabs).map(([key,[Icon,en,tr]])=><button key={key} aria-pressed={view===key} onClick={()=>{setView(key);setStage('all');setQuery('');}}><Icon size={16}/>{l(en,tr)}</button>)}
       </div>
-      {view==='calendar'?<Calendar items={scheduled} open={open} today={today}/>:<>
+      {view==='prospects'?<Prospects copy={{l,date}} {...{rows,today,open,busy}} add={()=>setModal({lead:true})}/>:view==='calendar'?<Calendar items={scheduled} open={open} today={today}/>:<>
         <div className="biz-line biz-search">
           <input type="search" aria-label={l('Search jobs','İşlerde ara')} placeholder={l('Search clients, briefs or notes','Müşteri, iş özeti veya not ara')} value={query} onChange={e=>setQuery(e.target.value)}/>
           {view!=='clients'&&<select aria-label={l('Filter status','Duruma göre filtrele')} value={stage} onChange={e=>setStage(e.target.value)}>
@@ -390,7 +397,9 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
     </>}
     {modal?.sim&&<Simulator Modal={Modal} copy={{l,t,locale}} close={close}/>}
     {modal?.new&&<NewJob client={modal.client} save={data=>mutate(null,data)} close={close} error={error} busy={busy}/>}
-    {selected&&<Job projects={projects} saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
+    {(modal?.lead||selected?.prospect)&&<LeadEditor Modal={Modal} copy={{l,t}} row={selected} {...{rows,close,error,busy}}
+      save={(changes,after)=>mutate(selected,changes,after)} remove={()=>mutate(selected,null,'delete')}/>}
+    {selected&&!selected.prospect&&<Job projects={projects} saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
       save={(changes,dismiss)=>mutate(selected,changes,dismiss?'close':'stay')} remove={()=>mutate(selected,null,'delete')}
       draft={row=>{if(draft(row))close();}}/>}
   </section>;

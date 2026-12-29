@@ -5,7 +5,7 @@ export const stages={
   in_progress:['In progress','Devam ediyor'],completed:['Completed','Tamamlandı'],declined:['Declined','Reddedildi']
 };
 export const currencies=['EUR','USD','TRY','GBP'];
-export const active=row=>row.folder==='inbox'&&!['completed','declined'].includes(row.status);
+export const active=row=>row.folder==='inbox'&&row.prospect?.stage!=='closed'&&!['completed','declined'].includes(row.status);
 export const unreadCount=rows=>rows.filter(row=>row.folder==='inbox'&&!row.read).length;
 
 export function todayInTurkey(now=new Date()){
@@ -23,7 +23,7 @@ export function events(rows){
 export function clients(rows){
   const groups=new Map();
   for(const row of rows){
-    if(row.folder==='trash')continue;
+    if(row.prospect||row.folder==='trash')continue;
     const key=row.email.toLowerCase().trim();
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(row);
