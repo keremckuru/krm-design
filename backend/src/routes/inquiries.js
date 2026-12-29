@@ -1,3 +1,4 @@
+import {rateBook} from '../commission-rates.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
 import {briefSchema,validBrief,suggestQuote} from '../quote-suggestion.js';
@@ -53,7 +54,8 @@ export function createInquiriesModule({ db, auth, json, parseBody }) {
     // Persist the suggestion as a snapshot. Never include it in a public receipt,
     // the deduplication fingerprint, or financial totals until the owner opts in.
     if (data.brief) {
-      const suggestion = suggestQuote(data);
+      const {rates} = await rateBook(db);
+      const suggestion = suggestQuote(data,JSON.stringify(rates));
       if (suggestion) data.suggestion = suggestion;
     }
     const id = randomUUID();

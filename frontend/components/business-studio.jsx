@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
+import Simulator from './commission-simulator';
+import {Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
 import {useAdminPreferences} from './admin-language';
 import {quoteCopy} from '../lib/quote-copy.js';
 import {visualService} from '../lib/quote-brief.js';
@@ -101,7 +102,7 @@ function Agenda({items,open,today}){
     </button>)}</div>;
 }
 
-function Modal({children,close,busy,dirty,title}){
+function Modal({children,close,busy,dirty,title,titleId="biz-title"}){
   const ref=useRef(null),{l}=useCopy();
   useEffect(()=>{
     const dialog=ref.current;
@@ -115,9 +116,9 @@ function Modal({children,close,busy,dirty,title}){
     return ()=>window.removeEventListener('beforeunload',leave);
   },[dirty]);
   const dismiss=()=>{if(!busy&&(!dirty||window.confirm(l('Discard unsaved edits?','Kaydedilmemiş değişiklikler silinsin mi?'))))close();};
-  return <dialog className="krm-dialog biz-dialog" ref={ref} aria-labelledby="biz-title"
+  return <dialog className="krm-dialog biz-dialog" ref={ref} aria-labelledby={titleId}
     onCancel={e=>{e.preventDefault();dismiss();}} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s')e.preventDefault();}}>
-    <div className="krm-heading"><h2 id="biz-title">{title}</h2><button disabled={busy} aria-label={l('Close','Kapat')} onClick={dismiss}><X size={17}/></button></div>
+    <div className="krm-heading"><h2 id={titleId}>{title}</h2><button disabled={busy} aria-label={l('Close','Kapat')} onClick={dismiss}><X size={17}/></button></div>
     {children}
   </dialog>;
 }
@@ -197,6 +198,7 @@ function BriefPreview({row,apply}) {
 
 function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   const {l,t,locale,date}=useCopy();
+  const [sim,showSim]=useState(false);
   const [form,set]=useState(()=>toEditor(row));
   const changes=changedFields(row,form),dirty=Object.keys(changes).length>0;
   const field=k=>({value:form[k],onChange:e=>set({...form,[k]:e.target.value})});
@@ -207,7 +209,7 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
     form.reminder&&form.due&&form.reminder>form.due?l('Reminder must be on or before delivery.','Hatırlatma teslimden sonra olamaz.'):'';
   const title=row.name+(row.company?' / '+row.company:'');
   const move=folder=>save({folder},true);
-  return <Modal title={title} close={close} busy={busy} dirty={dirty}>
+  return <><Modal title={title} close={close} busy={busy} dirty={dirty}>
     <div className="biz-brief">
       <b>{row.email}</b> · {date(row.created)}
       <p>{[t(inquiryServiceLabel(row.service)),t(row.budget),row.deadline].filter(Boolean).join(' · ')}</p>
@@ -244,7 +246,10 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
         </select>
       </label>
       <label className="biz-wide">{l('Private notes','Özel notlar')}<textarea rows={3} maxLength={5000} {...field('notes')}/></label>
-      <h3 className="biz-wide">{l('Quote & payments','Teklif ve ödemeler')}</h3>
+      <div className="biz-wide biz-line">
+        <h3>{l('Quote & payments','Teklif ve ödemeler')}</h3>
+        {form.currency==='EUR'&&<button type="button" onClick={()=>showSim(true)}><Calculator size={16}/>{l('Commission Simulator','Teklif simülatörü')}</button>}
+      </div>
       <label>{l('Currency','Para birimi')}<select {...field('currency')} disabled={row.paid>0}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
       <label>{l('Designs','Tasarım adedi')}<input type="number" min="1" max="100" {...field('quantity')}/></label>
       {Object.entries({unit:['Unit price','Birim fiyat'],extras:['Extras','Ek hizmetler'],discount:['Discount','İndirim'],paid:['Received to date','Toplam tahsilat']}).map(([key,label])=>
@@ -268,7 +273,9 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
         <button className="krm-primary" disabled={busy||!!issue||!dirty} onClick={()=>save(changes,false)}>{l('Save job','İşi kaydet')}</button>
       </>}
     </footer>
-  </Modal>;
+  </Modal>
+  {sim&&<Simulator Modal={Modal} copy={{l,t,locale}} close={()=>showSim(false)} job={form}
+    apply={fields=>{set({...form,...fields});showSim(false);}}/>}</>;
 }
 
 export default function BusinessStudio({projects,model,draft,busy,setBusy,notify}){
@@ -332,6 +339,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
   return <section className="business">
     <div className="biz-line">
       <h1>Business Studio</h1>
+      <button disabled={busy} onClick={()=>setModal({sim:true})}><Calculator size={16}/>{l('Commission Simulator','Teklif simülatörü')}</button>
       <button onClick={reload} disabled={busy||state==='loading'}>{l('Refresh','Yenile')}</button>
       <button className="biz-primary" onClick={()=>setModal({new:true})} disabled={busy||!ready}>+ {l('Add job','İş ekle')}</button>
     </div>
@@ -369,6 +377,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
         </>}
       </>}
     </>}
+    {modal?.sim&&<Simulator Modal={Modal} copy={{l,t,locale}} close={close}/>}
     {modal?.new&&<NewJob client={modal.client} save={data=>mutate(null,data)} close={close} error={error} busy={busy}/>}
     {selected&&<Job projects={projects} saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
       save={(changes,dismiss)=>mutate(selected,changes,dismiss?'close':'stay')} remove={()=>mutate(selected,null,'delete')}
