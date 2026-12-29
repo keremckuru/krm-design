@@ -154,7 +154,7 @@ async function imageCompatibilitySmoke() {
 }
 
 try{
- const backendEnv={KRM_QUOTE_RATES:JSON.stringify({kits:{'Full Creative Package':431},priorityPercent:13}),DATA_DIR:dir,BACKEND_PORT:String(backendPort),PORT:String(backendPort),BACKEND_HOST:'127.0.0.1',PUBLIC_ORIGIN:origin};
+ const backendEnv={KRM_QUOTE_RATES:JSON.stringify({kits:{'Kit design':211,'Production Edition':291,'Campaign Edition':331,'Full Creative Package':431},images:{1:17,3:44,5:77,10:101,20:181},priorityPercent:13}),DATA_DIR:dir,BACKEND_PORT:String(backendPort),PORT:String(backendPort),BACKEND_HOST:'127.0.0.1',PUBLIC_ORIGIN:origin};
  let backend=launch(['src/server.js'],resolve('backend'),backendEnv);
  const restartBackend=async(whileStopped)=>{
   await new Promise(done=>{backend.once('exit',done);backend.kill('SIGTERM');});

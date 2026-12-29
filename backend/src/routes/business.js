@@ -1,3 +1,4 @@
+import {editRates} from '../commission-rates.js';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {stringField} from '../validation.js';
@@ -26,6 +27,7 @@ export function createBusinessModule({db,auth,json,parseBody,fail}){
   // All routes are authenticated before parsing even a cursor or request body.
   return async function business(req,url,id){
     await auth.requireAdmin(req);
+    if(id==='rates')return editRates(req,{db,json,parseBody,fail});
     if(!id&&req.method==='GET'){
       const before=url.searchParams.get('before');
       let rows;

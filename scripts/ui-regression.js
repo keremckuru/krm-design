@@ -402,10 +402,26 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         await ref.waitFor({timeout:8000});
         assert.equal(await ref.getAttribute('href'),'/projects/'+slug);
         assert.equal(await ref.locator('bdi').textContent(),title);
-        await owner.keyboard.press('Escape');
+        await owner.locator('dialog[open] button[aria-label=Close]').click();
         await owner.locator('.business .biz-row').filter({hasText:'Guided Fixture'}).click();
         await owner.getByRole('button',{name:'Use suggestion'}).click();
         assert.match(await owner.locator('.biz-ledger').innerText(),/9[.,]74/);
+        await owner.locator('dialog[open]').getByRole('button',{name:'Commission Simulator'}).click();
+        const sim=owner.locator('.business .cs');
+        const total=sim.locator('.cs-receipt strong');
+        await total.waitFor({timeout:8000});
+        assert.match(await total.innerText(),/9[.,]74/);
+        await sim.getByLabel('Discount',{exact:true}).fill('10');
+        assert.match(await total.innerText(),/8[.,]77/);
+        await owner.setViewportSize({width:390,height:844});
+        assert.ok(await sim.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+        await sim.getByRole('button',{name:'Edit rates'}).click();
+        assert.equal(await sim.locator('.cs-rates input').count(),10);
+        await sim.getByRole('button',{name:'Calculate'}).click();
+        await sim.getByRole('button',{name:'Apply to draft'}).click();
+        await sim.getByRole('button',{name:'Replace amounts'}).click();
+        assert.match(await owner.locator('.biz-ledger').innerText(),/8[.,]77/);
+        console.log('PASS commission simulator: rates, discount, mobile, overwrite guard and ledger');
         checks++;
       }finally{await review.close();}
       console.log('PASS mobile contact form submission through to unread admin inquiry with design reference');
