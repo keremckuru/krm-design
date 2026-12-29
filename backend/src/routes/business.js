@@ -1,3 +1,4 @@
+import {reviewChange,changeReview} from './review.js';
 import {history,localDay,reasons,sources} from '../../../frontend/lib/sales.js';
 import {kitServices,visualService,imageCounts} from '../../../frontend/lib/quote-brief.js';
 import {editRates} from '../commission-rates.js';
@@ -30,7 +31,7 @@ const lead=contact.extend({
   last:date,reminder:date,next:stringField({trim:true,max:180}),notes:fields.shape.notes
 }).refine(v=>v.email||v.handle).refine(v=>!v.last||!v.reminder||v.last<=v.reminder);
 const editLead=z.object({lead,convert:z.boolean()}).strict();
-const update=z.object({revision:z.number().int().nonnegative(),changes:z.union([fields.partial(),editLead])}).strict();
+const update=z.object({revision:z.number().int().nonnegative(),changes:z.union([fields.partial(),editLead,reviewChange])}).strict();
 function writeLead(data,value,convert=false){
   const {name,email,company,service,message,notes,reminder,...details}=value;
   Object.assign(data,{name,email,company,service,message});
@@ -86,6 +87,7 @@ export function createBusinessModule({db,auth,json,parseBody,fail}){
       }
       const data=JSON.parse(row.data);
       const {changes}=input;
+      let key;
       let jobChanges=changes;
       if('lead' in changes){
         if(!before.prospect||before.folder!=='inbox')fail(409,'Refresh prospects.');
@@ -94,6 +96,14 @@ export function createBusinessModule({db,auth,json,parseBody,fail}){
         jobChanges=changes.convert?{status:'in_progress'}:{};
       }else if(before.prospect&&(!changes.folder||Object.keys(changes).length!==1||changes.folder==='archive')){
         fail(400,'Use the prospect editor.');
+      }
+      if('review' in changes){
+        if(before.prospect)fail(409,'No job.');
+        const result=await changeReview(db,before,changes.review,fail);
+        key=result.key;
+        jobChanges={review:result.review};
+      }else if(before.review?.hash&&(['trash','archive'].includes(changes.folder)||changes.status==='declined')){
+        jobChanges={...changes,...await changeReview(db,before,{action:'revoke'},fail)};
       }
       const {status=before.status,paymentDate,...patch}=jobChanges;
       const next={...before,...patch};
@@ -109,7 +119,8 @@ export function createBusinessModule({db,auth,json,parseBody,fail}){
       data.studio={...data.studio,...patch,revision:before.revision+1};
       const encoded=JSON.stringify(data);
       await db.prepare('UPDATE inquiries SET data=?,status=? WHERE id=?').run(encoded,status,id);
-      return json(item({...row,data:encoded,status}));
+      const saved=item({...row,data:encoded,status});
+      return json(key?{...saved,reviewKey:key}:saved);
     });
   };
 }

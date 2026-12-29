@@ -75,7 +75,8 @@ const server = createServer(async (req, res) => {
     }
     const chunks = [];
     let size = 0;
-    const maximum = req.url?.startsWith('/api/upload') || isTransferUpload ? 13 * 1024 * 1024 : 128 * 1024;
+    const reviewEdit = req.method==='PATCH' && /^\/api\/admin\/business\/[a-f0-9-]{36}$/.test(pathname);
+    const maximum = reviewEdit ? 800 * 1024 : req.url?.startsWith('/api/upload') || isTransferUpload ? 13 * 1024 * 1024 : 128 * 1024;
     for await (const chunk of req) {
       size += chunk.length;
       if (size > maximum) {

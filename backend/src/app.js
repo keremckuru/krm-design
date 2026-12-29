@@ -1,3 +1,4 @@
+import {clientReview} from './routes/review.js';
 import {createAdminArchiveTools} from './admin-archive-tools.js';
 import {createProviderUsage} from './provider-usage.js';
 import {createSocialModule} from './routes/social.js';
@@ -194,6 +195,7 @@ export function createApp({
       if (path === '/api/upload' && method === 'POST') return await media.upload(req);
       if (path.startsWith('/api/media/') && ['GET', 'HEAD'].includes(method)) return await media.serve(req, path);
 
+      if(path==='/api/review'&&method==='POST')return await clientReview(req,{db,json,parseBody,fail});
       const businessPath=/^\/api\/admin\/business(?:\/([^/]+))?$/.exec(path);
       if(businessPath)return await business(req,url,businessPath[1]);
 
