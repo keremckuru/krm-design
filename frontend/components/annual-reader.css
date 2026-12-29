@@ -28,7 +28,12 @@ body:has(.annual-reader){overflow:hidden}
  .ar-board {height:100%;min-height:0}
  .ar-board canvas {width:min(100vw,calc((100dvh - 64px - env(safe-area-inset-bottom))* .5625));max-height:none}
 }
+
+.ar-progress {position:absolute;top:7px;display:flex;width:94%;gap:4px;z-index:1;pointer-events:none;mix-blend-mode:difference}
+.ar-progress i {height:2px;flex:1;background:#ffffff59}
+.ar-progress i[data-lit=true] {background:#fff}
+@media(min-width:851px){.ar-progress{display:none}}
 @media(prefers-reduced-motion:no-preference){
- html:not([data-motion-paused=true]) .ar-board canvas[data-ready=true]{animation:annual-print .46s cubic-bezier(.16,.7,.25,1)}
- @keyframes annual-print{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+ html:not([data-motion-paused=true]) .ar-board canvas[data-ready=true] {animation:annual-reveal .6s cubic-bezier(.19,1,.22,1)}
+ @keyframes annual-reveal {from{clip-path:inset(0 0 100% 0);transform:scale(.985)}to{clip-path:inset(0);transform:none}}
 }

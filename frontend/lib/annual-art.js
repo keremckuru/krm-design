@@ -19,8 +19,8 @@ function world(c,features,items){
   }
   c.restore();
 }
-export function draw(canvas,report,page,index,length,photo,logo,features){
-  canvas.width=1080;canvas.height=1920;
+export function draw(canvas,report,page,index,length,photo,logo,features,progress=1){
+  if(canvas.width!==1080||canvas.height!==1920){canvas.width=1080;canvas.height=1920;}
   const c=canvas.getContext('2d',{alpha:false});
   const family=getComputedStyle(document.body).getPropertyValue('--font-sans').trim()||'Arial';
   const {id,items,image}=page,{year}=report;
@@ -62,7 +62,7 @@ export function draw(canvas,report,page,index,length,photo,logo,features){
     type('A year in',60,1260,126,'serif');
     type('DESIGN',45,1482,245,900);
     type(year,51,1715,286,900,765);
-    c.save();c.translate(944,1624);c.rotate(-.18);type('✳',-76,65,180,500,180);c.restore();
+    c.save();c.translate(944,1624);c.rotate(-.18);for(let ray=0;ray<12;ray++){box(-5,15,10,69);c.rotate(Math.PI/6);}c.restore();
   }
   if(id==='numbers'){
     type('BY THE',54,370,145,900);type('numbers',56,517,170,'serif');
@@ -75,14 +75,15 @@ export function draw(canvas,report,page,index,length,photo,logo,features){
   if(id==='map'){
     type('Around',55,380,172,'serif');type('THE WORLD',50,540,165,900);
     world(c,features,items);
-    type(two(items.length)+' countries',60,1340,88,'serif');
+    type(two(items.length)+(items.length===1?' country':' countries'),60,1340,88,'serif');
     items.slice(0,4).forEach((a,i)=>row(1440+i*91,a.label,two(a.n)));
   }
   if(id==='colors'){
     type('Colour',52,370,165,'serif');type('STUDY',45,555,235,900);
     c.save();c.beginPath();c.rect(0,620,1080,650);c.clip();
+    const wave=300*(1-progress);
     for(let k=0;k<54;k++){
-      c.beginPath();c.moveTo(-50,425+k*27);c.bezierCurveTo(370,490+k*29,575,1290-k*3,1140,480+k*22);
+      c.beginPath();c.moveTo(-50,425+k*27);c.bezierCurveTo(370,490+k*29+wave,575,1290-k*3-wave,1140,480+k*22);
       c.strokeStyle=items[Math.floor(k/3)%items.length].label;c.lineWidth=34;c.stroke();
     }
     c.restore();
@@ -111,7 +112,7 @@ export function draw(canvas,report,page,index,length,photo,logo,features){
     items.forEach(({label,n},i)=>{
       const y=710+i*84;
       micro('JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[+label-1],60,y);
-      box(186,y-25,705*n/max,23);micro(two(n),1020,y,105,true);
+      box(186,y-25,705*n/max*Math.min(1,Math.max(0,progress*1.5-i*.04)),23);micro(two(n),1020,y,105,true);
     });
   }
   if(id==='pick'){

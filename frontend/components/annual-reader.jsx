@@ -15,34 +15,50 @@ function load(src){
 export default function AnnualReader({report,close}){
   const pages=useMemo(()=>chapters(report),[report]);
   const [at,set]=useState(0),[ready,done]=useState(false),[warning,warn]=useState(''),[retry,again]=useState(0);
-  const canvas=useRef(null),start=useRef(null);
+  const canvas=useRef(null),poster=useRef(null),start=useRef(null);
   const page=pages[at],last=at===pages.length-1;
   const step=n=>set(v=>(v+n+pages.length)%pages.length);
   useEffect(()=>{
     function key(e){
       if(e.altKey||e.ctrlKey||e.metaKey)return;
+      if(e.key==='Escape'&&close)close();
       if(e.key==='ArrowRight')step(1);
       if(e.key==='ArrowLeft')step(-1);
     }
     window.addEventListener('keydown',key);
     return ()=>window.removeEventListener('keydown',key);
-  },[pages.length]);
+  },[pages.length,close]);
   useEffect(()=>{
-    let active=true;
+    let active=true,frame;
     done(false);warn('');
     const dark=['cover','brands','timeline','close','pick'].includes(page.id);
     Promise.all([load(page.image?.image),load('/krmIcon'+(dark?'Dark':'Light')+'Mode.png'),
       page.id==='map'?fetch('/countries.json').then(r=>r.json()).then(d=>d.features):[],document.fonts.ready])
       .then(([photo,logo,features])=>{
         if(!active)return;
-        draw(canvas.current,report,page,at,pages.length,photo,logo,features);
+        const still=document.createElement('canvas');
+        const paint=(target,t)=>draw(target,report,page,at,pages.length,photo,logo,features,t);
+        paint(still,1);
         if(page.image&&!photo)warn('Artwork unavailable');
+        const display=canvas.current;
+        poster.current=still;
+        const motion=matchMedia('(prefers-reduced-motion:no-preference)').matches&&document.documentElement.dataset.motionPaused!=='true';
+        if(motion&&['colors','timeline'].includes(page.id)){
+          const started=performance.now();
+          const animate=now=>{
+            const t=Math.min(1,(now-started)/1050);
+            paint(display,1-(1-t)**3);
+            if(t<1)frame=requestAnimationFrame(animate);
+          };
+          animate(started);
+        }else display.getContext('2d').drawImage(still,0,0);
         done(true);
       }).catch(()=>{if(active)warn('Page unavailable');});
-    return ()=>{active=false;};
+    return ()=>{active=false;poster.current=null;cancelAnimationFrame(frame);};
   },[at,report,page,pages.length,retry]);
   function download(){
-    canvas.current.toBlob(blob=>{
+    if(!poster.current)return;
+    poster.current.toBlob(blob=>{
       if(!blob){warn('Export unavailable');return;}
       const a=document.createElement('a');
       a.href=URL.createObjectURL(blob);
@@ -63,7 +79,14 @@ export default function AnnualReader({report,close}){
     <div className="ar-board" onTouchStart={e=>{start.current=e.touches[0];}}
       onTouchEnd={e=>{const end=e.changedTouches[0],s=start.current;if(!s)return;
         const dx=end.clientX-s.clientX;
-        if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(end.clientY-s.clientY))step(dx<0?1:-1);start.current=null;}}>
+        const dy=end.clientY-s.clientY;
+        if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+        else if(e.target===canvas.current&&Math.hypot(dx,dy)<8){
+          const bounds=e.target.getBoundingClientRect();
+          step(end.clientX-bounds.left<bounds.width*.35?-1:1);
+        }
+        start.current=null;}}>
+      <div aria-hidden="true" className="ar-progress">{pages.map((_,i)=><i key={i} data-lit={i<=at}/>)}</div>
       <canvas key={at} ref={canvas} width={1080} height={1920} data-ready={ready} aria-label={page.title+' — '+caption} role="img"/>
       {!ready&&!warning&&<span role="status">Loading…</span>}
       {warning&&<button className="ar-retry" onClick={()=>again(i=>i+1)}>{warning} · Retry</button>}
