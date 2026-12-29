@@ -211,7 +211,31 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await dialog.getByLabel('Template',{exact:true}).selectOption('offer');
       const body=await dialog.getByLabel('Reply preview').inputValue();
       assert.match(body,/251\.00/);assert.doesNotMatch(body,/Owner eyes only|Keep private/);checks++;
-      await click(dialog,'Archive');
+      await dialog.locator('.review-editor summary').click();
+      const proofImage=await page.screenshot({type:'png',clip:{x:0,y:0,width:100,height:100}});
+      await dialog.locator('.review-editor input[type=file]').setInputFiles({name:'proof.png',mimeType:'image/png',buffer:proofImage});
+      await dialog.getByRole('button',{name:/Create private link/}).click({timeout:8000});
+      const link=await dialog.getByLabel('Private link').inputValue({timeout:8000});
+      const guest=await session('en',390,844,false,true);
+      try{
+        const review=await guest.newPage();
+        await review.route(origin+'/api/review',r=>r.continue());
+        await review.goto(link);
+        await review.locator('.proof-frame img').waitFor({timeout:10000});
+        assert.ok(await review.locator('.proof-frame img').evaluate(el=>el.decode().then(()=>el.naturalWidth>0)));
+        assert.doesNotMatch(await review.locator('main').innerText(),/Owner eyes only|Keep private|business@example/);
+        assert.ok(await review.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        await click(review,'Request changes');
+        await review.locator('textarea').fill('Please revise the collar');
+        await click(review,'Send feedback');
+        await review.getByText('Changes requested',{exact:true}).waitFor({timeout:8000});
+      }finally{await guest.close();}
+      await click(dialog,'Close');
+      await page.reload();
+      await row.click({timeout:8000});
+      await dialog.getByText('Please revise the collar',{exact:true}).waitFor({timeout:8000});
+      await dialog.getByRole('button',{name:'Archive',exact:true}).click({timeout:8000});checks++;
+      console.log('PASS private design review, mobile feedback and unread inbox');
       await dialog.waitFor({state:'hidden',timeout:8000});
       await click(biz,'Archive');
       await row.click();

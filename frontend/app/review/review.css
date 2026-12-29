@@ -1,0 +1,21 @@
+main.client-proof {--paper:#f2f0ea;--ink:#101010;background:#f2f0ea;color:#101010;min-height:100dvh;padding:0 clamp(16px,4vw,76px) 40px;overflow-wrap:anywhere;color-scheme:light}
+.client-proof>header,.proof-nav {display:flex;align-items:center;gap:12px}
+.client-proof>header {justify-content:space-between;padding:16px 0;border-bottom:1px solid #10101033;margin-bottom:clamp(18px,3vw,52px)}
+.client-proof>header img {width:90px;height:36px;object-fit:contain}
+.client-proof button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;background:transparent;border:1px solid #10101045;color:inherit;border-radius:6px;font:inherit;cursor:pointer}
+.client-proof button:focus-visible {outline:2px solid #101010;outline-offset:3px}
+.client-proof .proof-solid,.client-proof button:hover:not(:disabled) {background:#101010;color:#f2f0ea}
+.client-proof button:disabled {opacity:.4}
+.proof-layout {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:clamp(24px,5vw,90px);max-width:1600px;margin:auto}
+.proof-frame {height:68dvh;background:#e7e5de;overflow:auto}
+.proof-frame img {width:100%;height:100%;object-fit:contain;display:block}
+.proof-frame[data-zoom=true] img {width:190%;max-width:none;height:auto}
+.proof-nav {margin-top:12px;font-variant-numeric:tabular-nums}
+.proof-nav button:last-child {margin-inline-start:auto}
+.proof-nav svg {width:18px}
+.proof-copy {min-width:0;align-self:center;display:grid;gap:14px}
+.proof-copy small {text-transform:uppercase;letter-spacing:.12em}
+.proof-copy h1 {font-size:clamp(32px,4vw,68px);line-height:1.05;letter-spacing:-.05em;margin:0 0 10px;font-weight:600}
+.proof-copy p,.proof-copy label {white-space:pre-wrap;line-height:1.5;margin:0 0 10px}
+.proof-copy textarea {display:block;width:100%;margin-top:10px;padding:12px;border:1px solid #10101066;background:transparent;color:inherit;font:inherit}
+@media(max-width:800px){.proof-layout{grid-template-columns:minmax(0,1fr)}.proof-frame{height:48dvh}.proof-nav{gap:6px}.proof-nav button{padding:8px 10px}}

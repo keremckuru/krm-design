@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {rightsCopy} from '../lib/acquisition-copy.js';
 import {acquisitionState} from '../lib/acquisition.js';
 import {Prospects,LeadEditor,LeadRow,Source} from './prospects';
+import ReviewEditor from './review-editor';
 import Sales from './sales';
 import {sources,reasons,localDay} from '../lib/sales.js';
 import Proposal from './proposal-dialog';
@@ -202,7 +203,7 @@ function BriefPreview({row,apply}) {
   </section>;
 }
 
-function Job({projects,row,busy,close,save,remove,draft,error,saved}){
+function Job({reviewUrl,share,projects,row,busy,close,save,remove,draft,error,saved}){
   const {l,t,locale,date}=useCopy();
   const [pdf,showPDF]=useState(false);
   const [sim,showSim]=useState(false);
@@ -247,6 +248,7 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
       {!trash?<button disabled={busy||dirty} onClick={()=>move('trash')}>{l('Move to trash','Çöpe taşı')}</button>:
         <button className="biz-danger" disabled={busy} onClick={()=>{if(window.confirm(title+' · '+row.email+'\n'+l('Permanently delete this inquiry and its notes and payment records? This cannot be undone.','Bu talep, notları ve ödeme kayıtları kalıcı olarak silinsin mi? Bu işlem geri alınamaz.')))remove();}}>{l('Delete permanently','Kalıcı olarak sil')}</button>}
     </div>
+    <ReviewEditor row={row} send={share} locked={busy||dirty} url={reviewUrl} l={l} date={date}/>
     <fieldset disabled={busy||trash} className="biz-fields">
       <label>{l('Status','Durum')}<select aria-label={l('Status','Durum')} {...field('status')}>{Object.entries(stages).map(([key,label])=><option value={key} key={key}>{l(...label)}</option>)}</select></label>
       {form.status==='declined'&&<label>{l('Loss reason','Kayıp nedeni')}<select aria-label={l('Loss reason','Kayıp nedeni')} {...field('lossReason')}>
@@ -330,15 +332,16 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
           l('Save failed. Check the fields and try again.','Kaydedilemedi. Alanları kontrol edip tekrar dene.'));
         return;
       }
-      const updated=await response.json();
+      const {reviewKey,...updated}=await response.json();
       setRows(all=>erase?all.filter(r=>r.id!==row.id):row?all.map(r=>r.id===row.id?updated:r):[updated,...all]);
-      if(after==='convert'){setView('inbox');setQuery('');setStage('all');setModal({id:updated.id});}
+      if(after==='review')setModal({id:updated.id,reviewUrl:reviewKey?location.origin+'/review#'+updated.id+'.'+reviewKey:null});
+      else if(after==='convert'){setView('inbox');setQuery('');setStage('all');setModal({id:updated.id});}
       else if(erase||after==='close'){
         close();
         if(updated.prospect&&updated.folder==='inbox'){setView('prospects');notify(l('Prospect saved','Aday kaydedildi'));}
       }
       else if(!row){setView('inbox');setQuery('');setStage('all');setModal({id:updated.id});}
-      if(row&&after==='stay')setModal({id:updated.id,saved:true});
+      if(row&&after==='stay')setModal(m=>({...m,id:updated.id,saved:true}));
       if(erase)notify(l('Inquiry deleted.','Talep silindi.'));
     }catch{setError(l('Action unconfirmed. Refresh before retrying.','İşlem doğrulanamadı. Tekrar denemeden önce yenile.'));}
     finally{setBusy(false);lock.current=false;}
@@ -360,7 +363,8 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
     const q=quote(toEditor(row));
     return <button className="biz-row" key={row.id} onClick={()=>open(row)}>
       <span>{!row.read&&<b className="biz-dot" aria-label={l('Unread','Okunmadı')}>● </b>}<b>{row.name}</b>
-        <small>{row.company||row.email}</small></span>
+        <small>{row.company||row.email}</small>
+        {row.review&&<small>V{row.review.version} · {row.review.response?.action==='approve'?l('Approved','Onaylandı'):row.review.response?l('Changes requested','Revizyon istendi'):row.review.expires>Date.now()?l('Awaiting review','Yanıt bekleniyor'):l('Closed','Kapalı')}</small>}</span>
       <span>{row.rights?rightsCopy(locale)[row.rights]+' · '+row.referenceTitle:row.workTitle||t(inquiryServiceLabel(row.service))}<small>{date(row.created)} · {l(...(stages[row.status]||stages.new))}</small></span>
       <span>{q?.total?money(q.total,row.currency,locale):t(row.budget)||'—'}
         {q?.total>0&&<small>{l('Balance','Kalan')} {money(q.balance,row.currency,locale)}</small>}
@@ -415,7 +419,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
     {modal?.new&&<NewJob client={modal.client} save={data=>mutate(null,data)} close={close} error={error} busy={busy}/>}
     {(modal?.lead||selected?.prospect)&&<LeadEditor Modal={Modal} copy={{l,t}} row={selected} {...{rows,close,error,busy}}
       save={(changes,after)=>mutate(selected,changes,after)} remove={()=>mutate(selected,null,'delete')}/>}
-    {selected&&!selected.prospect&&<Job projects={projects} saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
+    {selected&&!selected.prospect&&<Job reviewUrl={modal?.reviewUrl} share={review=>mutate(selected,{review},'review')} projects={projects} saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
       save={(changes,dismiss)=>mutate(selected,changes,dismiss?'close':'stay')} remove={()=>mutate(selected,null,'delete')}
       draft={row=>{if(draft(row))close();}}/>}
   </section>;

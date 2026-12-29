@@ -142,3 +142,36 @@ test('receipts capture only differences, with server validation and stable curre
   assert.equal(r.lossReason,'timing');
   assert.equal((await edit(5,{status:'completed'})).data.lossReason,'');
 });
+
+test('private review: limited response, versioned access, single decision, revocation and archive',async t=>{
+  const {call,db}=setup(t);
+  const {clientReview}=await import('../src/routes/review.js');
+  const {data:{id}}=await call('POST',contact);
+  const patch=(revision,changes)=>call('PATCH',{revision,changes},id);
+  const publish={action:'publish',title:'Design V',note:'Review',images:['data:image/jpeg;base64,/9j/AA==']};
+  const view=(key,action='view',note='')=>clientReview({id,key,action,note},{
+    db,parseBody:x=>x,json:x=>x,fail:code=>{throw Error(String(code));}});
+  const {data:a}=await patch(0,{review:publish});
+  assert.deepEqual(Object.keys(await view(a.reviewKey)).sort(),['expires','images','note','response','title','version']);
+  assert.ok(!JSON.stringify((await call('GET')).data).includes(a.reviewKey));
+  await assert.rejects(view('0'.repeat(64)),/404/);
+  await assert.rejects(view(a.reviewKey,'revise',' '),/400/);
+  await view(a.reviewKey,'revise','Adjust the collar');
+  await assert.rejects(view(a.reviewKey,'approve'),/409/);
+  await assert.rejects(patch(1,{review:publish}),/409/);
+  const {data:b}=await patch(2,{review:publish});
+  assert.equal(b.review.history[0].note,'Adjust the collar');
+  await assert.rejects(view(a.reviewKey),/404/);
+  assert.equal((await view(b.reviewKey)).version,2);
+  const {data:c}=await patch(3,{review:{action:'rotate'}});
+  await assert.rejects(view(b.reviewKey),/404/);
+  await view(c.reviewKey,'approve');
+  assert.equal((await call('GET')).data.items[0].read,false);
+  await patch(5,{review:{action:'revoke'}});
+  await assert.rejects(view(c.reviewKey),/404/);
+  const {data:d}=await patch(6,{review:publish});
+  await patch(7,{folder:'archive'});
+  await patch(8,{folder:'inbox'});
+  await assert.rejects(view(d.reviewKey),/404/);
+  assert.ok(!await db.prepare('SELECT value FROM meta WHERE key=?').get('review:'+id));
+});
