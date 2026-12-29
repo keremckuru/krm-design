@@ -1,3 +1,4 @@
+import {annual} from './routes/annual.js';
 import {clientReview} from './routes/review.js';
 import {createAdminArchiveTools} from './admin-archive-tools.js';
 import {createProviderUsage} from './provider-usage.js';
@@ -196,6 +197,8 @@ export function createApp({
       if (path.startsWith('/api/media/') && ['GET', 'HEAD'].includes(method)) return await media.serve(req, path);
 
       if(path==='/api/review'&&method==='POST')return await clientReview(req,{db,json,parseBody,fail});
+      const edition=/^\/api\/(admin\/)?annual\/([1-9]\d{3})$/.exec(path);
+      if(edition)return await annual(req,edition[2],!!edition[1],{db,auth,json,parseBody,fail});
       const businessPath=/^\/api\/admin\/business(?:\/([^/]+))?$/.exec(path);
       if(businessPath)return await business(req,url,businessPath[1]);
 

@@ -1,0 +1,39 @@
+.annual-reader {position:fixed;inset:0;z-index:200000;isolation:isolate;display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,54vh) minmax(130px,1fr);padding:2dvh 4vw;align-items:center;background:#111110;color:#f2f0ea;overflow:hidden;font-family:var(--font-sans),Arial,sans-serif;box-sizing:border-box}
+body:has(.annual-reader){overflow:hidden}
+.annual-reader :is(a,button){background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer;border:none;padding:0}
+.ar-spine {display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;height:86dvh;min-width:0;padding-right:30px;gap:24px}
+.ar-spine strong {font-size:clamp(38px,4.4vw,94px);letter-spacing:-.065em;line-height:.93;font-weight:900}
+.ar-spine i {font:italic 1.15em/.96 Georgia,serif;letter-spacing:-.06em}
+.ar-spine small,.ar-controls span,.ar-spine nav span {font:12px monospace;letter-spacing:.06em}
+.ar-spine nav {overflow:auto;width:100%;scrollbar-width:thin}
+.ar-spine nav button {display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;color:#a29f99;font-size:15px;padding:9px 0}
+.ar-spine nav span {margin-right:16px}
+.ar-spine nav button:is(:hover,[aria-current]) {color:white}
+.ar-spine nav button[aria-current] span {border-bottom:2px solid currentColor;padding-bottom:3px}
+.ar-board {position:relative;min-width:0;display:grid;place-items:center;touch-action:pan-y;height:96dvh}
+.ar-board canvas {display:block;width:min(54dvh,100%);height:auto;max-height:96dvh;aspect-ratio:9/16;object-fit:contain;box-shadow:0 15px 60px #0008}
+.ar-board canvas[data-ready=false]{visibility:hidden}
+.ar-board span,.ar-board button.ar-retry {position:absolute;background:#101010;color:#f2f0ea;padding:12px}
+.ar-controls {justify-self:end;display:flex;flex-direction:column;align-items:center;height:88dvh;gap:16px}
+.ar-controls :is(button,a){display:grid;place-items:center;width:46px;height:46px;border:1px solid #ffffff45;border-radius:50%}
+.ar-controls :first-child:not(svg,path) {margin-bottom:auto}
+.ar-controls >:last-child {margin-top:auto}
+.ar-controls svg {width:20px}
+.ar-controls :disabled {opacity:.35}
+.ar-controls :is(a,button):hover {color:#111;background:#f2f0ea}
+@media(max-width:850px){
+ .annual-reader {grid-template-columns:1fr;grid-template-rows:1fr auto;padding:0 0 env(safe-area-inset-bottom)}
+ .ar-spine {display:none}
+ .ar-controls {width:min(100%,480px);box-sizing:border-box;padding:9px 12px;justify-self:center;height:auto;flex-direction:row;gap:5px;justify-content:space-between}
+ .ar-board {height:100%;min-height:0}
+ .ar-board canvas {width:min(100vw,calc((100dvh - 64px - env(safe-area-inset-bottom))* .5625));max-height:none}
+}
+
+.ar-progress {position:absolute;top:7px;display:flex;width:94%;gap:4px;z-index:1;pointer-events:none;mix-blend-mode:difference}
+.ar-progress i {height:2px;flex:1;background:#ffffff59}
+.ar-progress i[data-lit=true] {background:#fff}
+@media(min-width:851px){.ar-progress{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion-paused=true]) .ar-board canvas[data-ready=true] {animation:annual-reveal .6s cubic-bezier(.19,1,.22,1)}
+ @keyframes annual-reveal {from{clip-path:inset(0 0 100% 0);transform:scale(.985)}to{clip-path:inset(0);transform:none}}
+}
