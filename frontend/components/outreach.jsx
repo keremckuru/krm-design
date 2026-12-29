@@ -76,7 +76,7 @@ export default function Outreach({form,projects,l,update}){
         </select>
       </label>
       <label className="biz-wide">{l('Personal opening line','Kişisel giriş cümlesi')}
-        <textarea rows={2} value={current.line} maxLength={350}
+        <textarea aria-label={l('Personal opening line','Kişisel giriş cümlesi')} rows={2} value={current.line} maxLength={350}
           placeholder={current.lang==='en'?'I’d love to explore a tonal version of your club’s founding crest.':'Kuruluş armanızdan ilham alan bir forma deseni önermek istiyorum.'}
           onChange={e=>{
             const line=e.target.value;
@@ -91,7 +91,7 @@ export default function Outreach({form,projects,l,update}){
       {changed&&<small className="biz-wide">{l('Keeping your draft. Regenerate to apply changes from the fields above.','Mevcut taslağın korunuyor. Yukarıdaki alanları metne uygulamak için yeniden oluştur.')}</small>}
       {email&&<label className="biz-wide">{l('Subject','Konu')}<input ref={subject} maxLength={220} value={current.subject} onChange={e=>save({...current,subject:e.target.value})}/></label>}
       <label className="biz-wide">{l('Message draft','Mesaj taslağı')}
-        <textarea ref={body} lang={current.lang} rows={9} maxLength={2500} value={current.body} onChange={e=>save({...current,body:e.target.value})}/>
+        <textarea aria-label={l('Message draft','Mesaj taslağı')} ref={body} lang={current.lang} rows={9} maxLength={2500} value={current.body} onChange={e=>save({...current,body:e.target.value})}/>
       </label>
       <div className="biz-wide biz-line">
         <small>{current.body.length} / 2500</small>
@@ -99,7 +99,7 @@ export default function Outreach({form,projects,l,update}){
         <button type="button" className="krm-primary" disabled={!current.body.trim()} onClick={()=>copy(body)}><Copy size={15}/>{l('Copy message','Mesajı kopyala')}</button>
       </div>
       {current.step!=='last'&&<label>{l('Follow up in','Takip aralığı')}
-        <select value={current.days} onChange={e=>save({...current,days:Number(e.target.value)})}>
+        <select aria-label={l('Follow up in','Takip aralığı')} value={current.days} onChange={e=>save({...current,days:Number(e.target.value)})}>
           {[3,5,7,14].map(n=><option key={n} value={n}>{n} {l('days','gün')}</option>)}
         </select>
       </label>}
