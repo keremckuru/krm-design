@@ -23,10 +23,19 @@ const fields=z.object({
 
 const contact=z.object({name:stringField({trim:true,min:1,max:120}),email:z.email().max(200),
   company:stringField({trim:true,max:150}),service:stringField({trim:true,min:1,max:80}),message:stringField({max:8000})}).strict();
+const channel=z.enum(['instagram','email','linkedin','other']);
+const message=z.object({
+  step:z.enum(['intro','follow','proposal','last']),subject:stringField({max:220}),body:stringField({max:2500})
+}).strict();
+const outreach=z.object({
+  draft:message.extend({lang:z.enum(['en','tr']),line:stringField({max:350}),slug:stringField({max:160}),
+    days:z.number().int().min(1).max(90)}).optional(),
+  log:z.array(message.extend({date:z.iso.date(),channel})).max(6)
+}).strict();
 const lead=contact.extend({
   email:z.union([z.literal(''),z.email().max(200)]),
   handle:stringField({trim:true,max:200}),country:stringField({trim:true,max:90}),
-  channel:z.enum(['instagram','email','linkedin','other']),
+  channel,outreach:outreach.optional(),
   stage:z.enum(['research','sent','reply','offer','closed']),
   last:date,reminder:date,next:stringField({trim:true,max:180}),notes:fields.shape.notes
 }).refine(v=>v.email||v.handle).refine(v=>!v.last||!v.reminder||v.last<=v.reminder);

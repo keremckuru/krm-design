@@ -1,4 +1,5 @@
 'use client';
+import Outreach,{ContactLog} from './outreach';
 import {useState} from 'react';
 import {inquiryServices} from '../lib/studio-content.js';
 
@@ -7,14 +8,15 @@ const stages={research:['To contact','Ulaşılacak'],sent:['Contacted','Yazıld�
 const channels={instagram:['Instagram','Instagram'],email:['Email','E-posta'],linkedin:['LinkedIn','LinkedIn'],other:['Other','Diğer']};
 const clean=s=>(s||'').trim().toLowerCase().replace(/^@/,'');
 export function Source({info,l,date}){
-  return <p>{[l(...channels[info.channel]),info.handle,info.country,info.last&&date(info.last),info.next].filter(Boolean).join(' · ')}</p>;
+  return <><p>{[l(...channels[info.channel]),info.handle,info.country,info.last&&date(info.last),info.next].filter(Boolean).join(' · ')}</p><ContactLog log={info.outreach?.log} l={l}/></>;
 }
 
 export function LeadRow({row,open,today,copy:{date,l}}){
   const p=row.prospect,when=p.stage!=='closed'&&row.reminder;
   return <button className="biz-row" onClick={()=>open(row)}>
     <span><b>{row.company||row.name}</b><small>{[row.company&&row.name,p.country].filter(Boolean).join(' · ')}</small></span>
-    <span>{p.next||l(...channels[p.channel])}<small>{p.handle||row.email}</small></span>
+    <span>{p.next||l(...channels[p.channel])}<small>{p.handle||row.email}</small>
+      {p.outreach?.draft&&<small>{l('Message draft','Mesaj taslağı')}</small>}</span>
     <span>{l(...stages[p.stage])}{when&&<small className={when<today?'biz-late':''}>{when===today?l('Today','Bugün'):date(when)}</small>}</span>
   </button>;
 }
@@ -26,7 +28,7 @@ export function Prospects({rows,copy,today,open,add,busy}){
   const active=all.filter(r=>r.prospect.stage!=='closed');
   const due=active.filter(r=>r.reminder&&r.reminder<=today);
   const pool=stage==='active'?active:stage==='due'?due:all.filter(r=>r.prospect.stage===stage);
-  const visible=pool.filter(r=>[r.name,r.company,r.email,r.notes,r.message,...Object.values(r.prospect)]
+  const visible=pool.filter(r=>[r.name,r.company,r.email,r.notes,r.message,r.prospect.handle,r.prospect.country,r.prospect.next,r.prospect.channel,r.prospect.outreach?.draft?.body]
     .some(v=>clean(v).includes(clean(query)))).sort((a,b)=>(a.reminder||'z').localeCompare(b.reminder||'z'));
   return <>
     <div className="biz-line biz-search">
@@ -43,7 +45,7 @@ export function Prospects({rows,copy,today,open,add,busy}){
   </>;
 }
 
-export function LeadEditor({Modal,row,rows,copy:{l,t},close,save,remove,busy,error}){
+export function LeadEditor({projects,Modal,row,rows,copy:{l,t},close,save,remove,busy,error}){
   const [form,set]=useState(()=>({
     name:row?.name||'',company:row?.company||'',email:row?.email||'',notes:row?.notes||'',
     service:row?.service||inquiryServices[0].id,message:row?.message||'',reminder:row?.reminder||'',
@@ -76,6 +78,7 @@ export function LeadEditor({Modal,row,rows,copy:{l,t},close,save,remove,busy,err
           l('Provide a profile or email. Conversion requires an email.','Profil veya e-posta ekle. İşe dönüştürmek için e-posta gerekli.')}</small>
         <label>{l('Stage','Aşama')}<select {...field('stage')}>{options(stages)}</select></label>
         <label>{l('Service','Hizmet')}<select {...field('service')}>{inquiryServices.map(s=><option key={s.id} value={s.id}>{t(s.label)}</option>)}</select></label>
+        <Outreach form={form} projects={projects} l={l} update={next=>{touch(true);set(next);}}/>
         <label>{l('Last contact','Son temas')}<input type="date" {...field('last')}/></label>
         <label>{l('Follow-up date','Takip tarihi')}<input type="date" min={form.last} {...field('reminder')}/></label>
         <label className="biz-wide">{l('Next step','Sıradaki adım')}<input maxLength={180} {...field('next')}/></label>

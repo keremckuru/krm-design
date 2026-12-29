@@ -1,0 +1,11 @@
+.business .outreach {padding:13px 0;border-block:1px solid var(--studio-line);min-width:0}
+.business .outreach[open]>summary {margin-bottom:8px}
+.business .outreach .biz-line {margin:0;justify-content:flex-end}
+.business .outreach .biz-line small {margin-inline-end:auto}
+.business .outreach textarea {line-height:1.55;resize:vertical}
+.business .outreach .outreach-log {align-self:end}
+.business .outreach .biz-fields {margin-bottom:0}
+.business .contact-log {margin-top:14px}
+.business .contact-log article {margin:10px 0;border-top:1px solid var(--studio-line);padding:12px 0}
+.business .contact-log p {white-space:pre-wrap;line-height:1.5;margin:8px 0}
+@media(max-width:520px){.business .outreach .biz-line button {flex:1 1 auto}}
