@@ -448,6 +448,47 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         console.log('PASS commission simulator: rates, discount, mobile, overwrite guard and ledger');
         checks++;
       }finally{await review.close();}
+      // The runner checks the loopback origin above. Temporarily mark only a seed fixture.
+      const seed='sweden-acne';
+      const changeRights=async acquisition=>{
+        const list=await (await fetch(origin+'/api/projects',{headers:{cookie}})).json();
+        const row=list.find(r=>r.slug===seed);
+        const result=await fetch(origin+'/api/projects/'+seed,{method:'PATCH',headers:{origin,cookie,'content-type':'application/json'},
+          body:JSON.stringify({revision:row.revision,acquisition})});
+        assert.equal(result.status,200);
+      };
+      await changeRights({state:'available',original:true});
+      try{
+        await page.goto(origin+'/projects?availability=available');
+        const card=page.locator('.portfolio-card .rights-caption');
+        await card.waitFor();
+        assert.equal(await card.innerText().then(v=>v.toLowerCase()),'available for acquisition');
+        await card.click();
+        const link=page.locator('.rights-strip a');
+        await link.waitFor();
+        assert.equal(await link.getAttribute('href'),'/contact?mode=acquire&project='+seed);
+        await link.click();
+        const inquiry=page.locator('.rights-form:not([inert])');
+        await inquiry.locator('select[name=rights]').selectOption('exclusive');
+        await inquiry.locator('input[name=name]').fill('Rights Fixture');
+        await inquiry.locator('input[name=email]').fill('growth-smoke@example.org');
+        await inquiry.locator('textarea').fill('For a single season and a local league.');
+        assert.ok(await inquiry.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+        const [receipt]=await Promise.all([page.waitForResponse(r=>r.url()===url&&r.request().method()==='POST'),inquiry.locator('button[type=submit]').click()]);
+        assert.equal(receipt.status(),200);
+        await inquiry.locator('.qb-success').waitFor();
+        const inbox=await (await fetch(origin+'/api/admin/business',{headers:{cookie}})).json();
+        const request=inbox.items.find(r=>r.name==='Rights Fixture');
+        assert.equal(request.referenceSlug,seed);
+        assert.equal(request.rights,'exclusive');
+        assert.equal(request.suggestion,undefined);
+        await changeRights({state:'reserved',original:false});
+        await page.reload();
+        await page.locator('.rights-closed').waitFor();
+        assert.equal(await page.locator('.rights-form').count(),0);
+        checks++;
+        console.log('PASS acquisition filter, mobile rights request, private inbox and closed reservation');
+      }finally{await changeRights(null);}
       console.log('PASS mobile contact form submission through to unread admin inquiry with design reference');
     }catch(err){console.error('Contact test failed',err);throw err;}
     finally{await lead.close();clearTimeout(growthTimeout);}

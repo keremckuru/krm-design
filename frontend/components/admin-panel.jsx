@@ -1,4 +1,7 @@
 'use client';
+import RightsEditor from './rights-editor';
+import {rightsCopy} from '../lib/acquisition-copy.js';
+import {canAcquire} from '../lib/acquisition.js';
 import BusinessStudio,{useBusiness} from './business-studio';
 import {commissionDraft,events,unreadCount} from '../lib/business-studio.js';
 import {HealthCenter} from './content-intelligence';
@@ -537,7 +540,7 @@ function AdminWorkspace({identity}) {
                 </div>
                 <button disabled={busy} className="admin-project" aria-current={original === item.slug ? 'true' : undefined} onClick={() => choose(item)}>
                     {item.images[0]&&<Image className="archive-thumbnail" src={mediaThumbnailUrl(item.images[0])} alt="" width={40} height={48} sizes="40px" unoptimized={item.images[0].startsWith('/api/media/')} loading="lazy"/>}<span>{item.title}</span>
-                    <small><T>{item.published ? 'Published' : item.scheduledAt ? 'Scheduled' : 'Draft'}</T> {item.homepage !== false ? '· ⌂' : ''} {item.featured ? '· ★' : ''}</small>
+                    <small><T>{item.published ? 'Published' : item.scheduledAt ? 'Scheduled' : 'Draft'}</T> {item.homepage !== false ? '· ⌂' : ''} {item.featured ? '· ★' : ''}{item.acquisition&&' · '+rightsCopy(locale)[item.acquisition.state]}</small>
                 {recovery.keys.includes(item.slug)&&<small>{t('Local draft')}</small>}</button>
                 <button type="button" className="krm-quick" disabled={busy||(item.slug===original&&(projectDirty||pendingUploads))}
                     title={locale==='tr'?'Hızlı düzenle':'Quick edit'} aria-label={(locale==='tr'?'Hızlı düzenle':'Quick edit')+' · '+item.title} onClick={()=>setTool({type:'quick',item})}>
@@ -598,7 +601,7 @@ function AdminWorkspace({identity}) {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--admin-muted)' }}><T>{"Status"}</T></span>
-                <Select disabled={busy} value={p.status} onValueChange={v => setP({ ...p, status: v })}>
+                <Select disabled={busy} value={p.status} onValueChange={v => setP({ ...p, status: v, acquisition:v==='Concept'?p.acquisition:null })}>
                     <SelectTrigger>
                         <SelectValue />
                     </SelectTrigger>
@@ -610,6 +613,7 @@ function AdminWorkspace({identity}) {
                 </Select>
             </div>
 
+            <RightsEditor project={p} locale={locale} current={canAcquire(publishedProject)} disabled={busy} onChange={acquisition=>setP({...p,acquisition})}/>
             <label className="wide">{t("Original design date")}<input value={p.designDate??''} placeholder="YYYY, YYYY-MM or YYYY-MM-DD" maxLength={10} onChange={e=>setP({...p,designDate:e.target.value||null})}/><small>{t('Blank means unknown. This is not the season or archive creation date.')}</small></label>
             <KitCollectionEditor key={`kit:${original||'new'}`} project={p} projects={list} trash={trash} disabled={busy} onChange={kitCollection=>setP(current=>({...current,kitCollection}))}/>
             <label className="wide"><T>{"Description"}</T><textarea rows={5} value={p.description} onChange={e => setP({ ...p, description: e.target.value })} /></label>

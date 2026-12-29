@@ -1,3 +1,5 @@
+import RightsLink from '@/components/rights-link';
+import {acquisitionState} from '@/lib/acquisition.js';
 import ProjectTransition from '@/components/creative/project-transition';
 import {DesignDate} from '@/components/design-date';
 import { T } from '@/components/preferences';
@@ -32,6 +34,7 @@ export default async function Project({ params, searchParams }) {
     const p = all[currentIndex];
     if (!p) notFound();
     
+    const rights=acquisitionState(p);
     const contactHref=projectContactUrl(p.slug);
     const previews=sliceForClient(all);
     const previous=previews[currentIndex-1]||null,next=previews[currentIndex+1]||null;
@@ -52,6 +55,7 @@ export default async function Project({ params, searchParams }) {
                     <span>{p.year}</span><DesignDate value={p.designDate}/>
                     <span><T>{p.status}</T></span>
                 </div>
+                {rights&&<RightsLink state={rights} slug={p.slug}/>}
             </section>
 
             <div className="case-gallery"><ProjectGallery key={p.slug} project={{slug:p.slug,title:p.title,country:p.country,year:p.year,palette:p.palette,images:p.images,renderViews:p.renderViews,imageDimensions:Object.fromEntries(p.images.filter(src=>p.imageDimensions?.[src]).map(src=>[src,p.imageDimensions[src]]))}}/></div>

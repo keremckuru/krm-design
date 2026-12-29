@@ -1,3 +1,4 @@
+import {rightsStates} from '../../../frontend/lib/acquisition.js';
 import {kitCollectionId,kitCollectionTitleLimit,kitRoles} from '../../../frontend/lib/kit-collections.js';
 import {applyBrandChange,brandIdentityError,MAX_COLLABORATIONS} from '../../../frontend/lib/brand-identity.js';
 import {validDesignDate} from '../../../frontend/lib/design-date.js';
@@ -37,6 +38,8 @@ export const projectSchema = z.object({
   year: z.string().regex(/^\d{4}$/),
   description: stringField({ max: 10000 }),
   images: z.array(imagePath).min(1).max(30),
+  acquisition:z.object({state:z.enum(rightsStates),original:z.boolean()}).strict()
+    .refine(a=>a.state!=='available'||a.original,'Confirm original artwork before listing.').nullable().optional(),
   status: z.enum(['Concept', 'Commissioned', 'Produced']),
   designDate: z.string().refine(validDesignDate, 'Use a real date: YYYY, YYYY-MM or YYYY-MM-DD.').nullable().optional(),
   descriptionEmphasis: z.object({lead:z.boolean(),closing:z.boolean()}).strict().optional(),
@@ -162,6 +165,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       const { revision, originalSlug, ...fields } = p;
       const previous = existing ? JSON.parse(existing.data) : {};
       const data = applyBrandChange({ ...previous, ...fields },previous,fields);
+      if(data.status!=='Concept'||!data.acquisition)delete data.acquisition;
       await validateKitMembership(data,previous);
       normalizeSchedule(data,p.scheduledAt===undefined?(p.published?null:previous.scheduledAt):p.scheduledAt,previous.scheduledAt);
       // Creation is immutable and server-owned; never infer it from modification time.
@@ -205,6 +209,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       const {revision,originalSlug,...fieldsToSave}=merged;
       const previous=JSON.parse(existing.data);
       const data=applyBrandChange({...previous,...fieldsToSave},previous,fields);
+      if(data.status!=='Concept'||!data.acquisition)delete data.acquisition;
       await validateKitMembership(data,previous);
       normalizeSchedule(data,Object.hasOwn(fields,'scheduledAt')?fields.scheduledAt:Object.hasOwn(fields,'published')?null:previous.scheduledAt,previous.scheduledAt);
       const palette=mergePalette(JSON.parse(existing.data).palette,Object.hasOwn(fields,'palette')?fields.palette:undefined);
@@ -239,7 +244,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       const row = await record(p.slug);
       checkRevision(row, p.revision);
       await snapshot(row);
-      const data=JSON.parse(row.data);delete data.scheduledAt;data.published=false;
+      const data=JSON.parse(row.data);delete data.scheduledAt;delete data.acquisition;data.published=false;
       (await db.prepare('UPDATE projects SET data=?,deleted=1,published=0,revision=revision+1,updated=? WHERE slug=?').run(
         JSON.stringify(data),new Date().toISOString(),
         p.slug
@@ -256,7 +261,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       checkRevision(row, p.revision);
       if (!row.deleted) fail(409, 'Project is already active.');
       await snapshot(row);
-      const data=JSON.parse(row.data);delete data.scheduledAt;data.published=false;
+      const data=JSON.parse(row.data);delete data.scheduledAt;delete data.acquisition;data.published=false;
       (await db.prepare('UPDATE projects SET data=?,deleted=0,published=0,revision=revision+1,updated=? WHERE slug=?').run(
         JSON.stringify(data),new Date().toISOString(),
         p.slug
@@ -278,6 +283,7 @@ export function createProjectsModule({ db, fail, json, parseBody, clock = () => 
       const data={...JSON.parse(source.data),slug,published:false,featured:false,designCount:null,designDate:null,createdAt:now};
       // Duplicating a project must not silently create another kit in a set.
       delete data.kitCollection;
+      delete data.acquisition;
       delete data.scheduledAt;
       data.title=(data.title+' — Copy').slice(0,150);
       await db.prepare('INSERT INTO projects(slug,data,published,position,updated) VALUES(?,?,?,?,?)').run(slug,JSON.stringify(data),0,(await db.prepare('SELECT COALESCE(MAX(position),-1)+1 AS n FROM projects').get()).n,now);

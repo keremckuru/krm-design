@@ -1,3 +1,4 @@
+import {acquisitionService,rightsTypes,canAcquire} from '../../../frontend/lib/acquisition.js';
 import {rateBook} from '../commission-rates.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -16,8 +17,10 @@ export const inquirySchema = z.object({
   message: stringField({ trim: true, min: 20, max: 8000 }),
   website: stringField({ max: 0 }),
   brief: briefSchema.optional(),
+  rights:z.enum(rightsTypes).optional(),
   referenceSlug: z.string().regex(/^[a-z0-9-]{1,100}$/).optional(),
-}).refine(validBrief, 'Invalid project details.');
+}).refine(validBrief, 'Invalid project details.')
+  .refine(d=>d.service===acquisitionService?!!d.rights&&!!d.referenceSlug&&!d.brief:!d.rights,'Invalid rights request.');
 
 export function createInquiriesModule({ db, auth, json, parseBody }) {
   async function list(req) {
@@ -44,7 +47,13 @@ export function createInquiriesModule({ db, auth, json, parseBody }) {
     } catch (error) { if (error.status === 429) return error; throw error; }
     // Keep the visitor's brief and campaign attribution independent. Snapshot
     // only a public title, after deduplication, so retries survive catalog edits.
-    if (data.referenceSlug) {
+    if (data.rights) {
+      // The cached page may predate a reservation. Serialize this check with the insert.
+      const row=await db.prepare('SELECT data FROM projects WHERE slug=? AND published=1 AND deleted=0').get(data.referenceSlug);
+      const project=row&&{...JSON.parse(row.data),published:true};
+      if(!canAcquire(project))return json({error:'Unavailable'},409);
+      data.referenceTitle=project.title;
+    }else if (data.referenceSlug) {
       const project = await db.prepare(
         "SELECT json_extract(data,'$.title') AS title FROM projects WHERE slug=? AND published=1 AND deleted=0"
       ).get(data.referenceSlug);

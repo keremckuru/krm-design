@@ -1,9 +1,15 @@
+import {rightsCopy} from './acquisition-copy.js';
 import {money,quote,todayInTurkey} from './business-studio.js';
 import {kitServices,visualService} from './quote-brief.js';
 import {inquiryServiceLabel} from './studio-content.js';
 
 export function proposalDraft(form,lang){
   const tr=lang==='tr',scope=form.quoteScope;
+  if(form.rights){
+    const copy=rightsCopy(lang);
+    return {client:[form.name,form.company].filter(Boolean).join('  /  '),
+      title:form.workTitle||form.referenceTitle,packageName:copy[form.rights],details:copy.scope,due:form.due||''};
+  }
   const service=scope?.service||form.service;
   const n=kitServices.indexOf(service);
   const images=scope?.images??(service===visualService?form.brief?.count:0);
