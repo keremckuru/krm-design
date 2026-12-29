@@ -417,7 +417,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
     </>}
     {modal?.sim&&<Simulator Modal={Modal} copy={{l,t,locale}} close={close}/>}
     {modal?.new&&<NewJob client={modal.client} save={data=>mutate(null,data)} close={close} error={error} busy={busy}/>}
-    {(modal?.lead||selected?.prospect)&&<LeadEditor Modal={Modal} copy={{l,t}} row={selected} {...{rows,close,error,busy}}
+    {(modal?.lead||selected?.prospect)&&<LeadEditor projects={projects} Modal={Modal} copy={{l,t}} row={selected} {...{rows,close,error,busy}}
       save={(changes,after)=>mutate(selected,changes,after)} remove={()=>mutate(selected,null,'delete')}/>}
     {selected&&!selected.prospect&&<Job reviewUrl={modal?.reviewUrl} share={review=>mutate(selected,{review},'review')} projects={projects} saved={modal.saved} key={selected.id+':'+selected.revision} row={selected} busy={busy} close={close} error={error}
       save={(changes,dismiss)=>mutate(selected,changes,dismiss?'close':'stay')} remove={()=>mutate(selected,null,'delete')}
