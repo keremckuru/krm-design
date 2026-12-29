@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { adminAccount } from '@/lib/store';
 import { AdminPanel } from '@/components/admin-panel';
 import './admin.css';
+import './studio-select.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Studio administration — KRM Design', robots: { index: false, follow: false } };

@@ -18,6 +18,10 @@
     text-wrap: balance;
 }
 .home-hero .hero-heading h1 em {
+    /* Leave room for italic descenders, including background-clipped seasonal type. */
+    padding-block-end: .2em;
+    margin-block-end: -.2em;
+    overflow: visible;
     margin-inline-start: 0;
     font-size: 1em;
     letter-spacing: -.045em;

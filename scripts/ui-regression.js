@@ -124,7 +124,13 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Mobile bulk upload must fit the viewport');
       await action(dialog,'Close').click();
       await page.setViewportSize({width:1440,height:900});checks++;
-      await page.locator('.studio-language-controls select').selectOption('tr');
+      const language=page.locator('.studio-language-controls select');
+      assert.equal(await language.evaluate(el=>getComputedStyle(el).borderRadius),'9px');
+      await language.focus();
+      await language.press('Alt+ArrowDown');
+      await language.press('Escape');
+      assert.equal(await language.inputValue(),'en');
+      await language.selectOption('tr');
       await page.waitForFunction(()=>document.querySelector('.visibility-card h3')?.textContent==='Yayınlama');
       const publish=page.locator('.visibility-card .visibility-group input').first();
       if(await publish.isChecked())await publish.uncheck();
@@ -510,6 +516,15 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         const ctx=await session(locale,width,height);
         try{
           const p=await ctx.newPage();await p.goto(origin+'/');
+          if(locale==='de'){
+            const italic=p.locator('.hero-heading h1 em');
+            await italic.waitFor();
+            assert.ok(await italic.evaluate(el=>{
+              const style=getComputedStyle(el);
+              return style.overflow==='visible' && parseFloat(style.paddingBottom)>=parseFloat(style.fontSize)*.15;
+            }),'German headline needs descender space at '+width);
+            checks++;
+          }
           await p.locator('.creative-home-gallery').scrollIntoViewIfNeeded();
           const comp=p.locator('.creative-editorial-composition');await comp.waitFor();
           await p.evaluate(()=>document.fonts.ready);
