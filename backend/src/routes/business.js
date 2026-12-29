@@ -1,3 +1,4 @@
+import {history,localDay,reasons,sources} from '../../../frontend/lib/sales.js';
 import {kitServices,visualService,imageCounts} from '../../../frontend/lib/quote-brief.js';
 import {editRates} from '../commission-rates.js';
 import {randomUUID} from 'node:crypto';
@@ -9,6 +10,7 @@ const amount=z.number().int().min(0).max(9999999999);
 const fields=z.object({
   status:z.enum(['new','contacted','negotiating','in_progress','completed','declined']),
   folder:z.enum(['inbox','archive','trash']),read:z.boolean(),notes:stringField({max:5000}),
+  paymentDate:z.iso.date(),lossReason:z.enum(['',...Object.keys(reasons)]),salesSource:z.enum(['',...Object.keys(sources)]),
   due:date,reminder:date,workTitle:stringField({trim:true,max:150}),team:stringField({trim:true,max:100}),
   campaign:z.string().regex(/^[a-z0-9-]{0,100}$/),
   currency:z.enum(['EUR','USD','TRY','GBP']),quantity:z.number().int().min(1).max(100),
@@ -35,7 +37,7 @@ function writeLead(data,value,convert=false){
   Object.assign(data.studio,{notes,reminder,prospect:convert?null:details});
   if(convert)data.studio.originLead=details;
 }
-const defaults={campaign:'',folder:'inbox',read:false,notes:'',due:'',reminder:'',team:'',workTitle:'',
+const defaults={lossReason:'',salesSource:'',campaign:'',folder:'inbox',read:false,notes:'',due:'',reminder:'',team:'',workTitle:'',
   currency:'EUR',quantity:1,unit:0,extras:0,discount:0,paid:0,revision:0};
 function item(row){
   const {studio,...brief}=JSON.parse(row.data);
@@ -93,11 +95,17 @@ export function createBusinessModule({db,auth,json,parseBody,fail}){
       }else if(before.prospect&&(!changes.folder||Object.keys(changes).length!==1||changes.folder==='archive')){
         fail(400,'Use the prospect editor.');
       }
-      const {status=before.status,...patch}=jobChanges;
+      const {status=before.status,paymentDate,...patch}=jobChanges;
       const next={...before,...patch};
       if(next.unit*next.quantity+next.extras-next.discount<next.paid)fail(400,'Check amounts.');
       if(next.reminder&&next.due&&next.reminder>next.due)fail(400,'Check reminder.');
       if(before.paid>0&&before.currency!==next.currency)fail(400,'Clear payments before changing currency.');
+      const today=localDay(new Date());
+      if(paymentDate&&(paymentDate>today||paymentDate<'1000-01-01'||before.paid===next.paid))fail(400,'Check payment date.');
+      if(before.paid!==next.paid){
+        patch.receipts=[...history(before),{amount:next.paid-before.paid,date:paymentDate||today,currency:next.currency}];
+      }
+      if(status!=='declined')patch.lossReason='';
       data.studio={...data.studio,...patch,revision:before.revision+1};
       const encoded=JSON.stringify(data);
       await db.prepare('UPDATE inquiries SET data=?,status=? WHERE id=?').run(encoded,status,id);

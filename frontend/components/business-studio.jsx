@@ -3,9 +3,11 @@ import {useEffect,useRef,useState} from 'react';
 import {rightsCopy} from '../lib/acquisition-copy.js';
 import {acquisitionState} from '../lib/acquisition.js';
 import {Prospects,LeadEditor,LeadRow,Source} from './prospects';
+import Sales from './sales';
+import {sources,reasons,localDay} from '../lib/sales.js';
 import Proposal from './proposal-dialog';
 import Simulator from './commission-simulator';
-import {UserPlus,FileText,Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
+import {ChartNoAxesCombined,UserPlus,FileText,Calculator,Archive,CalendarDays,Inbox,Users,Trash2,ReceiptText,ChevronLeft,ChevronRight,X} from 'lucide-react';
 import {useAdminPreferences} from './admin-language';
 import {quoteCopy} from '../lib/quote-copy.js';
 import {visualService} from '../lib/quote-brief.js';
@@ -16,7 +18,7 @@ import './business-studio.css';
 const api='/api/admin/business';
 const tabs={
   inbox:[Inbox,'Inbox','Gelen kutusu'],prospects:[UserPlus,'Prospects','Adaylar'],clients:[Users,'Clients','Müşteriler'],quotes:[ReceiptText,'Quotes','Teklifler'],
-  calendar:[CalendarDays,'Delivery calendar','Teslim takvimi'],archive:[Archive,'Archive','Arşiv'],trash:[Trash2,'Trash','Çöp kutusu']
+  sales:[ChartNoAxesCombined,'Sales','Satışlar'],calendar:[CalendarDays,'Delivery calendar','Teslim takvimi'],archive:[Archive,'Archive','Arşiv'],trash:[Trash2,'Trash','Çöp kutusu']
 };
 function useCopy(){
   const {locale,t}=useAdminPreferences();
@@ -205,12 +207,14 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
   const [pdf,showPDF]=useState(false);
   const [sim,showSim]=useState(false);
   const [form,set]=useState(()=>toEditor(row));
+  const [paymentDate,setPaymentDate]=useState(()=>localDay(new Date()));
   const changes=changedFields(row,form),dirty=Object.keys(changes).length>0;
+  if('paid' in changes)changes.paymentDate=paymentDate;
   const field=k=>({value:form[k],onChange:e=>set({...form,[k]:e.target.value})});
   const q=quote(form),cost=n=>money(n,form.currency,locale);
   const reference = row.referenceSlug && projects.find(p=>p.slug===row.referenceSlug && p.published && !p.deleted);
   const trash=row.folder==='trash';
-  const issue=!q?l('Check amounts, quantity and payments. Use up to two decimal places.','Tutarları, adedi ve ödemeyi kontrol et. En fazla iki ondalık basamak kullan.'):
+  const issue='paid' in changes&&(!paymentDate||paymentDate>localDay(new Date())||paymentDate<'1000-01-01')?l('Check the payment date.','Ödeme tarihini kontrol et.'):!q?l('Check amounts, quantity and payments. Use up to two decimal places.','Tutarları, adedi ve ödemeyi kontrol et. En fazla iki ondalık basamak kullan.'):
     form.reminder&&form.due&&form.reminder>form.due?l('Reminder must be on or before delivery.','Hatırlatma teslimden sonra olamaz.'):'';
   const title=row.name+(row.company?' / '+row.company:'');
   const move=folder=>save({folder},true);
@@ -244,7 +248,15 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
         <button className="biz-danger" disabled={busy} onClick={()=>{if(window.confirm(title+' · '+row.email+'\n'+l('Permanently delete this inquiry and its notes and payment records? This cannot be undone.','Bu talep, notları ve ödeme kayıtları kalıcı olarak silinsin mi? Bu işlem geri alınamaz.')))remove();}}>{l('Delete permanently','Kalıcı olarak sil')}</button>}
     </div>
     <fieldset disabled={busy||trash} className="biz-fields">
-      <label>{l('Status','Durum')}<select {...field('status')}>{Object.entries(stages).map(([key,label])=><option value={key} key={key}>{l(...label)}</option>)}</select></label>
+      <label>{l('Status','Durum')}<select aria-label={l('Status','Durum')} {...field('status')}>{Object.entries(stages).map(([key,label])=><option value={key} key={key}>{l(...label)}</option>)}</select></label>
+      {form.status==='declined'&&<label>{l('Loss reason','Kayıp nedeni')}<select aria-label={l('Loss reason','Kayıp nedeni')} {...field('lossReason')}>
+        <option value="">{l('Unspecified','Belirtilmedi')}</option>
+        {Object.entries(reasons).map(([k,v])=><option key={k} value={k}>{l(...v)}</option>)}
+      </select></label>}
+      <label>{l('Source','Kaynak')}<select aria-label={l('Source','Kaynak')} {...field('salesSource')}>
+        <option value="">{l('Automatic','Otomatik')}</option>
+        {Object.entries(sources).map(([k,v])=><option key={k} value={k}>{l(...v)}</option>)}
+      </select></label>
       <label>{l('Project title','Proje başlığı')}<input {...field('workTitle')} maxLength={150} placeholder="Sweden - Blomsterkrans"/></label>
       <label>{l('Team','Takım')}<input {...field('team')} maxLength={100}/></label>
       <label>{l('Delivery date','Teslim tarihi')}<input type="date" {...field('due')} min="1000-01-01" max="9999-12-31"/></label>
@@ -266,6 +278,10 @@ function Job({projects,row,busy,close,save,remove,draft,error,saved}){
       <label>{row.rights?l('Quantity','Adet'):l('Designs','Tasarım adedi')}<input type="number" min="1" max="100" {...field('quantity')}/></label>
       {Object.entries({unit:['Unit price','Birim fiyat'],extras:['Extras','Ek hizmetler'],discount:['Discount','İndirim'],paid:['Received to date','Toplam tahsilat']}).map(([key,label])=>
         <label key={key}>{l(...label)}<input inputMode="decimal" placeholder="0.00" {...field(key)}/></label>)}
+      {'paid' in changes&&<label className="biz-wide">{l('Payment date','Ödeme tarihi')}
+        <input type="date" value={paymentDate} min="1000-01-01" max={localDay(new Date())} onChange={e=>setPaymentDate(e.target.value)}/>
+        {q&&<small>{l('Change in receipts','Tahsilat farkı')} · {cost(q.received-row.paid)}</small>}
+      </label>}
       {row.paid>0&&<small className="biz-wide">{l('Currency locked while payments are recorded.','Tahsilat kayıtlıyken para birimi değiştirilemez.')}</small>}
       {q&&<div className="biz-ledger biz-wide" aria-live="polite">
         <span>{l('Total','Toplam')} <b>{cost(q.total)}</b></span>
@@ -373,7 +389,7 @@ export default function BusinessStudio({projects,model,draft,busy,setBusy,notify
       <div className="biz-line biz-tabs">
         {Object.entries(tabs).map(([key,[Icon,en,tr]])=><button key={key} aria-pressed={view===key} onClick={()=>{setView(key);setStage('all');setQuery('');}}><Icon size={16}/>{l(en,tr)}</button>)}
       </div>
-      {view==='prospects'?<Prospects copy={{l,date}} {...{rows,today,open,busy}} add={()=>setModal({lead:true})}/>:view==='calendar'?<Calendar items={scheduled} open={open} today={today}/>:<>
+      {view==='sales'?<Sales copy={{l,locale,date}} {...{rows,open}}/>:view==='prospects'?<Prospects copy={{l,date}} {...{rows,today,open,busy}} add={()=>setModal({lead:true})}/>:view==='calendar'?<Calendar items={scheduled} open={open} today={today}/>:<>
         <div className="biz-line biz-search">
           <input type="search" aria-label={l('Search jobs','İşlerde ara')} placeholder={l('Search clients, briefs or notes','Müşteri, iş özeti veya not ara')} value={query} onChange={e=>setQuery(e.target.value)}/>
           {view!=='clients'&&<select aria-label={l('Filter status','Duruma göre filtrele')} value={stage} onChange={e=>setStage(e.target.value)}>

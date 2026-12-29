@@ -124,3 +124,21 @@ test('social-only prospects stay private, follow up and convert once on the same
   await assert.rejects(edit(4,changes));
   assert.equal((await call('GET')).data.items.length,1);
 });
+
+test('receipts capture only differences, with server validation and stable currency history',async t=>{
+  const {call}=setup(t);
+  const {data:{id}}=await call('POST',contact);
+  const edit=(revision,changes)=>call('PATCH',{revision,changes},id);
+  await assert.rejects(edit(0,{receipts:[]}));
+  await assert.rejects(edit(0,{unit:300,paid:100,paymentDate:'9999-01-01'}));
+  await edit(0,{unit:300,paid:100,paymentDate:'2024-01-30',salesSource:'referral'});
+  await edit(1,{paid:250,paymentDate:'2024-02-02'});
+  await edit(2,{notes:'unchanged payment'});
+  await edit(3,{paid:0,paymentDate:'2024-03-03'});
+  const {data:r}=await edit(4,{currency:'USD',paid:70,status:'declined',lossReason:'timing'});
+  assert.equal(r.salesSource,'referral');
+  assert.deepEqual(r.receipts.map(p=>[p.amount,p.currency]),[[100,'EUR'],[150,'EUR'],[-250,'EUR'],[70,'USD']]);
+  assert.equal(r.receipts[1].date,'2024-02-02');
+  assert.equal(r.lossReason,'timing');
+  assert.equal((await edit(5,{status:'completed'})).data.lossReason,'');
+});
