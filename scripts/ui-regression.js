@@ -421,6 +421,22 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
         await sim.getByRole('button',{name:'Apply to draft'}).click();
         await sim.getByRole('button',{name:'Replace amounts'}).click();
         assert.match(await owner.locator('.biz-ledger').innerText(),/8[.,]77/);
+        await owner.getByRole('button',{name:'PDF proposal'}).click();
+        const offer=owner.locator('.offer-sheet');
+        await offer.getByRole('button',{name:'Türkçe'}).click();
+        assert.match(await offer.locator('textarea').inputValue(),/Öncelikli/);
+        const pdfButton=offer.getByRole('button',{name:'Download PDF'});
+        await offer.locator('canvas').waitFor({timeout:8000});
+        assert.ok(await offer.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+        const [download]=await Promise.all([owner.waitForEvent('download',{timeout:12000}),pdfButton.click()]);
+        assert.match(download.suggestedFilename(),/^KRM-.*-TR\.pdf$/);
+        const pdf=await (await import('node:fs/promises')).readFile(await download.path());
+        assert.ok(pdf.toString('ascii',0,8)==='%PDF-1.7'&&pdf.length>10000);
+        assert.ok(pdf.includes(Buffer.from('Öncelikli','utf16le').swap16().toString('hex')));
+        await offer.locator('textarea').fill('line\n'.repeat(9));
+        await offer.getByRole('alert').waitFor({timeout:3000});
+        assert.ok(await pdfButton.isDisabled());
+        console.log('PASS bilingual mobile proposal, PDF download, text layer and overflow guard');
         console.log('PASS commission simulator: rates, discount, mobile, overwrite guard and ledger');
         checks++;
       }finally{await review.close();}

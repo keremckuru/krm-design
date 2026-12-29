@@ -85,6 +85,7 @@ export function changedFields(row,form){
     const value=priceFields.includes(key)?cents(form[key],key==='paid'?11:8):key==='quantity'?Number(form[key]):form[key];
     if(value!==row[key])changes[key]=value;
   }
+  if(form.quoteScope&&form.quoteScope!==row.quoteScope)changes.quoteScope=form.quoteScope;
   return changes;
 }
 export function totals(rows){
