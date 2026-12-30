@@ -64,9 +64,9 @@ html[data-motion-paused=true] :is(.ultra-hero,.bento-grid,.dynamic-marquee) {
 @media (max-width: 1024px) {
     .site-header {
         box-sizing: border-box;
-        display: flex;
-        flex-wrap: nowrap;
-        justify-content: flex-start;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        grid-template-rows: auto;
         align-items: center;
         height: auto;
         min-height: calc(56px + env(safe-area-inset-top));
@@ -77,8 +77,16 @@ html[data-motion-paused=true] :is(.ultra-hero,.bento-grid,.dynamic-marquee) {
     .site-header .hamburger-btn { display: flex; align-items: center; flex: 0 0 44px; min-height:44px; }
     .site-header .wordmark { flex: 0 0 44px; min-height:44px; display:grid; place-items:center; }
     .site-header .logo-img { width: 40px; height: 40px; object-fit: contain; }
-    .site-header .header-actions { margin-inline-start:auto; min-width:0; }
-    .site-header .preference-controls { flex-wrap:nowrap; gap:4px; }
+    .site-header > .header-actions {
+        margin: 0;
+        min-width: 0;
+        justify-content: flex-end;
+        padding-inline-end: 4px;
+    }
+    .site-header .header-actions .language-control { min-width:0; flex:0 1 auto; }
+    .site-header .header-actions .language-control .language-select-trigger { max-width:min(100%,150px); min-width:0; }
+    .site-header > .hamburger-btn { margin:0; width:44px; height:44px; }
+    .site-header .preference-controls { min-width:0; flex-wrap:nowrap; gap:8px; }
     .site-header .language-select-trigger { max-width:min(38vw,150px); min-height:44px; }
     .site-header .language-select-trigger [data-slot=select-value] { overflow: hidden; text-overflow:ellipsis; }
     .site-header .theme-toggle { flex:0 0 44px; min-width:44px; min-height:44px; }
