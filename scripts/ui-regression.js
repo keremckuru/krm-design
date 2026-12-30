@@ -405,6 +405,15 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       const compact=page.locator('.project-contact-compact');
       await compact.waitFor();
       assert.ok(await page.locator('.site-header').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      for(const width of [320,360,393,430,768,390]){
+        await page.setViewportSize({width,height:844});
+        const controls=await page.locator('.site-header').evaluate(el=>
+          ['.wordmark','.project-contact-compact','.language-select-trigger','.theme-toggle','.hamburger-btn']
+            .map(selector=>{const {left,right,width}=el.querySelector(selector).getBoundingClientRect();return {left,right,width};}));
+        assert.ok(controls.every((b,i)=>b.width>=44&&b.left>=0&&b.right<=width&&(!i||b.left-controls[i-1].right>=4)),
+          'Mobile header spacing '+width+' '+JSON.stringify(controls));
+      }
+      console.log('PASS mobile header contact, language, theme and menu spacing');
       await compact.click();
       await page.locator('.qb-caption a').waitFor();
       assert.match(await page.locator('.qb-caption a').innerText(),/↗/);
