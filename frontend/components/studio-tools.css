@@ -54,3 +54,11 @@ main.admin .krm-drop label {position:relative;overflow:hidden;}
   main.admin .krm-tools .krm-next {margin-left:0}
   main.admin .krm-tools button, main.admin .krm-dialog button {min-height:44px;}
 }
+.krm-dialog .krm-package {padding:10px 12px 14px}
+.krm-dialog .krm-package :is(span,small),.krm-dialog .krm-package-image small {font-size:12px;opacity:.78}
+.krm-dialog .krm-package-name {justify-content:space-between}
+.krm-dialog .krm-package-name strong {min-width:0}
+.krm-dialog .krm-package-image {display:flex;align-items:center;gap:14px;margin:12px 0;padding:10px;border:1px solid var(--studio-line);border-radius:12px}
+.krm-dialog .krm-package-image img {width:76px;height:76px;object-fit:contain;border-radius:6px;background:var(--studio-soft)}
+.krm-dialog .krm-package-image figcaption {display:grid;gap:4px;min-width:0}
+.krm-dialog .krm-package-source[open] summary {margin-bottom:4px}
