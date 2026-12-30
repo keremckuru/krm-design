@@ -6,6 +6,7 @@ import {useAdminPreferences} from './admin-language';
 import {batchMetadata,createFolderDraft,droppedFiles,groupFiles,mergeImport,metadata,parseStudioJSON,projectTemplate,slugify} from '../lib/studio-tools.js';
 import {optimizeArtwork} from '../lib/optimize-artwork.js';
 import {uploadArtwork} from '../lib/transfers.js';
+import {readProjectPackage,matchInspiration,attachInspiration} from '../lib/project-package.js';
 import './studio-tools.css';
 
 function useLabels(){
@@ -51,37 +52,131 @@ export function StudioDialog(props){
   </dialog>;
 }
 
-function ImportPanel({project,original,apply,list,trash}){
+function PackageImage({file,heading}) {
+  const [src,setSrc]=useState('');
+  useEffect(()=>{
+    const url=URL.createObjectURL(file);
+    setSrc(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[file]);
+  return <figure className="krm-package-image">
+    {src&&<img src={src} alt=""/>}
+    <figcaption><strong>{heading}</strong><small>{file.name}</small></figcaption>
+  </figure>;
+}
+
+function ImportPanel({project,original,apply,list,trash,busy,setBusy}){
   const {l}=useLabels();
   const [raw,setRaw]=useState(''),[copied,setCopied]=useState('');
-  let next,patch,error;
+  const [pack,setPack]=useState(null),[problem,setProblem]=useState(''),[progress,setProgress]=useState('');
+  const [copyStatus,setCopyStatus]=useState('');
+  const locked=useRef(false),confirmed=useRef(new Map());
+  let next,patch,error,files=[];
   if(raw.trim()){
     try{
       patch=parseStudioJSON(raw);
+      if(pack) files=matchInspiration(patch,pack.images);
       next=mergeImport(project,patch,original);
       if(!original&&next.slug&&[...list,...trash].some(row=>row.slug===next.slug))error=l('URL is already used. Change slug.','URL kullanımda. Slug alanını değiştir.');
     }catch(e){error=l('Check field','Alanı kontrol et')+' · '+e.message;}
   }
+  function reset(){
+    confirmed.current.clear();setPack(null);setRaw('');setProblem('');setCopyStatus('');
+  }
+  async function select(items){
+    if(busy||locked.current||!items.length)return;
+    const file=items[0];
+    if(items.length!==1||!file.name.toLowerCase().endsWith('.zip')){
+      setProblem(l('Choose one ZIP file.','Tek bir ZIP dosyası seç.'));return;
+    }
+    locked.current=true;setBusy(true);setProblem('');
+    setProgress(l('Reading package…','Paket okunuyor…'));
+    try{
+      const data=await readProjectPackage(file);
+      const sources=matchInspiration(parseStudioJSON(data.raw),data.images);
+      const images=new Map();
+      for(const [i,image] of sources.entries()){
+        setProgress(l('Preparing','Hazırlanıyor')+' · '+image.name);
+        images.set(i+1,await optimizeArtwork(image));
+      }
+      setRaw(data.raw);setCopyStatus('');
+      setPack({name:file.name,images,instagram:data.instagram});
+    }catch(e){
+      setProblem(l('Could not open package. Check the ZIP and its files.','Paket açılamadı. ZIP içeriğini kontrol et.')+' · '+e.message);
+    }finally{
+      setProgress('');setBusy(false);locked.current=false;
+    }
+  }
+  async function submit(){
+    if(busy||locked.current||!next||error||(!pack&&problem))return;
+    if(!files.length){apply(next);return;}
+    locked.current=true;setBusy(true);setProblem('');
+    try{
+      const result=await attachInspiration(next,files,confirmed.current,uploadArtwork,
+        (i,n)=>setProgress(l('Uploading','Yükleniyor')+' · '+i+' / '+n));
+      apply(result);
+    }catch(e){
+      setProblem(l('Editor unchanged. Retry here to reuse confirmed uploads. Closing may leave unattached files.',
+        'Editör değişmedi. Yüklenenleri korumak için burada tekrar dene. Kapatırsan bazı dosyalar projeye bağlanmayabilir.')+' '+e.message);
+    }finally{
+      setProgress('');setBusy(false);locked.current=false;
+    }
+  }
+  async function copyCaption(){
+    const caption=pack.instagram.split(/^─{3,}.*$/m)[0].trim();
+    try{await navigator.clipboard.writeText(caption);setCopyStatus(l('Copied','Kopyalandı'));}
+    catch{setCopyStatus(l('Select the text below.','Aşağıdaki metni seç.'));}
+  }
   return <>
-    <p>{l('Paste JSON to update this editor. Only supplied fields change. Inspiration is appended. Nothing is saved or published here.',
-      'JSON’u yapıştır. Yalnızca gönderdiğin alanlar değişir. İlham blokları sona eklenir. Bu işlem kaydetmez veya yayımlamaz.')}</p>
-    <details><summary>{l('Example and supported fields','Örnek ve desteklenen alanlar')}</summary>
-      <pre>{JSON.stringify(sample,null,2)}</pre>
-      <p>{l('Optional Instagram post URL (instagramUrl). Separate brands with ×. Upload images in the editor.',
-        'Instagram bağlantısı (instagramUrl) isteğe bağlıdır. Markaları × ile ayır. Görselleri editörde yükle.')}</p>
-      <button onClick={async()=>{try{await navigator.clipboard.writeText(JSON.stringify(sample,null,2));setCopied(l('Copied','Kopyalandı'));}catch{setCopied(l('Select and copy the example above.','Yukarıdaki örneği seçip kopyala.'));}}}>{copied||l('Copy example','Örneği kopyala')}</button>
+    {!pack?<div className="krm-drop krm-package" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();select(e.dataTransfer.files);}}>
+      <div className="krm-buttons">
+        <label><FolderUp size={16}/>{l('Choose ZIP','ZIP seç')}
+          <input disabled={busy} type="file" accept=".zip,application/zip" onChange={e=>{select(e.target.files);e.target.value='';}}/>
+        </label>
+        <span>{l('or drop it here','veya buraya bırak')}</span>
+      </div>
+      <small>project.json + inspiration-01.png, 02… · JPG / PNG / WebP · 48 MB</small>
+    </div>:<>
+      <div className="krm-buttons krm-package-name"><strong>{pack.name}</strong>
+        <button disabled={busy} onClick={reset}>{l('Remove package','Paketi kaldır')}</button>
+      </div>
+      {files.map((file,i)=><PackageImage key={i} file={file} heading={patch.contentBlocks[i].heading}/>)}
+      {pack.instagram&&<details>
+        <summary>{l('Instagram notes · private','Instagram notları · özel')}</summary>
+        <button disabled={busy} onClick={copyCaption}>{copyStatus||l('Copy caption','Açıklamayı kopyala')}</button>
+        <pre>{pack.instagram}</pre>
+      </details>}
+      <p>{l('Apply to upload the images and append the new blocks. Review before saving.',
+        'Uyguladığında görseller yüklenir ve yeni ilham blokları sona eklenir. Kaydetmeden önce kontrol et.')}</p>
+    </>}
+    {!pack&&<>
+      <p>{l('Or paste JSON. Only supplied fields change. Inspiration is appended. Nothing is saved or published here.',
+        'Veya JSON yapıştır. Yalnızca gönderdiğin alanlar değişir. İlham blokları sona eklenir. Bu işlem kaydetmez veya yayımlamaz.')}</p>
+      <details><summary>{l('Example and supported fields','Örnek ve desteklenen alanlar')}</summary>
+        <pre>{JSON.stringify(sample,null,2)}</pre>
+        <p>{l('Optional Instagram post URL (instagramUrl). Separate brands with ×. ZIP images follow inspiration order, starting at 01.',
+          'Instagram bağlantısı (instagramUrl) isteğe bağlıdır. Markaları × ile ayır. ZIP görsellerini ilham sırasına göre 01’den başlayarak numaralandır.')}</p>
+        <button onClick={async()=>{try{await navigator.clipboard.writeText(JSON.stringify(sample,null,2));setCopied(l('Copied','Kopyalandı'));}catch{setCopied(l('Select and copy the example above.','Yukarıdaki örneği seçip kopyala.'));}}}>{copied||l('Copy example','Örneği kopyala')}</button>
+      </details>
+    </>}
+    <details open={!pack||!!error||!raw.trim()} className="krm-package-source">
+      <summary>{l('Edit JSON','JSON düzenle')}</summary>
+      <label>JSON<textarea disabled={busy} rows={7} value={raw} maxLength={250001} spellCheck={false} placeholder={'{ "title": "Nar", "brand": "adidas" }'} onChange={e=>{setRaw(e.target.value);setProblem('');}}/></label>
     </details>
-    <label>JSON<textarea rows={7} value={raw} maxLength={250001} spellCheck={false} placeholder={'{ "title": "Nar", "brand": "adidas" }'} onChange={e=>setRaw(e.target.value)}/></label>
+    {problem&&<p role="alert">{problem}</p>}
     {error&&<p role="alert">{error}</p>}
     {next&&!error&&<div className="krm-preview">
       <strong>{next.title} · /{next.slug}</strong>
       {Object.entries(patch).filter(([key])=>!['brandIdentity','slug'].includes(key)).map(([key,value])=>
         <div key={key}><small>{key}</small><span>{key==='palette'?Object.values(value).flat().map((hex,i)=><span key={i}><i style={{backgroundColor:hex}}/>{hex} </span>)
         :key==='contentBlocks'?value.map(b=>b.heading+' — '+b.description).join('\n'):key==='kitCollection'?value.title+' / '+value.role:String(value)}</span></div>)}
-      {patch.contentBlocks&&<p>{l('Add an image to each new inspiration block before saving.','Kaydetmeden önce her yeni ilham bloğuna bir görsel ekle.')}</p>}
+      {patch.contentBlocks&&!pack&&<p>{l('Add an image to each new inspiration block before saving.','Kaydetmeden önce her yeni ilham bloğuna bir görsel ekle.')}</p>}
       {original&&patch.slug&&<p>{l('Existing URL stays unchanged.','Mevcut URL korunur.')}</p>}
     </div>}
-    <footer><button className="krm-primary" disabled={!next||!!error} onClick={()=>apply(next)}>{l('Apply to editor','Editöre uygula')}</button></footer>
+    <footer>
+      <span role="status">{progress}</span>
+      <button className="krm-primary" disabled={busy||!next||!!error||(!pack&&!!problem)} onClick={submit}>{l('Apply to editor','Editöre uygula')}</button>
+    </footer>
   </>;
 }
 

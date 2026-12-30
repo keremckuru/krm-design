@@ -1,3 +1,4 @@
+import {archive} from './project-zip-fixture.js';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
@@ -66,6 +67,45 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await action(tools,'Undo').click();assert.equal(await title.innerText(),selectedTitle);
       await action(tools,'Redo').click();assert.equal(await title.innerText(),'Studio test title');
       await action(tools,'Undo').click();checks++;
+      // The real upload service never receives these requests. Test the editor,
+      // WebP conversion and transfer flow on loopback with a synthetic ticket.
+      const zipData=archive([
+        ['project.json',JSON.stringify({title:'ZIP preview',inspiration:[{heading:'Sky',description:'Blue'}]})],
+        ['inspiration-01.png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')],
+        ['instagram.txt','Private caption']
+      ]);
+      const zip={name:'project.zip',mimeType:'application/zip',buffer:Buffer.from(await zipData.arrayBuffer())};
+      const uploadURL=origin+'/test-studio-zip-transfer';
+      let sent=0;
+      await page.route(origin+'/api/transfers',route=>route.fulfill({json:{url:uploadURL,token:'fixture'}}),{times:1});
+      await page.route(uploadURL,route=>{
+        sent++;
+        assert.ok(route.request().postDataBuffer().includes('inspiration-01.webp'));
+        return route.fulfill({json:{url:'/api/media/abcd.webp',width:1,height:1}});
+      },{times:1});
+      await action(tools,'Import from ChatGPT').click();
+      await dialog.locator('input[type=file]').setInputFiles({...zip,buffer:Buffer.from('invalid')});
+      await dialog.getByRole('alert').waitFor();
+      assert.equal(await action(dialog,'Apply to editor').isDisabled(),true);
+      await dialog.locator('input[type=file]').setInputFiles(zip);
+      await dialog.locator('.krm-package-image img').waitFor();
+      assert.equal(await dialog.locator('figcaption strong').innerText(),'Sky');
+      for(const width of [390,1440]){
+        await page.setViewportSize({width,height:850});
+        assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      }
+      assert.equal(sent,0);
+      const before=await page.locator('.content-block-editor').count();
+      await action(dialog,'Apply to editor').click();
+      await dialog.waitFor({state:'hidden',timeout:10000});
+      assert.equal(sent,1);
+      assert.equal(await title.innerText(),'ZIP preview');
+      assert.equal(await page.locator('.content-block-editor').count(),before+1);
+      assert.equal(await page.locator('.content-block-editor').last().locator('.block-image-description input').first().inputValue(),'Sky');
+      await action(tools,'Undo').click();
+      assert.equal(await page.locator('.content-block-editor').count(),before);
+      assert.equal(await title.innerText(),selectedTitle);
+      await page.setViewportSize({width:1440,height:900});checks++;
       await action(tools,'Templates').click();
       await action(dialog,'Jordan').click();
       assert.equal(await page.locator('.brand-editor input').first().inputValue(),'Jordan');
