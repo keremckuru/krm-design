@@ -422,6 +422,21 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
       await report.getByText('Trending projects',{exact:true}).waitFor();
       console.log('PASS responsive analytics layout, navigation and country report');
     }finally{await social.close();}
+    const world=await session('en',390,844,false,true);
+    try{
+      const page=await world.newPage();
+      await page.goto(origin+'/world');
+      const countries=page.locator('#world-country-list button');
+      await countries.first().waitFor();
+      const selection=page.locator('#world-country-list [aria-pressed="true"], .country-summary, .team-preview');
+      assert.equal(await selection.count(),0);
+      await page.locator('.reset-globe').click();
+      assert.equal(await selection.count(),0);
+      await countries.first().click();
+      await page.locator('.country-summary').waitFor();
+      assert.equal(await countries.first().getAttribute('aria-pressed'),'true');
+      console.log('PASS world map starts unselected and shows details on selection');
+    }finally{await world.close();}
     // End-to-end inquiry on an isolated mobile browser. No external submissions.
     console.log('Checking mobile contact form');
     const lead=await session('en',390,844,false,true);
