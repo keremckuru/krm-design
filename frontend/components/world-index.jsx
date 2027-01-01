@@ -52,7 +52,7 @@ export function WorldIndex({ projects }) {
     const [angle, setAngle] = useState(20);
     const [zoom, setZoom] = useState(1);
     const [latitude, setLatitude] = useState(20);
-    const [selected, setSelected] = useState(projects[0]?.country || 'Türkiye');
+    const [selected, setSelected] = useState('');
     const [hover, setHover] = useState('');
     const [failed, setFailed] = useState(false);
     const [mode, setMode] = useState('globe');
@@ -186,7 +186,7 @@ export function WorldIndex({ projects }) {
             const fillHasProj = hexToRgba(themeColors.ink, 0.50);
             const fillHov = hexToRgba(themeColors.ink, 0.90);
 
-            ctx.fillStyle = geography(name) === geography(selected) ? themeColors.acid : name === hover ? fillHov : countries.some(country => geography(country) === geography(name)) ? fillHasProj : fillEmpty;
+            ctx.fillStyle = selected && geography(name) === geography(selected) ? themeColors.acid : name === hover ? fillHov : countries.some(country => geography(country) === geography(name)) ? fillHasProj : fillEmpty;
             ctx.strokeStyle = hexToRgba(themeColors.paper, 0.6);
             ctx.lineWidth = 0.5;
             ctx.fill(path);
@@ -245,7 +245,14 @@ export function WorldIndex({ projects }) {
                         <button aria-label={t("Zoom out")} disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom - .25))}>−</button>
                         <output>{Math.round(zoom * 100)}%</output>
                         <button aria-label={t("Zoom in")} disabled={zoom >= 2.5} onClick={() => setZoom(Math.min(2.5, zoom + .25))}>+</button>
-                        <button className="reset-globe" onClick={() => { choose(selected); setZoom(1); }}><T>{"Reset view"}</T></button>
+                        <button className="reset-globe" onClick={() => {
+                            setZoom(1);
+                            if (selected) choose(selected);
+                            else {
+                                cancelFocus();
+                                orient({ angle: 20, latitude: 20 });
+                            }
+                        }}><T>{"Reset view"}</T></button>
                     </div>
                 </div>
             )}
@@ -256,20 +263,22 @@ export function WorldIndex({ projects }) {
                 </div>
                 <input className="country-search" aria-label={t("Find a country")} placeholder={t("Find a country…")} value={search} onChange={e => setSearch(e.target.value)} />
                 <CountryPicker countries={countries} selected={selected} choose={choose} search={search}/>
-                <h2>{t(selected)} {countryIdentifier(selected) && <CountryFlag key={selected} iso={countryIdentifier(selected)} />}</h2>
-                <p className="country-summary">{t('Published projects: {count}',{count:projects.filter(p=>p.country===selected).length})}</p>
-                {['National', 'Club'].map(k => (
-                    <section key={k}>
-                        <p className="eyebrow">{t(k === 'National' ? 'National team' : 'Club teams')}</p>
-                        {sortLabels([...new Set(projects.filter(p => p.country === selected && p.kind === k).map(p => p.team))],locale).map(t => (
-                            <Link className="team-preview" key={t} href={'/projects?team='+encodeURIComponent(t)+'&country='+encodeURIComponent(selected)+'&kind='+k}>
-                                <img alt="" loading="lazy" src={publicMediaThumbnailUrl(projects.find(p => p.team === t && p.country===selected && p.kind===k)?.images[0])} />
-                                <strong>{t}</strong><span>{projects.filter(p => p.team === t && p.country===selected && p.kind===k).length} ↗</span>
-                            </Link>
-                        ))}
-                        {!projects.some(p => p.country === selected && p.kind === k) && <p className="muted"><T>{"No published projects yet."}</T></p>}
-                    </section>
-                ))}
+                {selected && <>
+                    <h2>{t(selected)} {countryIdentifier(selected) && <CountryFlag key={selected} iso={countryIdentifier(selected)} />}</h2>
+                    <p className="country-summary">{t('Published projects: {count}',{count:projects.filter(p=>p.country===selected).length})}</p>
+                    {['National', 'Club'].map(k => (
+                        <section key={k}>
+                            <p className="eyebrow">{t(k === 'National' ? 'National team' : 'Club teams')}</p>
+                            {sortLabels([...new Set(projects.filter(p => p.country === selected && p.kind === k).map(p => p.team))],locale).map(t => (
+                                <Link className="team-preview" key={t} href={'/projects?team='+encodeURIComponent(t)+'&country='+encodeURIComponent(selected)+'&kind='+k}>
+                                    <img alt="" loading="lazy" src={publicMediaThumbnailUrl(projects.find(p => p.team === t && p.country===selected && p.kind===k)?.images[0])} />
+                                    <strong>{t}</strong><span>{projects.filter(p => p.team === t && p.country===selected && p.kind===k).length} ↗</span>
+                                </Link>
+                            ))}
+                            {!projects.some(p => p.country === selected && p.kind === k) && <p className="muted"><T>{"No published projects yet."}</T></p>}
+                        </section>
+                    ))}
+                </>}
             </aside>
         </div>
     );
