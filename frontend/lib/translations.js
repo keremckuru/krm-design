@@ -1,3 +1,4 @@
+import {weeklyEditCopy} from './weekly-edit.js';
 import {projectInquiryCopy} from './project-inquiry-copy.js';
 import {renderCopy,renderLocales} from './render-view-copy.js';
 import {paletteCopy} from './palette-copy.js';
@@ -1104,6 +1105,8 @@ for (const [key,value] of Object.entries(portugueseInterface)) {
 }
 function dictionaryEntry(source, locale) {
     if (locale === 'en') return source;
+    const editLabel = weeklyEditCopy(source, locale);
+    if (editLabel) return editLabel;
     const inquiryLabel=projectInquiryCopy(source,locale);if(inquiryLabel)return inquiryLabel;
     const exhibitionLabel=exhibitionCopy(source,locale);if(exhibitionLabel)return exhibitionLabel;
     const paletteLabel=paletteCopy(source,locale);if(paletteLabel)return paletteLabel;
