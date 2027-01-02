@@ -1,3 +1,4 @@
+import {gallerySchema,galleryContext,weeklyGallery,validateGallery} from '../gallery-rotation.js';
 import {collectionsSchema,validateCollections,publicCollectionCatalog} from '../collection-settings.js';
 import { z } from 'zod';
 import {kitCollectionId} from '../../../frontend/lib/kit-collections.js';
@@ -57,9 +58,10 @@ const defaultSeasonal={
     disabled:[]
 };
 
-export function createSettingsModule({ db, auth, fail, json, parseBody }) {
+export function createSettingsModule({ db, auth, fail, json, parseBody, clock=()=>new Date(), analytics=false }) {
   async function publicSettings() {
     const data=JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data);
+    delete data.gallery;
     const exhibition=await publicExhibition(db,data.exhibition);delete data.exhibition;if(exhibition)data.exhibition=exhibition;
     const collectionCatalog=await publicCollectionCatalog(db,data);delete data.collections;if(collectionCatalog!==undefined)data.collectionCatalog=collectionCatalog;
     return json(data);
@@ -69,7 +71,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
     await auth.requireAdmin(req);
     await initializeHomepageHero(db);
     const row = (await db.prepare('SELECT * FROM settings WHERE id=1').get());
-    return json({ seasonal:defaultSeasonal, ...JSON.parse(row.data), revision: row.revision, collectionStudioVersion:1 });
+    return json({ seasonal:defaultSeasonal, ...JSON.parse(row.data), revision: row.revision, collectionStudioVersion:1, galleryContext:await galleryContext(db,clock(),analytics) });
   }
 
   async function save(req) {
@@ -81,6 +83,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       revision: integerField(),
       homepageHero: z.string().regex(/^[a-z0-9-]{1,100}$/).nullable().optional(),
       homepageHeroMode: z.enum(['manual','daily-random']).optional(),
+      gallery: gallerySchema,
       seasonal: seasonalSchema.optional(),
       exhibition: exhibitionSchema,
       collections: collectionsSchema,
@@ -105,6 +108,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       const available=await exhibitionProjects(db,validateSlugs);
       if(available.filter(p=>p.images?.[0]).length!==validateSlugs.length)fail(400,'Choose existing published exhibition projects.');
     }
+    await validateGallery(db,fields.gallery,previous.gallery,fail);
     await validateCollections(db,fields.collections,previous,fail);
     const data={...previous,...fields};
     for(const id of new Set(removeKitCollections||[])){
@@ -122,10 +126,10 @@ export function createSettingsModule({ db, auth, fail, json, parseBody }) {
       revision
     ));
     if (!changed.changes) fail(409, 'Settings changed in another session. Reload before saving.');
-    return json({ ...data, revision: revision + 1, collectionStudioVersion:1 });
+    return json({ ...data, revision: revision + 1, collectionStudioVersion:1, galleryContext:await galleryContext(db,clock(),analytics) });
     });
   }
 
-  async function hero() { return json(await resolveHomepageHero(db)); }
+  async function hero() { return json({...await resolveHomepageHero(db),gallery:await weeklyGallery(db,clock(),analytics)}); }
   return { publicSettings, get, save, hero };
 }

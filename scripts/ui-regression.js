@@ -20,6 +20,21 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
     return ctx;
   }
   try{
+    const gallery=await session('en',1440,900,true);
+    try{
+      const page=await gallery.newPage();
+      await page.goto(origin+'/admin');
+      await page.locator('.studio-nav button[aria-label="Settings"]').click();
+      const panel=page.locator('.krm-rotation');
+      await panel.locator('summary').click();
+      await panel.getByRole('button',{name:'Manual',exact:true}).click();
+      await panel.getByRole('button',{name:'Weekly auto'}).click();
+      await panel.getByRole('button',{name:/Editor.s pool/}).click();
+      await panel.locator('input[type=search]').fill('xyz-nonexistent-gallery-test');
+      await panel.getByText('No matching projects').waitFor();
+      await panel.getByRole('button',{name:'Done',exact:true}).click();
+      console.log('PASS weekly gallery settings and pool search');
+    }finally{await gallery.close();}
     const admin=await session('en',1440,900,true);
     try{
       const page=await admin.newPage();

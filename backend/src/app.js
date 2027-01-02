@@ -96,7 +96,7 @@ export function createApp({
   const media = createMediaModule({ db, mediaDir, storage, auth, fail, json, config });
   const business = createBusinessModule({db,auth,json,parseBody,fail});
   const inquiries = createInquiriesModule({ db, auth, json, parseBody });
-  const settings = createSettingsModule({ db, auth, fail, json, parseBody });
+  const settings = createSettingsModule({ db, auth, fail, json, parseBody, clock, analytics:config.analyticsEnabled===true });
   const transfers = createTransfers({ db, auth, media, config, fail, json, parseBody });
   const statistics = createArchiveStatistics({db,auth,json,config,diagnostics:()=>media.usage.diagnostics()});
 
