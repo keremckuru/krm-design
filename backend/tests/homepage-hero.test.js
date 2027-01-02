@@ -102,3 +102,20 @@ for(const mode of ['local','libsql-memory']) {
   assert.equal(JSON.parse((await db.prepare('SELECT data FROM settings WHERE id=1').get()).data).homepageHero,'hero-b');
  });
 }
+
+test('gallery settings are opt-in for studio clients and private on public reads',async t=>{
+ const {call,db}=await fixture(t,'local');
+ await db.prepare("UPDATE projects SET data=json_set(data,'$.images',json_array('/images/a.webp','/images/b.webp','/images/c.webp'),'$.homepage',1) WHERE slug='hero-a'").run();
+ const studio=await (await call('settings?gallery=1')).json();
+ assert.ok(studio.galleryContext.week);
+ const gallery={mode:'weekly',locks:['hero-a'],pool:['hero-a'],covers:true,seed:0};
+ const saved=await (await call('settings?gallery=1','POST',{...studio,gallery})).json();
+ assert.deepEqual(saved.gallery,gallery);
+ assert.equal(saved.galleryContext.week,studio.galleryContext.week);
+ const visible=await (await call('public-settings','GET',undefined,false)).json();
+ assert.equal(visible.gallery,undefined);
+ assert.equal(visible.galleryContext,undefined);
+ const live=await (await call('homepage-hero','GET',undefined,false)).json();
+ assert.deepEqual(live.gallery[0],{slug:'hero-a',cover:0});
+ assert.equal((await call('settings','POST',{...saved,gallery:{...gallery,pool:['nonexistent']}})).status,400);
+});
