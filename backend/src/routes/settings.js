@@ -71,7 +71,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody, clock=()
     await auth.requireAdmin(req);
     await initializeHomepageHero(db);
     const row = (await db.prepare('SELECT * FROM settings WHERE id=1').get());
-    return json({ seasonal:defaultSeasonal, ...JSON.parse(row.data), revision: row.revision, collectionStudioVersion:1, galleryContext:await galleryContext(db,clock(),analytics) });
+    return json({ seasonal:defaultSeasonal, ...JSON.parse(row.data), revision: row.revision, collectionStudioVersion:1, ...(new URL(req.url).searchParams.get('gallery')==='1'?{galleryContext:await galleryContext(db,clock(),analytics)}:{}) });
   }
 
   async function save(req) {
@@ -126,7 +126,7 @@ export function createSettingsModule({ db, auth, fail, json, parseBody, clock=()
       revision
     ));
     if (!changed.changes) fail(409, 'Settings changed in another session. Reload before saving.');
-    return json({ ...data, revision: revision + 1, collectionStudioVersion:1, galleryContext:await galleryContext(db,clock(),analytics) });
+    return json({ ...data, revision: revision + 1, collectionStudioVersion:1, ...(new URL(req.url).searchParams.get('gallery')==='1'?{galleryContext:await galleryContext(db,clock(),analytics)}:{}) });
     });
   }
 

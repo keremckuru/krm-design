@@ -211,7 +211,7 @@ function AdminWorkspace({identity}) {
             }
             setReady(true);
         });
-        loadTrash(); fetch('/api/settings').then(readResponse).then(s => { setSettings(s); setSavedSettings(JSON.stringify(s)); setSettingsReady(true); }).catch(() => setMsg('Could not load settings. Please refresh before editing.')); return ()=>{active=false;}; }, []);
+        loadTrash(); fetch('/api/settings?gallery=1').then(readResponse).then(s => { setSettings(s); setSavedSettings(JSON.stringify(s)); setSettingsReady(true); }).catch(() => setMsg('Could not load settings. Please refresh before editing.')); return ()=>{active=false;}; }, []);
     const projectDirty = fingerprint(p) !== saved;
     const settingsDirty = settingsReady && JSON.stringify(settings) !== savedSettings;
     const pendingUploads=Boolean(failedUploads?.files?.length);
@@ -372,7 +372,7 @@ function AdminWorkspace({identity}) {
         if(!settingsReady||busy||saveLock.current||uploadLock.current||!settingsDirty)return;
         saveLock.current=true;setBusy(true);
         try{
-            const data=await readResponse(await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)}));
+            const data=await readResponse(await fetch('/api/settings?gallery=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)}));
             setSettings(data);setSavedSettings(JSON.stringify(data));if(settings.removeKitCollections?.length){await load();await loadTrash();}setMsg('Settings saved.');
         }catch(error){setMsg(error.message);}finally{saveLock.current=false;setBusy(false);}
     }

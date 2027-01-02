@@ -24,7 +24,7 @@ export async function runUIRegression({origin,cookie,paletteFixture}){
     try{
       const page=await gallery.newPage();
       await page.goto(origin+'/admin');
-      await page.locator('.studio-nav button[aria-label="Settings"]').click();
+      await page.locator('.studio-nav button[aria-label="Website Settings"]').click();
       const panel=page.locator('.krm-rotation');
       await panel.locator('summary').click();
       await panel.getByRole('button',{name:'Manual',exact:true}).click();
