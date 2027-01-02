@@ -27,7 +27,7 @@ async function ranking(db,week) {
 
 async function projects(db){
   const rows=await db.prepare(`SELECT slug,json_extract(data,'$.team') AS team,
-    json_extract(data,'$.kind') AS kind,json_extract(data,'$.country') AS country,
+    json_extract(data,'$.featured') AS featured,json_extract(data,'$.kind') AS kind,json_extract(data,'$.country') AS country,
     json_extract(data,'$.createdAt') AS createdAt,json_extract(data,'$.designDate') AS designDate,
     json_array_length(data,'$.images') AS size FROM projects
     WHERE published=1 AND deleted=0 AND coalesce(json_extract(data,'$.homepage'),1)=1

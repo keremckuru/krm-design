@@ -37,14 +37,18 @@ export function rotation(projects, config, context) {
   const views=new Map(popular.map((slug,i)=>[slug,i]));
   const recent=p=>Date.parse(p.createdAt||p.designDate)||0;
   const last=p=>history[p.slug]?.week??-1;
-  for(let i=0;i<6;i++){
+  const shuffled=seed>0&&edition?.week===week;
+  // When no flagship is marked, reserve the recent and popular picks before drawing the opener.
+  const reserve=!shuffled && candidates.length>=6 && !candidates.some(p=>p.featured&&fits(p,slots));
+  const order=reserve?[1,2,0,3,4,5]:[0,1,2,3,4,5];
+  for(const i of order){
     if(slots[i])continue;
     const options=candidates.filter(p=>fits(p,slots));
     if(!options.length)break;
     const count=kind=>slots.filter(p=>p?.kind===kind).length;
     const score=p=>[
       Number(last(p)===week-1), Number(count(p.kind)>=3),
-      seed && edition?.week===week ? 0 : i===1 ? -recent(p) : i===2 ? (views.get(p.slug)??Infinity) :
+      shuffled ? 0 : i===0 ? -Number(!!p.featured) : i===1 ? -recent(p) : i===2 ? (views.get(p.slug)??Infinity) :
         i===4 ? last(p) : i===3 ? -Math.min(8,p.images.length) : 0,
       random(p)
     ];
@@ -54,6 +58,10 @@ export function rotation(projects, config, context) {
       return a.p.slug.localeCompare(b.p.slug);
     });
     slots[i]=scored[0].p;
+  }
+  if(reserve && !slots[0] && !locks.some(Boolean) && !current.some(Boolean) && edition?.week!==week){
+    const filled=slots.filter(Boolean);
+    slots.fill(null).splice(0,filled.length,...filled);
   }
   return slots.map(p=>{
     if(!p)return null;

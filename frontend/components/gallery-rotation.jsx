@@ -23,6 +23,7 @@ export default function GalleryRotation({settings,onChange,projects,disabled}){
   const edition=slugs=>({week:context.week,slugs});
   const ids=slots.map(p=>p?.slug||null);
   function pin(i){
+    open(null);
     const next=Array.from({length:6},(_,j)=>locks[j]||null);
     next[i]=next[i]?null:ids[i];
     update({locks:next,edition:edition(ids)});
@@ -61,6 +62,7 @@ export default function GalleryRotation({settings,onChange,projects,disabled}){
         {m==='weekly'?tr('Weekly auto','Haftalık otomatik'):tr('Manual','Manuel')}</button>)}
     </div>
     <p className="admin-hint">{auto?tr('Mondays at 00:00 Istanbul time. Only published homepage projects with at least three images qualify.','Pazartesi 00.00’da İstanbul saatine göre yenilenir. Ana sayfaya açık ve en az üç görselli yayındaki projeler seçilir.'):tr('Uses the first six homepage projects in portfolio order.','Portföy sırasındaki ana sayfaya açık ilk altı proje gösterilir.')}</p>
+    {auto&&<p className="admin-hint">{tr("The first slot favors featured work. Lock a project to keep it across weeks.","İlk sırada öne çıkan projelere öncelik verilir. Bir projeyi sonraki haftalarda da aynı sırada tutmak için kilitle.")}</p>}
     {auto&&<div className="krm-rotation-tools">
       <button type="button" disabled={disabled} aria-pressed={picker} onClick={()=>open(picker?null:'pool')}>☆ {tr("Editor’s pool","Editör havuzu")} · {pool.length||tr('All','Tümü')}</button>
       <button type="button" disabled={disabled||!slots.some((p,i)=>p&&!locks[i])} onClick={shuffle}>↻ {tr('Shuffle','Karıştır')}</button>
@@ -74,7 +76,7 @@ export default function GalleryRotation({settings,onChange,projects,disabled}){
           <div className="krm-rotation-art">{project?.images.slice(0,3).map((src,j)=><img key={j} loading="lazy" alt="" src={mediaThumbnailUrl(src)}/>)}</div>
           <strong>0{i+1} · {p?.title||'—'}</strong>
           {auto&&<div className="krm-rotation-tools">
-            <button type="button" disabled={disabled||!p||!eligible(p)} aria-pressed={!!locks[i]} onClick={()=>pin(i)}>{locks[i]?tr('Unlock','Kilidi aç'):tr('Lock','Kilitle')}</button>
+            <button type="button" disabled={disabled||(!locks[i]&&(!p||!eligible(p)))} aria-pressed={!!locks[i]} onClick={()=>pin(i)}>{locks[i]&&locks[i]!==p?.slug?tr('Clear old lock','Eski kilidi kaldır'):locks[i]?tr('Unlock','Kilidi aç'):tr('Lock','Kilitle')}</button>
             <button type="button" disabled={disabled||!!locks[i]} aria-pressed={panel===i} onClick={()=>open(panel===i?null:i)}>{tr('Swap','Değiştir')}</button>
           </div>}
         </div>;
